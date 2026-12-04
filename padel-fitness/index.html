@@ -387,24 +387,10 @@ const PLANS = {
 
 const CONTEXTS = {
   normal: { name:'Normal', tip:null },
-  before: { name:'Tag vor Padel', tip:{ t:'Tag vor dem Padel', d:'Gewicht reduzieren, Fokus auf saubere, nicht ermüdende Sätze – die Beine sollen frisch bleiben.' } },
-  after:  { name:'Tag nach Padel', tip:{ t:'Tag nach dem Padel', d:'Bei müden Beinen/Schultern eher mobilisieren. Schwere Split Squats & Sprünge werden durch Mobilisation ersetzt, Face Pulls und Dead Bugs leicht ausführen.' } },
+  before: { name:'Vor Padel', tip:{ t:'Tag vor dem Padel', d:'Gewicht reduzieren, Fokus auf saubere, nicht ermüdende Sätze – die Beine sollen frisch bleiben.' } },
+  after:  { name:'Nach Padel', tip:{ t:'Tag nach dem Padel', d:'Bei müden Beinen/Schultern eher mobilisieren. Schwere Split Squats & Sprünge werden durch Mobilisation ersetzt, Face Pulls und Dead Bugs leicht ausführen.' } },
 };
-const HOME_TIP = { t:'Zuhause-Hinweise', d:'Genug Platz zu Möbeln/Lampen einplanen, auf rutschfesten Stand achten. Ohne Zusatzgewicht: langsamer absenken (ca. 3 Sek.) oder Pausen auf 30–45 Sek. verkürzen.' };
 
-function contextNote(exId, blockKey, ctx){
-  const ex = EX[exId];
-  if (ctx === 'before'){
-    if (blockKey === 'legs') return 'Heute ca. 20–30 % leichter. Jeden Satz mit 2–3 Wdh. Reserve beenden – nichts bis zur Erschöpfung.';
-    if (blockKey === 'core' || blockKey === 'shoulder') return 'Sauber und frisch bleiben – Qualität statt Ermüdung.';
-  }
-  if (ctx === 'after'){
-    if (ex.regen) return 'Ersetzt heute die schwere Beinübung – locker bleiben, gut atmen.';
-    if (/facepull|deadbug|g-er|h-scap/.test(exId)) return 'Heute leicht: wenig Widerstand, langsame, saubere Wiederholungen.';
-    if (blockKey === 'legs') return 'Ohne oder mit wenig Gewicht – bei schweren Beinen lieber einen Satz weniger.';
-  }
-  return null;
-}
 
 /* =========================================================
    ÜBUNGS-ANIMATIONEN (eigene Strichfiguren, SVG)
@@ -944,7 +930,6 @@ const ICON = {
 function viewHome(){
   const st = S.settings, plan = PLANS[st.mode];
   const items = buildItems(st.mode, st.context);
-  const ctxTip = CONTEXTS[st.context].tip;
   const ws = weekStart(Date.now());
   const thisWeek = S.history.filter(h => h.date >= ws).length;
   const last = S.history[0];
@@ -962,15 +947,13 @@ function viewHome(){
     <div class="modes">
       ${Object.entries(MODES).map(([k,m]) => `
         <button class="mode ${st.mode===k?'on':''}" data-act="mode" data-v="${k}">
-          <div class="ico">${m.ico}</div><h3>${m.name}</h3><p>30 Min. · ${m.desc}</p>
+          <div class="ico">${m.ico}</div><h3>${m.name}</h3><p>30 Min.</p>
         </button>`).join('')}
     </div>
   </div>
 
   <div class="section"><span class="label">Padel-Kontext</span>
     <div class="seg">${Object.entries(CONTEXTS).map(([k,c]) => `<button class="${st.context===k?'on':''}" data-act="ctx" data-v="${k}">${c.name}</button>`).join('')}</div>
-    ${ctxTip ? `<div class="tip"><div><b>${ctxTip.t}</b>${ctxTip.d}</div></div>` : ''}
-    ${st.mode==='home' ? `<div class="tip blue"><div><b>${HOME_TIP.t}</b>${HOME_TIP.d}</div></div>` : ''}
   </div>
 
   <div class="section"><span class="label">Dein Plan heute</span>
@@ -1099,12 +1082,6 @@ function viewSettings(){
     <div class="set-row"><div><div class="t">Kürzere Pausen zuhause</div><div class="d">Ohne Zusatzgewicht: Pausen auf ca. 35 Sek. verkürzen</div></div>${sw('shortRest')}</div>
   </div>
   <div class="section card">
-    <span class="label">Steuerungshinweise</span>
-    <div class="tip"><div><b>${CONTEXTS.before.tip.t}</b>${CONTEXTS.before.tip.d}</div></div>
-    <div class="tip"><div><b>${CONTEXTS.after.tip.t}</b>${CONTEXTS.after.tip.d}</div></div>
-    <div class="tip blue"><div><b>${HOME_TIP.t}</b>${HOME_TIP.d}</div></div>
-  </div>
-  <div class="section card">
     <span class="label">Daten</span>
     <p class="muted" style="margin:6px 0 12px;font-size:.9rem">Alles wird nur lokal in diesem Browser gespeichert (localStorage). ${S.history.length} Sessions gespeichert.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -1142,7 +1119,6 @@ function viewPlayer(){
   const s = S.session, it = curItem(), ex = EX[it.id], B = BLOCKS[it.block];
   const blockIdx = BLOCK_ORDER.indexOf(it.block);
   const elapsed = Math.round((Date.now() - s.startedAt) / 1000);
-  const note = contextNote(it.id, it.block, s.context);
   const nextIt = s.items[s.idx + 1];
 
   const blockProg = BLOCK_ORDER.map(bk => {
@@ -1169,7 +1145,7 @@ function viewPlayer(){
       <div class="cnt">${restSet ? 'Als Nächstes · ' : ''}Übung ${s.idx+1} / ${s.items.length}</div>
       <h1>${ex.name}</h1>
       <div class="pills"><span class="pill hl">${it.setsLabel}</span><span class="pill">${ex.reps}</span><span class="pill">Pause ${it.restLabel}</span></div>
-      ${it.replacedFrom ? `<div class="swapnote">↻ Ersetzt heute „${esc(it.replacedFrom)}“ (Tag nach dem Padel)</div>` : ''}
+      ${it.replacedFrom ? `<div class="swapnote">↻ Ersetzt heute „${esc(it.replacedFrom)}“ </div>` : ''}
     </section>
     <div class="stage">
     ${S.settings.showAnim ? `<div class="anim-box" data-act="sheet" data-v="anim" role="button" aria-label="Animation vergrößern">${animSvg(it.id)}<button class="hide" data-act="anim" data-v="0" aria-label="Animation ausblenden">✕</button></div>` : ''}
@@ -1205,8 +1181,6 @@ function viewPlayer(){
       <h3>Ausführung</h3>
       <ul class="cue-list">${ex.cues.map(c => `<li><span>${c}</span></li>`).join('')}</ul>
       ${ex.alt ? `<div class="altbox">💡 ${ex.alt}</div>` : ''}
-      ${note ? `<div class="tip"><div><b>${CONTEXTS[s.context].name}</b>${note}</div></div>` : ''}
-      ${s.mode==='home' && it.block==='legs' ? `<div class="tip blue"><div><b>Zuhause</b>Ohne Zusatzgewicht: ca. 3 Sek. absenken. Rutschfester Stand, Platz zu Möbeln.</div></div>` : ''}
       <div class="muted" style="font-size:.86rem;margin-top:12px"><b>Equipment:</b> ${ex.equip}</div>
       ${ytLink(it.id)}
     </div>
