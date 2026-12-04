@@ -14,5 +14,6 @@ Sie braucht keine Installation, keine Internetverbindung und kein Konto. Der For
 - Modus „Fitnessstudio“ oder „Zuhause“ und Padel-Kontext (normal, Tag vor dem Padel, Tag nach dem Padel; am Tag danach werden schwere Übungen automatisch durch Mobilisation ersetzt)
 - Workout-Player mit Belastungs- und Pausen-Timer, Fortschrittsring, Signalton, Vibration, Displaysperre wird verhindert
 - Sätze abhaken, zwischen Übungen springen, ±15 s, Pause; Leertaste startet bzw. beendet einen Satz
+- Animierte Bewegungsabläufe zu jeder Übung (eigene Strichfiguren, offline), Tipp zum Vergrößern, plus Link zu Video-Beispielen auf YouTube
 - Technik-Guide mit Suche und Filtern (Beine, Core/Rotation, Schulter, Fußarbeit, Gym/Zuhause)
 - Verlauf mit Wochenstatistik, Serie, Bewertung pro Session
