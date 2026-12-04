@@ -1,0 +1,18 @@
+# Padel Fit – Athletik-Trainer
+
+Eine Web-App in einer einzigen Datei (`index.html`) für 30-Minuten-Einheiten im Padel-Athletiktraining, im Fitnessstudio oder zuhause.
+Sie braucht keine Installation, keine Internetverbindung und kein Konto. Der Fortschritt wird im `localStorage` des Browsers gespeichert.
+
+## Öffnen
+- **Am Rechner:** `index.html` doppelklicken. Sie öffnet sich im Browser.
+- **Auf dem Smartphone:** Die Datei aufs Handy bringen (AirDrop, Mail, Cloud-Speicher) und im Browser öffnen.
+  Besser geht es, wenn du sie hostest, z. B. über GitHub Pages oder Netlify Drop (Datei hineinziehen). Dann im Browser „Zum Home-Bildschirm“ wählen, und sie startet wie eine App.
+
+> Der Verlauf liegt nur in dem Browser, in dem du trainierst. Unter *Optionen → Verlauf exportieren/importieren* kannst du ihn sichern oder auf ein anderes Gerät übertragen.
+
+## Funktionen
+- Modus „Fitnessstudio“ oder „Zuhause“ und Padel-Kontext (normal, Tag vor dem Padel, Tag nach dem Padel; am Tag danach werden schwere Übungen automatisch durch Mobilisation ersetzt)
+- Workout-Player mit Belastungs- und Pausen-Timer, Fortschrittsring, Signalton, Vibration, Displaysperre wird verhindert
+- Sätze abhaken, zwischen Übungen springen, ±15 s, Pause; Leertaste startet bzw. beendet einen Satz
+- Technik-Guide mit Suche und Filtern (Beine, Core/Rotation, Schulter, Fußarbeit, Gym/Zuhause)
+- Verlauf mit Wochenstatistik, Serie, Bewertung pro Session
