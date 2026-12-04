@@ -20,13 +20,15 @@
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
+  --badge: 0px;              /* Platz für das Netlify-Abzeichen unten rechts */
 }
+body.has-badge{--badge:78px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:17px;line-height:1.45}
 body{min-height:100vh;min-height:100dvh}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 input{font:inherit}
-.app{max-width:760px;margin:0 auto;padding:calc(18px + var(--safe-t)) 18px calc(96px + var(--safe-b))}
+.app{max-width:760px;margin:0 auto;padding:16px 18px calc(32px + var(--badge) + var(--safe-b))}
 h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .label{font-size:.74rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .muted{color:var(--muted)}
@@ -77,7 +79,7 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .btn-ghost{background:var(--surface2);border:1px solid var(--line)}
 .btn-danger{background:rgba(255,93,108,.14);color:var(--danger);border:1px solid rgba(255,93,108,.35)}
 .btn-sm{padding:10px 14px;font-size:.9rem;border-radius:12px;width:auto}
-.sticky-cta{position:sticky;bottom:calc(84px + var(--safe-b));margin-top:22px;z-index:5}
+.sticky-cta{position:sticky;bottom:calc(14px + var(--badge) + var(--safe-b));margin-top:22px;z-index:5}
 
 .resume{display:flex;align-items:center;gap:14px;border-color:var(--accent)}
 .resume .grow{flex:1}
@@ -89,11 +91,11 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 @media(min-width:620px){.stats.four{grid-template-columns:repeat(4,1fr)}}
 
 /* Bottom nav */
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(11,18,32,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 8px calc(8px + var(--safe-b))}
-.nav-in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
-.nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:.72rem;font-weight:700;color:var(--dim)}
-.nav button svg{width:24px;height:24px}
-.nav button.on{color:var(--accent)}
+.nav{position:sticky;top:0;z-index:20;background:rgba(11,18,32,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:calc(6px + var(--safe-t)) 10px 6px}
+.nav-in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 5px;border-radius:12px;font-size:.72rem;font-weight:800;color:var(--dim)}
+.nav button svg{width:21px;height:21px}
+.nav button.on{color:var(--accent);background:var(--surface)}
 
 /* Library */
 .search{position:relative}
@@ -157,7 +159,7 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 
 /* ================= PLAYER ================= */
 .player{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
-.player-in{max-width:640px;margin:0 auto;padding:calc(12px + var(--safe-t)) 16px calc(28px + var(--safe-b))}
+.player-in{max-width:640px;margin:0 auto;padding:calc(12px + var(--safe-t)) 16px calc(28px + var(--badge) + var(--safe-b))}
 .p-top{display:flex;align-items:center;gap:10px}
 .icon-btn{width:46px;height:46px;flex:none;border-radius:14px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;font-size:1.1rem}
 .icon-btn svg{width:22px;height:22px}
@@ -244,7 +246,7 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .yt{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:9px 14px;border-radius:12px;background:var(--surface2);color:#ff8a8a;font-weight:800;font-size:.86rem;text-decoration:none}
 /* Sheet / modal */
 .overlay{position:fixed;inset:0;z-index:50;background:rgba(3,7,15,.7);display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
-.sheet{width:100%;max-width:640px;max-height:86vh;overflow-y:auto;background:var(--surface);border-radius:22px 22px 0 0;padding:18px 16px calc(22px + var(--safe-b));border-top:1px solid var(--line);animation:up .2s ease-out}
+.sheet{width:100%;max-width:640px;max-height:86vh;overflow-y:auto;background:var(--surface);border-radius:22px 22px 0 0;padding:18px 16px calc(22px + var(--badge) + var(--safe-b));border-top:1px solid var(--line);animation:up .2s ease-out}
 .sheet .grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
 .sheet h2{font-size:1.25rem;font-weight:900}
 .sheet .grp{margin-top:16px}
@@ -255,7 +257,8 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .jump .cnt{font-size:.82rem;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
 .jump .ok{color:var(--accent);font-weight:900}
 .modal{align-items:center;padding:20px}
-.modal .sheet{border-radius:22px;max-width:420px}
+.modal .sheet{border-radius:22px;max-width:420px;padding-bottom:22px}
+.modal{padding-bottom:calc(20px + var(--badge))}
 .modal .acts{display:grid;gap:10px;margin-top:18px}
 @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
@@ -270,7 +273,7 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 
 .flash{animation:flash .6s}
 @keyframes flash{0%{background:rgba(215,255,63,.25)}100%{background:var(--bg)}}
-.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%);background:var(--text);color:var(--bg);font-weight:800;padding:12px 18px;border-radius:12px;z-index:60;font-size:.92rem;animation:up .2s}
+.toast{position:fixed;left:50%;bottom:calc(24px + var(--badge) + var(--safe-b));transform:translateX(-50%);background:var(--text);color:var(--bg);font-weight:800;padding:12px 18px;border-radius:12px;z-index:60;font-size:.92rem;animation:up .2s}
 @media(min-width:700px){html,body{font-size:18px}}
 </style>
 </head>
@@ -1518,6 +1521,8 @@ function viewNav(){
    RENDER
    ========================================================= */
 const root = document.getElementById('root');
+// Auf Netlify blendet der Host unten rechts ein Abzeichen ein – dafür Platz lassen
+if (/\.netlify\.app$/i.test(location.hostname) || new URLSearchParams(location.search).has('badge')) document.body.classList.add('has-badge');
 function render(){
   let html;
   if (S.view === 'player' && S.session){
@@ -1525,7 +1530,7 @@ function render(){
   } else {
     if (S.view === 'player') S.view = 'home';
     const body = { home:viewHome, library:viewLibrary, history:viewHistory, settings:viewSettings, finish:viewFinish }[S.view]();
-    html = `<main class="app">${body}</main>${viewNav()}`;
+    html = `${viewNav()}<main class="app">${body}</main>`;
   }
   const keepScroll = S.view === 'player' ? (document.querySelector('.player')?.scrollTop || 0) : null;
   root.innerHTML = html + viewSheet();
