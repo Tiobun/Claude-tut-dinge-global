@@ -16,6 +16,6 @@ Sie braucht keine Installation, keine Internetverbindung und kein Konto. Der For
 - Sprachansagen („Los!“, „Noch 10 Sekunden“, „Seite wechseln“, nächste Übung), 3-2-1-Countdown, automatischer Seitenwechsel bei „pro Seite“-Übungen
 - Gewicht und Wiederholungen pro Satz protokollieren, „Letztes Mal“-Anzeige und Vorschlag zur Steigerung
 - Sätze abhaken, zwischen Übungen springen, ±15 s, Pause; Leertaste startet bzw. beendet einen Satz
-- Animierte Bewegungsabläufe zu jeder Übung (eigene Strichfiguren, offline), Tipp zum Vergrößern, plus Link zu Video-Beispielen auf YouTube
+- 3D-animierte Bewegungsabläufe zu jeder Übung (eigene Strichfiguren, offline, per Wischen drehbar), Tipp zum Vergrößern, plus Link zu Video-Beispielen auf YouTube
 - Technik-Guide mit Suche und Filtern (Beine, Core/Rotation, Schulter, Fußarbeit, Gym/Zuhause)
 - Verlauf mit Wochenstatistik, Serie, Bewertung pro Session
