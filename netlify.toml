@@ -1,0 +1,10 @@
+# Netlify: veröffentlicht die Padel-Fit-App (kein Build nötig)
+[build]
+  base = "padel-fitness"
+  publish = "."
+  command = ""
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cache-Control = "no-cache"
