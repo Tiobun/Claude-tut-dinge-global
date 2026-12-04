@@ -185,7 +185,7 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .phase{font-size:.82rem;font-weight:900;letter-spacing:.18em;text-transform:uppercase;padding:5px 12px;border-radius:999px}
 .phase.work{background:rgba(215,255,63,.14);color:var(--work)}
 .phase.rest{background:rgba(56,189,248,.14);color:var(--rest)}
-.phase.ready{background:rgba(255,159,67,.14);color:var(--ready)}
+.phase.ready,.phase.prep{background:rgba(255,159,67,.14);color:var(--ready)}
 .time{font-size:clamp(3.6rem,17vw,5rem);font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1;margin-top:8px}
 .time-sub{font-size:.95rem;color:var(--muted);font-weight:700;margin-top:6px}
 .paused-badge{margin-top:6px;font-size:.78rem;font-weight:900;color:var(--ready);letter-spacing:.12em}
@@ -200,7 +200,22 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .ctrl-main .side:disabled{opacity:.3}
 .big{padding:20px 10px;border-radius:18px;font-size:1.2rem;font-weight:900;background:var(--accent);color:var(--accent-ink)}
 .big.rest{background:var(--rest);color:#04111c}
-.big.ready{background:var(--ready);color:#1b0f00}
+.big.ready,.big.prep{background:var(--ready);color:#1b0f00}
+.lastline{margin-top:10px;font-size:.86rem;color:var(--muted);font-weight:600}
+.sugg{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:999px;background:rgba(215,255,63,.12);color:var(--accent);font-size:.84rem;font-weight:800}
+.logrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.lr-l{font-size:.8rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;flex:1 1 100px}
+.lr-c{display:flex;gap:8px;flex-wrap:wrap}
+.stp{display:flex;align-items:center;background:var(--surface2);border-radius:12px}
+.stp button{width:40px;height:40px;font-size:1.3rem;font-weight:900;color:var(--text)}
+.stp span{min-width:62px;text-align:center;font-size:.86rem;color:var(--muted)}
+.stp span b{font-size:1.05rem;color:var(--text);font-variant-numeric:tabular-nums}
+.h-log{margin-top:6px;font-size:.84rem}
+.h-log summary{cursor:pointer;color:var(--accent);font-weight:800;list-style:none}
+.h-log summary::-webkit-details-marker{display:none}
+.h-log ul{margin:6px 0 0;padding:0;list-style:none;color:var(--muted)}
+.h-log li{padding:2px 0}
+.h-log li b{color:var(--text);font-weight:700}
 .ctrl-sub{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
 .ctrl-sub button{padding:13px 6px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-weight:800;font-size:.9rem;display:flex;align-items:center;justify-content:center;gap:6px}
 .ctrl-sub button:disabled{opacity:.3}
@@ -678,15 +693,16 @@ requestAnimationFrame(animLoop);
 /* =========================================================
    STORAGE
    ========================================================= */
-const LS = { settings:'padelfit.settings.v1', history:'padelfit.history.v1', session:'padelfit.session.v1' };
+const LS = { settings:'padelfit.settings.v1', history:'padelfit.history.v1', session:'padelfit.session.v1', last:'padelfit.last.v1' };
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch(e){ return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
 
-const DEFAULT_SETTINGS = { mode:'gym', context:'normal', sound:true, vibrate:true, autoStart:true, shortRest:false, workSec:40, useExerciseWork:true, showAnim:true };
+const DEFAULT_SETTINGS = { mode:'gym', context:'normal', sound:true, vibrate:true, autoStart:true, shortRest:false, workSec:40, useExerciseWork:true, showAnim:true, voice:true, countdown:true, sides:true };
 const S = {
   view:'home',
   settings: Object.assign({}, DEFAULT_SETTINGS, load(LS.settings, {})),
   history: load(LS.history, []),
+  last: load(LS.last, {}),        // letzte Gewichte/Wdh. je Übung
   session: load(LS.session, null),
   lib: { q:'', focus:'all', mode:'all' },
   sheet: null,      // 'list' | 'exit'
@@ -694,6 +710,7 @@ const S = {
 };
 const persistSettings = () => save(LS.settings, S.settings);
 const persistHistory  = () => save(LS.history, S.history);
+const persistLast     = () => save(LS.last, S.last);
 const persistSession  = () => S.session ? save(LS.session, S.session) : localStorage.removeItem(LS.session);
 
 /* =========================================================
@@ -720,6 +737,51 @@ function buildItems(mode, ctx){
   return items;
 }
 
+/* Protokoll: kg = Gewicht + Wdh., reps = nur Wdh. */
+const LOGTYPE = {
+  'g-latlunge':'kg', 'g-bss':'kg', 'g-pallof':'kg', 'g-mbthrow':'kg', 'g-facepull':'kg', 'g-er':'kg',
+  'h-latlunge':'reps', 'h-splitsquat':'reps', 'h-skater':'reps', 'h-pallof':'reps', 'h-rot':'reps',
+  'deadbug':'reps', 'h-facepull':'reps', 'h-scap':'reps', 'h-plank':'reps',
+};
+const isPerSide = id => /\s\/\s*Seite/.test(EX[id].reps);
+const repRange = id => { const m = EX[id].reps.match(/(\d+)(?:\s*–\s*(\d+))?/); return m ? [+m[1], +(m[2] || m[1])] : [10, 10]; };
+const fmtKg = k => (k == null ? '–' : String(Math.round(k*10)/10).replace('.', ','));
+
+function lastText(id){
+  const L = S.last[id]; if (!L || !L.sets.length) return '';
+  const reps = L.sets.map(v => v.reps).join(' · ');
+  if (LOGTYPE[id] === 'kg'){
+    const kgs = [...new Set(L.sets.map(v => v.kg))];
+    return `Letztes Mal: ${kgs.length === 1 ? fmtKg(kgs[0]) + ' kg × ' + reps : L.sets.map(v => fmtKg(v.kg) + '×' + v.reps).join(' · ')}`;
+  }
+  return `Letztes Mal: ${reps} Wdh.`;
+}
+function suggestion(id, ctx){
+  const L = S.last[id]; if (!L || L.sets.length < 2 || ctx !== 'normal') return null;
+  const top = repRange(id)[1];
+  if (!L.sets.every(v => v.reps >= top)) return null;
+  if (LOGTYPE[id] === 'kg'){
+    const kg = Math.max(...L.sets.map(v => v.kg || 0));
+    if (kg > 0) return { kg: kg + 2.5, text: `Letztes Mal alles geschafft – heute ${fmtKg(kg + 2.5)} kg probieren` };
+    return null;
+  }
+  return { text: 'Letztes Mal alles geschafft – heute 3 Sek. absenken oder +2 Wdh.' };
+}
+function logValue(idx, set){
+  const s = S.session, id = s.items[idx].id;
+  if (s.log[idx][set]) return s.log[idx][set];
+  for (let j = set - 1; j >= 0; j--) if (s.log[idx][j]) return Object.assign({}, s.log[idx][j]);
+  const sug = suggestion(id, s.context), L = S.last[id];
+  if (sug && sug.kg) return { kg: sug.kg, reps: repRange(id)[0] };
+  if (L && L.sets.length){ const v = L.sets[Math.min(set, L.sets.length - 1)]; return { kg: v.kg, reps: v.reps }; }
+  return { kg: null, reps: repRange(id)[1] };
+}
+function logTarget(){
+  const s = S.session;
+  if (s.phase === 'rest' && s.lastDone) return s.lastDone;
+  return { idx: s.idx, set: s.set };
+}
+
 function newSession(){
   const { mode, context } = S.settings;
   const items = buildItems(mode, context);
@@ -727,45 +789,73 @@ function newSession(){
     mode, context, items, idx:0, set:0, phase:'ready',
     endAt:null, total:0, remaining:null, paused:false,
     done: items.map(it => Array(it.sets).fill(false)),
+    log: items.map(it => Array(it.sets).fill(null)),
+    lastDone: null,
     startedAt: Date.now(),
   };
   persistSession();
 }
 
 const curItem = () => S.session.items[S.session.idx];
-const workSecFor = it => S.settings.useExerciseWork ? EX[it.id].work : S.settings.workSec;
+const sidesOn = it => S.settings.sides && isPerSide(it.id);
+function workSecFor(it){
+  const base = S.settings.useExerciseWork ? EX[it.id].work : S.settings.workSec;
+  return sidesOn(it) ? Math.round(base * 1.6 / 5) * 5 : base;
+}
+const spoken = t => t.replace(/&/g, 'und').replace(/\//g, ' ').replace(/[()„“]/g, '');
 
 function startPhase(phase, secs){
   const s = S.session;
   s.phase = phase; s.total = secs; s.paused = false; s.remaining = null;
   s.endAt = Date.now() + secs * 1000;
+  s.sideDone = false; s.said10 = false;
   lastBeep = null;
   persistSession();
 }
 
-function startWork(){ unlockAudio(); startPhase('work', workSecFor(curItem())); cue('start'); render(); }
+// Start per Knopf: optional 3-2-1-Countdown
+function startWork(){
+  unlockAudio();
+  const s = S.session, it = curItem();
+  if (S.settings.countdown){
+    startPhase('prep', 3);
+    say(`${spoken(EX[it.id].name)}. Satz ${s.set + 1}.`);
+    render();
+  } else beginWork();
+}
+function beginWork(){
+  const it = curItem();
+  startPhase('work', workSecFor(it));
+  cue('start');
+  say(sidesOn(it) ? 'Los! Linke Seite.' : 'Los!');
+  render();
+}
 
 function completeSet(){
-  const s = S.session;
+  const s = S.session, prevIdx = s.idx, prevIt = curItem();
   s.done[s.idx][s.set] = true;
+  if (LOGTYPE[prevIt.id] && !s.log[s.idx][s.set]) s.log[s.idx][s.set] = logValue(s.idx, s.set);
+  s.lastDone = { idx: s.idx, set: s.set };
   const next = nextOpen(s.idx, s.set);
   if (!next){ return finishSession(); }
-  const restSecs = curItem().rest;
   s.idx = next.idx; s.set = next.set;
-  startPhase('rest', restSecs);
+  startPhase('rest', prevIt.rest);
   cue('rest');
+  if (next.idx === prevIdx) say(`Pause. Danach Satz ${next.set + 1}.`);
+  else {
+    const ni = s.items[next.idx];
+    say(`Pause. ${ni.block !== prevIt.block ? 'Nächster Block: ' + spoken(BLOCKS[ni.block].name) + '. ' : ''}Als Nächstes: ${spoken(EX[ni.id].name)}.`);
+  }
   render();
 }
 
 function nextOpen(idx, set){
   const s = S.session;
-  // weiter im aktuellen Item
   for (let j = set + 1; j < s.items[idx].sets; j++) if (!s.done[idx][j]) return { idx, set:j };
   for (let i = idx + 1; i < s.items.length; i++){
     const j = s.done[i].indexOf(false);
     if (j !== -1) return { idx:i, set:j };
   }
-  // offene Sätze weiter vorne?
   for (let i = 0; i <= idx; i++){
     const j = s.done[i].indexOf(false);
     if (j !== -1 && !(i === idx && j === set)) return { idx:i, set:j };
@@ -775,20 +865,18 @@ function nextOpen(idx, set){
 
 function endRest(){
   const s = S.session;
-  if (S.settings.autoStart){ startPhase('work', workSecFor(curItem())); cue('start'); }
-  else { s.phase = 'ready'; s.endAt = null; s.paused = false; persistSession(); cue('ready'); }
+  if (S.settings.autoStart) return beginWork();
+  s.phase = 'ready'; s.endAt = null; s.paused = false; persistSession(); cue('ready');
+  say(`Bereit für ${spoken(EX[curItem().id].name)}.`);
   render();
 }
 
-function endWork(){
-  // Zeit abgelaufen: Satz als erledigt werten
-  cue('done');
-  completeSet();
-}
+function endWork(){ cue('done'); completeSet(); }
 
+const timedPhase = p => p === 'work' || p === 'rest' || p === 'prep';
 function togglePause(){
   const s = S.session;
-  if (s.phase !== 'work' && s.phase !== 'rest') return;
+  if (!timedPhase(s.phase)) return;
   if (s.paused){ s.endAt = Date.now() + s.remaining; s.paused = false; s.remaining = null; }
   else { s.remaining = Math.max(0, s.endAt - Date.now()); s.paused = true; }
   persistSession(); render();
@@ -796,7 +884,7 @@ function togglePause(){
 
 function addTime(d){
   const s = S.session;
-  if (s.phase === 'ready') return;
+  if (!timedPhase(s.phase)) return;
   if (s.paused) s.remaining = Math.max(1000, s.remaining + d*1000);
   else s.endAt = Math.max(Date.now() + 1000, s.endAt + d*1000);
   s.total = Math.max(s.total + d, 1);
@@ -809,16 +897,27 @@ function gotoItem(i){
   s.idx = i;
   const j = s.done[i].indexOf(false);
   s.set = j === -1 ? 0 : j;
-  s.phase = 'ready'; s.endAt = null; s.paused = false; s.remaining = null;
+  s.phase = 'ready'; s.endAt = null; s.paused = false; s.remaining = null; s.lastDone = null;
   persistSession(); render();
 }
 
 function toggleSet(j){
   const s = S.session;
   s.done[s.idx][j] = !s.done[s.idx][j];
+  if (s.done[s.idx][j] && LOGTYPE[curItem().id] && !s.log[s.idx][j]) s.log[s.idx][j] = logValue(s.idx, j);
   if (s.phase === 'ready'){ const k = s.done[s.idx].indexOf(false); if (k !== -1) s.set = k; }
   persistSession(); render();
   if (s.done.every(a => a.every(Boolean))) setTimeout(() => confirmFinishAll(), 200);
+}
+
+function changeLog(field, delta){
+  const s = S.session, t = logTarget();
+  if (!LOGTYPE[s.items[t.idx].id]) return;
+  const v = Object.assign({}, logValue(t.idx, t.set));
+  if (field === 'kg') v.kg = Math.max(0, Math.round(((v.kg || 0) + delta) * 10) / 10);
+  else v.reps = Math.max(0, (v.reps || 0) + delta);
+  s.log[t.idx][t.set] = v;
+  persistSession(); render();
 }
 
 function confirmFinishAll(){ S.sheet = 'allDone'; render(); }
@@ -832,11 +931,18 @@ function countSets(sess){
 function finishSession(){
   const s = S.session;
   const { done, total } = countSets(s);
+  const logs = {};
+  s.items.forEach((it, i) => {
+    if (!LOGTYPE[it.id] || !s.log) return;
+    const sets = s.log[i].map((v, j) => s.done[i][j] ? (v || logValue(i, j)) : null).filter(Boolean);
+    if (sets.length){ logs[it.id] = sets; S.last[it.id] = { date: Date.now(), sets }; }
+  });
+  persistLast();
   const entry = {
     id: 's' + Date.now(), date: s.startedAt, end: Date.now(),
     duration: Math.round((Date.now() - s.startedAt) / 1000),
     mode: s.mode, context: s.context, setsDone: done, setsTotal: total,
-    exercises: s.items.filter((it,i) => s.done[i].some(Boolean)).length, rating: null,
+    exercises: s.items.filter((it,i) => s.done[i].some(Boolean)).length, rating: null, logs,
   };
   if (done > 0){ S.history.unshift(entry); persistHistory(); }
   S.lastFinished = done > 0 ? entry : null;
@@ -845,6 +951,7 @@ function finishSession(){
   S.sheet = null;
   S.view = done > 0 ? 'finish' : 'home';
   cue('finish');
+  if (done > 0) say('Geschafft! Starke Session.');
   render();
 }
 
@@ -871,10 +978,29 @@ function tone(freq, dur = .15, when = 0, vol = .25){
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + .05);
 }
+let deVoice = null;
+function pickVoice(){
+  try { const vs = speechSynthesis.getVoices(); deVoice = vs.find(v => /^de(-|_|$)/i.test(v.lang) && /Anna|Helena|Google|Petra|Markus/i.test(v.name)) || vs.find(v => /^de/i.test(v.lang)) || null; } catch(e){}
+}
+if ('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(text){
+  if (!S.settings.voice || !('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'de-DE'; if (deVoice) u.voice = deVoice; u.rate = 1.05;
+    speechSynthesis.speak(u);
+  } catch(e){}
+}
+function unlockSpeech(){
+  if (!S.settings.voice || !('speechSynthesis' in window)) return;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch(e){}
+}
 function vib(p){ if (S.settings.vibrate && navigator.vibrate) try { navigator.vibrate(p); } catch(e){} }
 function cue(type){
   switch(type){
     case 'tick':  tone(660, .08, 0, .18); break;
+    case 'side':  tone(660, .15); tone(880, .15, .18); tone(660, .15, .36); vib([200,100,200]); break;
     case 'start': tone(880, .12); tone(1175, .25, .14); vib([120,60,120]); break;
     case 'rest':  tone(523, .3); vib(250); break;
     case 'done':  tone(988, .18); tone(784, .3, .2); break;
@@ -893,11 +1019,16 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
    ========================================================= */
 setInterval(() => {
   const s = S.session;
-  if (S.view !== 'player' || !s || s.paused || !s.endAt || (s.phase !== 'work' && s.phase !== 'rest')) return;
+  if (S.view !== 'player' || !s || s.paused || !s.endAt || !timedPhase(s.phase)) return;
   const rem = s.endAt - Date.now();
-  if (rem <= 0){ s.phase === 'work' ? endWork() : endRest(); return; }
+  if (rem <= 0){ s.phase === 'work' ? endWork() : s.phase === 'prep' ? beginWork() : endRest(); return; }
   const sec = Math.ceil(rem / 1000);
   if (sec <= 3 && sec !== lastBeep){ lastBeep = sec; cue('tick'); if (sec === 3) vib(60); }
+  if (s.phase === 'work'){
+    const it = curItem();
+    if (sidesOn(it) && !s.sideDone && rem <= s.total * 500){ s.sideDone = true; persistSession(); cue('side'); say('Seite wechseln. Rechte Seite.'); render(); return; }
+    if (s.total >= 25 && sec === 10 && !s.said10){ s.said10 = true; say('Noch 10 Sekunden.'); }
+  }
   updateTimer();
 }, 200);
 
@@ -1060,7 +1191,9 @@ function viewHistory(){
         <div class="h-date"><div class="d">${d.getDate()}</div><div class="m">${MONTHS[d.getMonth()]}</div></div>
         <div class="grow"><h3>${MODES[x.mode].ico} ${MODES[x.mode].name}</h3>
           <div class="sub">${DAYS[d.getDay()]}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · ${fmt(x.duration)} Min. · ${x.setsDone}/${x.setsTotal} Sätze</div>
-          <div class="sub">${x.context !== 'normal' ? CONTEXTS[x.context].name : ''}${x.context !== 'normal' && rate ? ' · ' : ''}${rate}</div></div>
+          <div class="sub">${x.context !== 'normal' ? CONTEXTS[x.context].name : ''}${x.context !== 'normal' && rate ? ' · ' : ''}${rate}</div>
+          ${x.logs && Object.keys(x.logs).length ? `<details class="h-log"><summary>Gewichte & Wdh. ▾</summary><ul>${Object.entries(x.logs).filter(([id]) => EX[id]).map(([id, sets]) =>
+            `<li><b>${EX[id].name}:</b> ${sets.map(v => (LOGTYPE[id] === 'kg' ? fmtKg(v.kg) + '×' : '') + v.reps).join(' · ')}${LOGTYPE[id] === 'kg' ? ' (kg×Wdh.)' : ' Wdh.'}</li>`).join('')}</ul></details>` : ''}</div>
         <button class="del" data-act="delhist" data-v="${x.id}" aria-label="Löschen">${ICON.trash}</button>
       </div>`; }).join('')}</div>` : `<div class="card empty">Noch keine Sessions gespeichert.<br>Starte dein erstes Training! 🎾</div>`}
   </div>`;
@@ -1072,6 +1205,9 @@ function viewSettings(){
   return `
   <h1 style="font-size:1.6rem;font-weight:900">Einstellungen</h1>
   <div class="section card">
+    <div class="set-row"><div><div class="t">Sprachansagen</div><div class="d">„Los!“, „Noch 10 Sekunden“, „Seite wechseln“, nächste Übung</div></div>${sw('voice')}</div>
+    <div class="set-row"><div><div class="t">3-2-1-Countdown</div><div class="d">Vor dem Start eines Satzes per Knopf</div></div>${sw('countdown')}</div>
+    <div class="set-row"><div><div class="t">Seitenwechsel</div><div class="d">Bei „pro Seite“-Übungen: Satz in links/rechts teilen, Signal zur Hälfte</div></div>${sw('sides')}</div>
     <div class="set-row"><div><div class="t">Signalton</div><div class="d">Töne bei Start, Pause und letzten 3 Sekunden</div></div>${sw('sound')}</div>
     <div class="set-row"><div><div class="t">Vibration</div><div class="d">Haptisches Signal (Android)</div></div>${sw('vibrate')}</div>
     <div class="set-row"><div><div class="t">Auto-Start nach Pause</div><div class="d">Nächster Satz startet automatisch</div></div>${sw('autoStart')}</div>
@@ -1128,8 +1264,20 @@ function viewPlayer(){
   });
 
   const phase = s.phase;
-  const phaseName = { ready:'Bereit', work:'Belastung', rest:'Pause' }[phase];
-  const mainLabel = { ready:'▶  Satz starten', work:'✓  Satz fertig', rest:'⏭  Überspringen' }[phase];
+  const sideName = phase === 'work' && sidesOn(it) ? (s.sideDone ? ' · Rechts' : ' · Links') : '';
+  const phaseName = { ready:'Bereit', prep:'Gleich geht’s los', work:'Belastung' + sideName, rest:'Pause' }[phase];
+  const mainLabel = { ready:'▶  Satz starten', prep:'⏭  Sofort los', work:'✓  Satz fertig', rest:'⏭  Überspringen' }[phase];
+  const lt = lastText(it.id), sug = suggestion(it.id, s.context);
+  let logHtml = '';
+  const tg = logTarget(), tIt = s.items[tg.idx], ltype = LOGTYPE[tIt.id];
+  if (ltype){
+    const v = logValue(tg.idx, tg.set);
+    const lbl = phase === 'rest' && s.lastDone ? `Satz ${tg.set + 1} eintragen${tg.idx !== s.idx ? ' · ' + EX[tIt.id].name : ''}` : `Satz ${tg.set + 1}`;
+    logHtml = `<div class="logrow"><div class="lr-l">${lbl}</div><div class="lr-c">
+      ${ltype === 'kg' ? `<div class="stp"><button data-act="log" data-v="kg:-2.5" aria-label="Gewicht minus">−</button><span><b>${fmtKg(v.kg)}</b> kg</span><button data-act="log" data-v="kg:2.5" aria-label="Gewicht plus">+</button></div>` : ''}
+      <div class="stp"><button data-act="log" data-v="reps:-1" aria-label="Wiederholungen minus">−</button><span><b>${v.reps}</b> Wdh.</span><button data-act="log" data-v="reps:1" aria-label="Wiederholungen plus">+</button></div>
+    </div></div>`;
+  }
   const restSet = phase === 'rest';
 
   return `<div class="player ${S.settings.showAnim ? 'with-anim' : ''}" style="--bc:${B.color}"><div class="player-in">
@@ -1145,6 +1293,7 @@ function viewPlayer(){
       <div class="cnt">${restSet ? 'Als Nächstes · ' : ''}Übung ${s.idx+1} / ${s.items.length}</div>
       <h1>${ex.name}</h1>
       <div class="pills"><span class="pill hl">${it.setsLabel}</span><span class="pill">${ex.reps}</span><span class="pill">Pause ${it.restLabel}</span></div>
+      ${lt ? `<div class="lastline">↺ ${lt}</div>` : ''}${sug ? `<div class="sugg">📈 ${sug.text}</div>` : ''}
       ${it.replacedFrom ? `<div class="swapnote">↻ Ersetzt heute „${esc(it.replacedFrom)}“ </div>` : ''}
     </section>
     <div class="stage">
@@ -1165,6 +1314,7 @@ function viewPlayer(){
     ${S.settings.showAnim ? '' : `<button class="anim-show" data-act="anim" data-v="1">▶ Animation zeigen</button>`}
 
     <div class="setdots">${Array.from({length:it.sets}, (_,j) => `<button class="dot ${s.done[s.idx][j]?'done':''} ${j===s.set && !s.done[s.idx][j]?'cur':''}" data-act="dot" data-v="${j}" aria-label="Satz ${j+1}">${s.done[s.idx][j]?'✓':j+1}</button>`).join('')}</div>
+    ${logHtml}
 
     <div class="ctrl-main">
       <button class="side" data-act="time" data-v="-15" ${phase==='ready'?'disabled':''}>−15</button>
@@ -1197,7 +1347,7 @@ function updateTimer(){
   if (!el || !ring) return;
   if (s.phase === 'ready'){ ring.style.strokeDashoffset = 0; return; }
   const remMs = s.paused ? s.remaining : Math.max(0, s.endAt - Date.now());
-  el.textContent = fmt(Math.ceil(remMs/1000));
+  el.textContent = s.phase === 'prep' ? String(Math.max(1, Math.ceil(remMs/1000))) : fmt(Math.ceil(remMs/1000));
   const p = Math.max(0, Math.min(1, remMs / (s.total*1000)));
   ring.style.strokeDashoffset = CIRC * (1 - p);
 }
@@ -1318,15 +1468,17 @@ root.addEventListener('click', e => {
     case 'nav': S.view = v; S.sheet = null; render(); window.scrollTo(0,0); break;
     case 'mode': S.settings.mode = v; persistSettings(); render(); break;
     case 'ctx': S.settings.context = v; persistSettings(); render(); break;
-    case 'start': unlockAudio(); newSession(); S.view = 'player'; requestWake(); render(); break;
-    case 'resume': unlockAudio(); S.view = 'player'; requestWake(); render(); break;
+    case 'start': unlockAudio(); unlockSpeech(); newSession(); S.view = 'player'; requestWake(); render(); break;
+    case 'resume': unlockAudio(); unlockSpeech(); S.view = 'player'; requestWake(); render(); break;
     case 'main':
       unlockAudio();
       if (s.phase === 'ready') startWork();
+      else if (s.phase === 'prep') beginWork();
       else if (s.phase === 'work') { cue('done'); completeSet(); }
       else if (s.phase === 'rest') endRest();
       break;
     case 'pause': togglePause(); break;
+    case 'log': { const [f, d] = v.split(':'); changeLog(f, +d); break; }
     case 'time': addTime(+v); break;
     case 'prev': gotoItem(s.idx - 1); break;
     case 'next': gotoItem(s.idx + 1); break;
@@ -1336,7 +1488,7 @@ root.addEventListener('click', e => {
     case 'jump': S.sheet = null; gotoItem(+v); break;
     case 'exit': S.sheet = 'exit'; render(); break;
     case 'minimize':
-      if (s && (s.phase === 'work' || s.phase === 'rest') && !s.paused){ s.remaining = Math.max(0, s.endAt - Date.now()); s.paused = true; persistSession(); }
+      if (s && timedPhase(s.phase) && !s.paused){ s.remaining = Math.max(0, s.endAt - Date.now()); s.paused = true; persistSession(); }
       S.sheet = null; S.view = 'home'; releaseWake(); render(); break;
     case 'discard': discardSession(); break;
     case 'finish': finishSession(); break;
@@ -1346,7 +1498,7 @@ root.addEventListener('click', e => {
     case 'delhist': S.history = S.history.filter(x => x.id !== v); persistHistory(); render(); toast('Session gelöscht'); break;
     case 'lfocus': S.lib.focus = v; render(); break;
     case 'lmode': S.lib.mode = v; render(); break;
-    case 'toggle': S.settings[v] = !S.settings[v]; persistSettings(); if (v==='sound' && S.settings.sound){ unlockAudio(); tone(880,.12); } render(); break;
+    case 'toggle': S.settings[v] = !S.settings[v]; persistSettings(); if (v==='voice' && S.settings.voice) say('Sprachansagen sind an.'); if (v==='sound' && S.settings.sound){ unlockAudio(); tone(880,.12); } render(); break;
     case 'anim': S.settings.showAnim = v === '1'; persistSettings(); render(); break;
     case 'worksec': S.settings.workSec = +v; persistSettings(); render(); break;
     case 'export': {
@@ -1369,7 +1521,8 @@ document.addEventListener('keydown', e => {
 });
 
 // Laufende Session nach Reload: Timer pausieren, damit nichts "wegläuft"
-if (S.session && (S.session.phase === 'work' || S.session.phase === 'rest') && !S.session.paused){
+if (S.session && !S.session.log) S.session.log = S.session.items.map(it => Array(it.sets).fill(null));   // ältere Sessions
+if (S.session && timedPhase(S.session.phase) && !S.session.paused){
   S.session.remaining = Math.max(1000, S.session.endAt - Date.now());
   S.session.paused = true; persistSession();
 }
