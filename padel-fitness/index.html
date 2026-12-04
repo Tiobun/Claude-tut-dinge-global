@@ -87,6 +87,7 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
 .stat .v{font-size:1.7rem;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat .v small{font-size:.5em;font-weight:800;color:var(--muted);margin-left:3px}
 .stat .k{font-size:.8rem;color:var(--muted);margin-top:2px}
 @media(min-width:620px){.stats.four{grid-template-columns:repeat(4,1fr)}}
 
@@ -330,7 +331,7 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 
 .flash{animation:flash .6s}
 @keyframes flash{0%{background:rgba(215,255,63,.25)}100%{background:var(--bg)}}
-.toast{position:fixed;left:50%;bottom:calc(24px + var(--badge) + var(--safe-b));transform:translateX(-50%);background:var(--text);color:var(--bg);font-weight:800;padding:12px 18px;border-radius:12px;z-index:60;font-size:.92rem;animation:up .2s}
+.toast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:88vw;text-align:center;bottom:calc(24px + var(--badge) + var(--safe-b));background:var(--text);color:var(--bg);font-weight:800;padding:12px 18px;border-radius:12px;z-index:60;font-size:.92rem;animation:up .2s}
 @media(min-width:700px){html,body{font-size:18px}}
 </style>
 </head>
@@ -1652,6 +1653,16 @@ function viewMatchForm(){
     ${rateRow('perf', 'Meine Leistung', f.perf)}${rateRow('energy', 'Energie / Beine', f.energy)}
   </div></div>
 
+  <div class="section"><span class="label">Uhr-Daten (optional)</span><div class="card form-card">
+    <div class="fld2">
+      <label class="fld"><span>Ø Puls</span><input data-f="avgHr" data-num inputmode="numeric" placeholder="bpm" value="${f.avgHr ?? ''}"></label>
+      <label class="fld"><span>Max Puls</span><input data-f="maxHr" data-num inputmode="numeric" placeholder="bpm" value="${f.maxHr ?? ''}"></label>
+      <label class="fld"><span>Kalorien</span><input data-f="kcal" data-num inputmode="numeric" placeholder="kcal" value="${f.kcal ?? ''}"></label>
+      <label class="fld"><span>Hohe Pulszonen</span><input data-f="hiz" data-num inputmode="numeric" placeholder="Min." value="${f.hiz ?? ''}"></label>
+    </div>
+    <div class="viz-sub">Werte aus der Uhr-App nach dem Spiel. „Hohe Pulszonen“ = Minuten in Zone 4–5.</div>
+  </div></div>
+
   <div class="section"><span class="label">Schläge & Bereiche (optional)</span><div class="card form-card">
     ${SKILLS.map(([k, n]) => rateRow('skill:' + k, n, f.skills[k] || 0)).join('')}
   </div></div>
@@ -1746,6 +1757,41 @@ function skillBars(ms){
     <div class="viz-sub" style="margin-top:10px">${rows.length > 1 ? `💪 Stärke: <b>${rows[0].n}</b> · 🎯 Baustelle: <b>${rows[rows.length - 1].n}</b>` : ''}</div></div>`;
 }
 
+function hrSection(stats){
+  const hs = stats.filter(x => x.m.avgHr > 0);
+  if (!hs.length) return `<div class="card viz-card"><h3>Puls & Belastung</h3><p class="viz-sub">Trag beim nächsten Spiel Ø und Max Puls aus deiner Uhr-App ein, dann siehst du hier Belastung und Trends.</p></div>`;
+  const avg = (arr, k) => { const v = arr.map(x => x.m[k]).filter(n => n > 0); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
+  const wins = hs.filter(x => x.res === 'W'), losses = hs.filter(x => x.res === 'L');
+  const kcal = avg(stats, 'kcal'), hiz = avg(stats, 'hiz'), mx = avg(stats, 'maxHr');
+  let chart = '';
+  const pts = hs.slice(0, 20).reverse();
+  if (pts.length >= 2){
+    const W = 320, H = 150, L = 28, R = 10, T = 10, Bm = 22, pw = W - L - R, ph = H - T - Bm;
+    const vals = pts.map(x => x.m.avgHr);
+    const lo = Math.floor((Math.min(...vals) - 5) / 10) * 10, hi = Math.ceil((Math.max(...vals) + 5) / 10) * 10;
+    const xv = i => L + i / (pts.length - 1) * pw, yv = v => T + ph - (v - lo) / (hi - lo) * ph;
+    const step = (hi - lo) / 10 > 4 ? 20 : 10;
+    let g = '';
+    for (let v = lo; v <= hi; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${yv(v)}" y2="${yv(v)}" class="grid"/>` + svgTxt(L - 6, yv(v) + 3.5, v, 'end');
+    g += `<polyline points="${pts.map((x, i) => `${xv(i)},${yv(x.m.avgHr)}`).join(' ')}" fill="none" stroke="#9aa7c2" stroke-width="2" stroke-linejoin="round"/>`;
+    pts.forEach((x, i) => {
+      g += `<circle cx="${xv(i)}" cy="${yv(x.m.avgHr)}" r="4.5" fill="${RES_COL[x.res]}" stroke="#131c2e" stroke-width="2"/>`;
+      g += `<circle cx="${xv(i)}" cy="${yv(x.m.avgHr)}" r="13" fill="transparent" data-tip="${fmtDay(x.m.date)} · ${RES_LABEL[x.res]} ${scoreText(x.m)} · Ø ${x.m.avgHr} bpm${x.m.maxHr ? ' · max ' + x.m.maxHr : ''}${x.m.kcal ? ' · ' + x.m.kcal + ' kcal' : ''}"/>`;
+    });
+    g += svgTxt(xv(0), H - 6, fmtDay(pts[0].m.date).split(', ')[1], 'start') + svgTxt(xv(pts.length - 1), H - 6, fmtDay(pts[pts.length - 1].m.date).split(', ')[1], 'end');
+    chart = `<div class="viz-sub" style="margin-top:14px"><b style="color:var(--text)">Ø Puls im Verlauf</b> (bpm) · letzte ${pts.length} Spiele</div>
+      <div class="legend"><span><i style="background:${C_WIN};border-radius:50%"></i>Sieg</span><span><i style="background:${C_LOSS};border-radius:50%"></i>Niederlage</span></div>
+      <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Durchschnittspuls im Verlauf">${g}</svg>`;
+  }
+  const unit = (v, u) => v == null ? null : `${v}<small>${u}</small>`;
+  const tile = (v, k) => `<div class="stat"><div class="v">${v ?? '–'}</div><div class="k">${k}</div></div>`;
+  return `<div class="card viz-card"><h3>Puls & Belastung</h3><div class="viz-sub">${hs.length} ${hs.length === 1 ? 'Spiel' : 'Spiele'} mit Uhr-Daten</div>
+    <div class="stats" style="margin-top:10px">${tile(unit(avg(hs, 'avgHr'), 'bpm'), 'Ø Puls pro Spiel')}${tile(unit(mx, 'bpm'), 'Ø Max Puls')}${tile(unit(kcal, 'kcal'), 'Ø Kalorien')}${tile(unit(hiz, 'Min.'), 'Ø in Zone 4–5')}</div>
+    ${chart}
+    ${wins.length && losses.length ? `<div class="stats" style="margin-top:12px">${tile(unit(avg(wins, 'avgHr'), 'bpm'), `Ø Puls bei Siegen (${wins.length})`)}${tile(unit(avg(losses, 'avgHr'), 'bpm'), `Ø Puls bei Niederlagen (${losses.length})`)}</div>` : ''}
+  </div>`;
+}
+
 function splitTiles(title, sub, a, b){
   const tile = (lbl, x) => `<div class="stat"><div class="v">${x.n ? pct(x.w, x.n) + ' %' : '–'}</div><div class="k">${lbl}<br>${x.n} ${x.n === 1 ? 'Spiel' : 'Spiele'}</div></div>`;
   return `<div class="card viz-card"><h3>${title}</h3><div class="viz-sub">${sub}</div><div class="stats" style="margin-top:10px">${tile(a.lbl, a)}${tile(b.lbl, b)}</div>
@@ -1793,6 +1839,7 @@ function viewMatches(){
 
   ${resultBars(stats, since)}
   ${perfLine(stats)}
+  ${hrSection(stats)}
   ${skillBars(ms)}
 
   <div class="card viz-card"><h3>Mit wem läuft’s?</h3><div class="viz-sub">Siegquote nach Partner</div>
@@ -1811,7 +1858,7 @@ function viewMatches(){
     ${stats.map(x => { const d = new Date(x.m.date); return `<button class="h-item m-item" data-act="medit" data-v="${x.m.id}">
       <div class="res-badge" style="background:${RES_COL[x.res]}">${RES_SHORT[x.res]}<small>${x.sw}:${x.sl}</small></div>
       <div class="grow"><h3>${scoreText(x.m) || '–'}</h3>
-        <div class="sub">${DAYS[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]} · ${MATCH_TYPES[x.m.type] || ''}${x.m.venue ? ' · ' + esc(x.m.venue) : ''}</div>
+        <div class="sub">${DAYS[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]} · ${MATCH_TYPES[x.m.type] || ''}${x.m.venue ? ' · ' + esc(x.m.venue) : ''}${x.m.avgHr ? ' · ♥ ' + x.m.avgHr : ''}</div>
         <div class="sub">${x.m.partner ? 'mit ' + esc(x.m.partner) : ''}${x.m.opp1 || x.m.opp2 ? ' · gg. ' + [x.m.opp1, x.m.opp2].filter(Boolean).map(esc).join(' & ') : ''}</div></div>
       <span class="chev">›</span></button>`; }).join('')}
   </div></div>`;
@@ -1860,6 +1907,7 @@ function bindInputs(){
     if (!S.form) return;
     const k = el.dataset.f;
     if (k === 'date'){ const t = new Date(el.value).getTime(); if (!isNaN(t)) S.form.date = t; }
+    else if (el.hasAttribute('data-num')){ const n = parseInt(el.value.replace(/\D/g, ''), 10); S.form[k] = isNaN(n) ? null : n; }
     else S.form[k] = el.value;
   }));
   const q = document.getElementById('libq');
@@ -1967,6 +2015,9 @@ root.addEventListener('click', e => {
       if (!fullSets(f).length){ toast('Bitte mindestens einen Satz eintragen'); break; }
       f.sets = f.sets.filter(x => x[0] != null || x[1] != null);
       ['partner','opp1','opp2','venue','good','improve'].forEach(k => f[k] = (f[k] || '').trim());
+      if (f.avgHr && (f.avgHr < 40 || f.avgHr > 230)) { toast('Ø Puls bitte zwischen 40 und 230'); break; }
+      if (f.maxHr && (f.maxHr < 40 || f.maxHr > 240)) { toast('Max Puls bitte zwischen 40 und 240'); break; }
+      if (f.avgHr && f.maxHr && f.avgHr > f.maxHr) { toast('Ø Puls ist höher als Max Puls'); break; }
       if (f.id) S.matches = S.matches.map(m => m.id === f.id ? f : m);
       else { f.id = 'm' + Date.now(); S.matches.push(f); }
       S.matches.sort((a, b) => b.date - a.date); persistMatches();
