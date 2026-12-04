@@ -92,7 +92,7 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 
 /* Bottom nav */
 .nav{position:sticky;top:0;z-index:20;background:rgba(11,18,32,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:calc(6px + var(--safe-t)) 10px 6px}
-.nav-in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.nav-in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
 .nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 5px;border-radius:12px;font-size:.72rem;font-weight:800;color:var(--dim)}
 .nav button svg{width:21px;height:21px}
 .nav button.on{color:var(--accent);background:var(--surface)}
@@ -244,6 +244,63 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .player.with-anim .time-sub{font-size:.8rem;margin-top:2px}
 .ex .anim-box{margin:0 auto 12px;max-width:340px}
 .yt{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:9px 14px;border-radius:12px;background:var(--surface2);color:#ff8a8a;font-weight:800;font-size:.86rem;text-decoration:none}
+/* Spiele */
+.mf-head{display:flex;align-items:center;gap:10px}
+.mf-head h1{flex:1;text-align:center;font-size:1.25rem;font-weight:900}
+.set-card{margin-top:10px;padding:12px}
+.set-h{display:flex;justify-content:space-between;align-items:center;font-size:.92rem}
+.link{color:var(--muted);font-size:.8rem;font-weight:700;text-decoration:underline}
+.g-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.g-lbl{width:52px;flex:none;font-size:.72rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.g-chips{flex:1;display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.g{height:40px;border-radius:10px;background:var(--surface2);font-weight:900;font-variant-numeric:tabular-nums}
+.g.on{background:var(--accent);color:var(--accent-ink)}
+.res-banner{margin-top:12px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line);text-align:center;font-weight:800;color:var(--muted)}
+.res-banner.W{border:1px solid #338ced;background:rgba(51,140,237,.14);color:var(--text)}
+.res-banner.L{border:1px solid #eb6263;background:rgba(235,98,99,.14);color:var(--text)}
+.res-banner.D{border:1px solid var(--line);background:var(--surface2);color:var(--text)}
+.form-card{display:grid;gap:14px}
+.fld{display:grid;gap:6px}
+.fld > span{font-size:.74rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.fld input,.fld textarea{width:100%;padding:12px 14px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);color:var(--text);outline:none;font:inherit;resize:vertical;color-scheme:dark}
+.fld input:focus,.fld textarea:focus{border-color:var(--accent)}
+.fld2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg.two{grid-template-columns:1fr 1fr}
+.chips.wrap{flex-wrap:wrap;overflow:visible}
+.rate-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rate-row > span{font-weight:700;font-size:.94rem}
+.dots{display:flex;gap:5px;flex:none}
+.rd{width:36px;height:36px;border-radius:10px;background:var(--surface2);font-weight:900;color:var(--dim);font-size:.85rem}
+.rd.on{background:var(--accent);color:var(--accent-ink)}
+.viz-card{margin-top:12px}
+.viz-card h3{font-size:1rem;font-weight:800}
+.viz-sub{font-size:.82rem;color:var(--muted);margin-top:2px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.8rem;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.chart-svg{width:100%;height:auto;display:block;margin-top:6px;overflow:visible}
+.chart-svg .grid{stroke:#22304d;stroke-width:1}
+.chart-svg .base{stroke:#3a4a6b;stroke-width:1}
+.chart-svg .ax{fill:var(--muted);font-size:10px;font-family:var(--font)}
+.form-strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.fs{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:900;font-size:.8rem;color:#fff;cursor:default}
+.hbar{display:grid;grid-template-columns:118px 1fr 34px;gap:10px;align-items:center;font-size:.88rem;margin-top:10px}
+.hbar .track{height:10px}
+.hbar .fill{height:100%;background:#338ced;border-radius:0 4px 4px 0}
+.hbar b{text-align:right;font-variant-numeric:tabular-nums}
+.ptable{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:8px}
+.ptable th{text-align:left;font-size:.72rem;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:6px 4px;border-bottom:1px solid var(--line)}
+.ptable td{padding:8px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.ptable tr:last-child td{border-bottom:0}
+.qcell{display:flex;align-items:center;gap:8px}
+.qbar{flex:1;height:8px;border-radius:0 4px 4px 0;background:var(--surface2);overflow:hidden}
+.qbar div{height:100%;background:#338ced;border-radius:0 4px 4px 0}
+.ptable td span{width:44px;flex:none;text-align:right;font-size:.8rem;color:var(--muted);white-space:nowrap}
+.m-item{width:100%;text-align:left}
+.m-item .chev{font-size:1.4rem;color:var(--dim)}
+.res-badge{width:52px;flex:none;border-radius:12px;padding:7px 0;text-align:center;font-weight:900;color:#fff;line-height:1.1}
+.res-badge small{display:block;font-size:.72rem;font-weight:800;opacity:.9}
+.tip-pop{position:absolute;z-index:80;display:none;max-width:250px;padding:8px 11px;border-radius:10px;background:#eef3ff;color:#0b1220;font-size:.8rem;font-weight:700;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.sugg-chip{display:block;width:100%;margin-top:10px;padding:11px 14px;border-radius:14px;background:rgba(215,255,63,.1);border:1px solid rgba(215,255,63,.35);color:var(--accent);font-weight:800;font-size:.88rem;text-align:left}
 /* Sheet / modal */
 .overlay{position:fixed;inset:0;z-index:50;background:rgba(3,7,15,.7);display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
 .sheet{width:100%;max-width:640px;max-height:86vh;overflow-y:auto;background:var(--surface);border-radius:22px 22px 0 0;padding:18px 16px calc(22px + var(--badge) + var(--safe-b));border-top:1px solid var(--line);animation:up .2s ease-out}
@@ -796,7 +853,7 @@ requestAnimationFrame(animLoop);
 /* =========================================================
    STORAGE
    ========================================================= */
-const LS = { settings:'padelfit.settings.v1', history:'padelfit.history.v1', session:'padelfit.session.v1', last:'padelfit.last.v1' };
+const LS = { settings:'padelfit.settings.v1', history:'padelfit.history.v1', session:'padelfit.session.v1', last:'padelfit.last.v1', matches:'padelfit.matches.v1' };
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch(e){ return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
 
@@ -805,7 +862,9 @@ const S = {
   view:'home',
   settings: Object.assign({}, DEFAULT_SETTINGS, load(LS.settings, {})),
   history: load(LS.history, []),
-  last: load(LS.last, {}),        // letzte Gewichte/Wdh. je Übung
+  last: load(LS.last, {}),
+  matches: load(LS.matches, []),   // Padel-Spiele
+  form: null, mf: { range:'90', type:'all' },        // letzte Gewichte/Wdh. je Übung
   session: load(LS.session, null),
   lib: { q:'', focus:'all', mode:'all' },
   sheet: null,      // 'list' | 'exit'
@@ -815,6 +874,7 @@ if (S.session && (!Array.isArray(S.session.items) || S.session.items.some(it => 
 const persistSettings = () => save(LS.settings, S.settings);
 const persistHistory  = () => save(LS.history, S.history);
 const persistLast     = () => save(LS.last, S.last);
+const persistMatches  = () => save(LS.matches, S.matches);
 const persistSession  = () => S.session ? save(LS.session, S.session) : localStorage.removeItem(LS.session);
 
 /* =========================================================
@@ -1152,6 +1212,7 @@ function toast(msg){ const t = document.createElement('div'); t.className = 'toa
 const ICON = {
   home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
   list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>',
+  racket:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="13.5" rx="6"/><path d="M12 15.5V22" stroke-width="3"/><circle cx="10" cy="7" r=".7" fill="currentColor"/><circle cx="14" cy="7" r=".7" fill="currentColor"/><circle cx="12" cy="10.5" r=".7" fill="currentColor"/></svg>',
   chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
   gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
@@ -1164,6 +1225,7 @@ const ICON = {
 /* =========================================================
    VIEWS
    ========================================================= */
+function playedYesterday(){ const t0 = new Date(); t0.setHours(0,0,0,0); const y0 = t0.getTime() - DAY; return S.matches.some(m => m.date >= y0 && m.date < t0.getTime()); }
 function viewHome(){
   const st = S.settings, plan = PLANS[st.mode];
   const items = buildItems(st.mode, st.context);
@@ -1191,6 +1253,7 @@ function viewHome(){
 
   <div class="section"><span class="label">Padel-Kontext</span>
     <div class="seg">${Object.entries(CONTEXTS).map(([k,c]) => `<button class="${st.context===k?'on':''}" data-act="ctx" data-v="${k}">${c.name}</button>`).join('')}</div>
+    ${playedYesterday() && st.context !== 'after' ? `<button class="sugg-chip" data-act="ctx" data-v="after">🎾 Gestern Padel gespielt – auf „Nach Padel“ stellen</button>` : ''}
   </div>
 
   <div class="section"><span class="label">Dein Plan heute</span>
@@ -1325,9 +1388,9 @@ function viewSettings(){
   </div>
   <div class="section card">
     <span class="label">Daten</span>
-    <p class="muted" style="margin:6px 0 12px;font-size:.9rem">Alles wird nur lokal in diesem Browser gespeichert (localStorage). ${S.history.length} Sessions gespeichert.</p>
+    <p class="muted" style="margin:6px 0 12px;font-size:.9rem">Alles wird nur lokal in diesem Browser gespeichert (localStorage). ${S.history.length} Sessions und ${S.matches.length} Spiele gespeichert.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button class="btn btn-ghost btn-sm" data-act="export">Verlauf exportieren</button>
+      <button class="btn btn-ghost btn-sm" data-act="export">Daten exportieren</button>
       <label class="btn btn-ghost btn-sm" style="cursor:pointer">Importieren<input type="file" id="importfile" accept="application/json" hidden></label>
       <button class="btn btn-danger btn-sm" data-act="wipe">Verlauf löschen</button>
     </div>
@@ -1503,6 +1566,12 @@ function viewSheet(){
       <div class="acts"><button class="btn btn-primary" data-act="finish">Abschließen & speichern</button>
       <button class="btn btn-ghost" data-act="closesheet">Noch nicht</button></div></div></div>`;
   }
+  if (S.sheet === 'mdel'){
+    return `<div class="overlay modal" data-act="closesheet"><div class="sheet" data-stop>
+      <h2>Spiel löschen?</h2><p class="muted">Das Spiel wird aus deiner Auswertung entfernt.</p>
+      <div class="acts"><button class="btn btn-danger" data-act="mdelyes">Löschen</button>
+      <button class="btn btn-ghost" data-act="closesheet">Abbrechen</button></div></div></div>`;
+  }
   if (S.sheet === 'wipe'){
     return `<div class="overlay modal" data-act="closesheet"><div class="sheet" data-stop>
       <h2>Verlauf löschen?</h2><p class="muted">Alle ${S.history.length} gespeicherten Sessions werden entfernt. Das kann nicht rückgängig gemacht werden.</p>
@@ -1513,9 +1582,255 @@ function viewSheet(){
 }
 
 function viewNav(){
-  const tabs = [['home','Training',ICON.home],['library','Übungen',ICON.list],['history','Verlauf',ICON.chart],['settings','Optionen',ICON.gear]];
-  return `<nav class="nav"><div class="nav-in">${tabs.map(([k,n,i]) => `<button class="${S.view===k?'on':''}" data-act="nav" data-v="${k}">${i}<span>${n}</span></button>`).join('')}</div></nav>`;
+  const tabs = [['home','Training',ICON.home],['matches','Spiele',ICON.racket],['library','Übungen',ICON.list],['history','Verlauf',ICON.chart],['settings','Optionen',ICON.gear]];
+  const cur = S.view === 'matchForm' ? 'matches' : S.view;
+  return `<nav class="nav"><div class="nav-in">${tabs.map(([k,n,i]) => `<button class="${cur===k?'on':''}" data-act="nav" data-v="${k}">${i}<span>${n}</span></button>`).join('')}</div></nav>`;
 }
+
+/* =========================================================
+   SPIELE: Match-Tagebuch + Dashboard
+   ========================================================= */
+const MATCH_TYPES = { fun:'Freundschaft', liga:'Liga', turnier:'Turnier', training:'Match-Training' };
+const SKILLS = [['volley','Volley'],['bandeja','Bandeja/Víbora'],['smash','Smash'],['lob','Lob'],['return','Return'],['wall','Wandspiel'],['move','Laufarbeit'],['mental','Kopf/Mental']];
+const PAINS = ['Schulter','Ellenbogen','Handgelenk','Rücken','Knie','Wade/Achilles','Sprunggelenk'];
+const C_WIN = '#338ced', C_LOSS = '#eb6263', C_DRAW = '#6b7a99';   // validiert gegen #131c2e (dataviz)
+const RES_LABEL = { W:'Sieg', L:'Niederlage', D:'Unentschieden' };
+const RES_SHORT = { W:'S', L:'N', D:'U' };
+const RES_COL = { W:C_WIN, L:C_LOSS, D:C_DRAW };
+const DAY = 864e5;
+
+function matchStats(m){
+  let sw = 0, sl = 0, gw = 0, gl = 0;
+  (m.sets || []).forEach(([a, b]) => { if (a == null || b == null) return; gw += a; gl += b; if (a > b) sw++; else if (b > a) sl++; });
+  return { sw, sl, gw, gl, res: sw > sl ? 'W' : sw < sl ? 'L' : gw > gl ? 'W' : gw < gl ? 'L' : 'D' };
+}
+const fullSets = m => (m.sets || []).filter(s => s[0] != null && s[1] != null);
+const scoreText = m => fullSets(m).map(s => s[0] + ':' + s[1]).join(' · ');
+const toLocalInput = ts => { const d = new Date(ts); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+const fmtDay = ts => { const d = new Date(ts); return `${DAYS[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}`; };
+const pct = (a, n) => n ? Math.round(a / n * 100) : 0;
+const trainedBefore = m => S.history.some(h => h.date < m.date && m.date - h.date <= 3 * DAY);
+const fmt1 = n => String(Math.round(n * 10) / 10).replace('.', ',');
+
+function newMatchDraft(){
+  const last = S.matches[0] || {};
+  return { id:null, date:Date.now(), type:last.type || 'fun', partner:last.partner || '', opp1:'', opp2:'', side:last.side || 'rechts',
+    venue:last.venue || '', duration:last.duration || 90, sets:[[null,null],[null,null]], perf:0, energy:0, skills:{}, pains:[], good:'', improve:'' };
+}
+
+const rateRow = (key, label, val) => `<div class="rate-row"><span>${label}</span><div class="dots">${[1,2,3,4,5].map(n =>
+  `<button class="rd ${val >= n ? 'on' : ''}" data-act="mrate" data-v="${key}:${n}" aria-label="${label}: ${n} von 5">${n}</button>`).join('')}</div></div>`;
+
+function viewMatchForm(){
+  const f = S.form, st = matchStats(f), complete = fullSets(f).length > 0;
+  const names = key => [...new Set(S.matches.flatMap(m => key === 'opp' ? [m.opp1, m.opp2] : [m[key]]).filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('');
+  const gRow = (i, side) => `<div class="g-row"><span class="g-lbl">${side === 0 ? 'Wir' : 'Gegner'}</span><div class="g-chips">${[0,1,2,3,4,5,6,7].map(n =>
+    `<button class="g ${f.sets[i][side] === n ? 'on' : ''}" data-act="mset" data-v="${i}:${side}:${n}">${n}</button>`).join('')}</div></div>`;
+  const inp = (k, ph, list) => `<input data-f="${k}" value="${esc(f[k] || '')}" placeholder="${ph}" autocomplete="off" ${list ? `list="${list}"` : ''}>`;
+  return `
+  <div class="mf-head"><button class="icon-btn" data-act="mcancel" aria-label="Abbrechen">${ICON.x}</button>
+    <h1>${f.id ? 'Spiel bearbeiten' : 'Spiel eintragen'}</h1>
+    ${f.id ? `<button class="icon-btn" data-act="mdelete" aria-label="Spiel löschen">${ICON.trash}</button>` : '<span style="width:46px"></span>'}</div>
+
+  <div class="section"><span class="label">Ergebnis – Games pro Satz</span>
+    ${f.sets.map((s, i) => `<div class="card set-card"><div class="set-h"><b>${i + 1}. Satz</b>${i >= 1 && i === f.sets.length - 1 ? '<button class="link" data-act="mdelset">entfernen</button>' : ''}</div>${gRow(i, 0)}${gRow(i, 1)}</div>`).join('')}
+    ${f.sets.length < 5 ? '<button class="btn btn-ghost btn-sm" style="margin-top:10px" data-act="maddset">+ Satz hinzufügen</button>' : ''}
+    <div class="res-banner ${complete ? st.res : ''}">${complete ? `${RES_LABEL[st.res]} · ${st.sw}:${st.sl} Sätze · ${st.gw}:${st.gl} Games` : 'Tippe die Games für jeden Satz an'}</div>
+  </div>
+
+  <div class="section"><span class="label">Spiel</span><div class="card form-card">
+    <label class="fld"><span>Partner</span>${inp('partner', 'Name', 'dl-partner')}</label>
+    <div class="fld2"><label class="fld"><span>Gegner 1</span>${inp('opp1', 'Name', 'dl-opp')}</label><label class="fld"><span>Gegner 2</span>${inp('opp2', 'Name', 'dl-opp')}</label></div>
+    <label class="fld"><span>Ort / Club</span>${inp('venue', 'z. B. Padel Club', 'dl-venue')}</label>
+    <label class="fld"><span>Datum & Uhrzeit</span><input type="datetime-local" data-f="date" value="${toLocalInput(f.date)}"></label>
+    <div class="fld"><span>Meine Seite</span><div class="seg two">${[['links','Links (Revés)'],['rechts','Rechts (Drive)']].map(([k, n]) => `<button class="${f.side === k ? 'on' : ''}" data-act="mside" data-v="${k}">${n}</button>`).join('')}</div></div>
+    <div class="fld"><span>Art</span><div class="chips wrap">${Object.entries(MATCH_TYPES).map(([k, n]) => `<button class="chip ${f.type === k ? 'on' : ''}" data-act="mtype" data-v="${k}">${n}</button>`).join('')}</div></div>
+    <div class="fld"><span>Dauer</span><div class="chips wrap">${[60,90,120].map(d => `<button class="chip ${f.duration === d ? 'on' : ''}" data-act="mdur" data-v="${d}">${d} Min.</button>`).join('')}</div></div>
+  </div></div>
+
+  <div class="section"><span class="label">Bewertung</span><div class="card form-card">
+    ${rateRow('perf', 'Meine Leistung', f.perf)}${rateRow('energy', 'Energie / Beine', f.energy)}
+  </div></div>
+
+  <div class="section"><span class="label">Schläge & Bereiche (optional)</span><div class="card form-card">
+    ${SKILLS.map(([k, n]) => rateRow('skill:' + k, n, f.skills[k] || 0)).join('')}
+  </div></div>
+
+  <div class="section"><span class="label">Beschwerden</span>
+    <div class="chips wrap">${PAINS.map(p => `<button class="chip ${f.pains.includes(p) ? 'on' : ''}" data-act="mpain" data-v="${p}">${p}</button>`).join('')}</div></div>
+
+  <div class="section"><span class="label">Notizen</span><div class="card form-card">
+    <label class="fld"><span>Gut gelaufen</span><textarea data-f="good" rows="2" placeholder="z. B. Bandeja sicher, gute Lobs">${esc(f.good)}</textarea></label>
+    <label class="fld"><span>Verbessern</span><textarea data-f="improve" rows="2" placeholder="z. B. Return zu kurz">${esc(f.improve)}</textarea></label>
+  </div></div>
+
+  <div class="sticky-cta"><button class="btn btn-primary" data-act="msave">Spiel speichern</button></div>
+  <datalist id="dl-partner">${names('partner')}</datalist><datalist id="dl-opp">${names('opp')}</datalist><datalist id="dl-venue">${names('venue')}</datalist>`;
+}
+
+/* ---------- Diagramme (SVG) ---------- */
+const svgTxt = (x, y, s, anchor = 'middle', cls = 'ax') => `<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cls}">${s}</text>`;
+function topRounded(x, y, w, h, r){
+  r = Math.min(r, h, w/2);
+  return `M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h} Z`;
+}
+
+function resultBars(stats, since){
+  if (!stats.length) return '';
+  const weekly = since && Date.now() - since <= 92 * DAY;
+  const keyOf = ts => { const d = new Date(ts); return weekly ? weekStart(ts) : new Date(d.getFullYear(), d.getMonth(), 1).getTime(); };
+  const first = since || Math.min(...stats.map(x => x.m.date));
+  const buckets = [];
+  let k = keyOf(first);
+  while (k <= Date.now()){
+    buckets.push({ k, W:0, L:0, D:0 });
+    const d = new Date(k); k = weekly ? k + 7 * DAY : new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
+  }
+  const bs = buckets.slice(-12), idx = new Map(bs.map((b, i) => [b.k, i]));
+  stats.forEach(x => { const i = idx.get(keyOf(x.m.date)); if (i != null) bs[i][x.res]++; });
+  const W = 320, H = 160, L = 24, Bm = 22, T = 8, pw = W - L - 4, ph = H - T - Bm;
+  const max = Math.max(2, ...bs.map(b => b.W + b.L + b.D));
+  const step = max <= 4 ? 1 : Math.ceil(max / 4);
+  const yv = v => T + ph - v / max * ph;
+  const slot = pw / bs.length, bw = Math.min(24, slot * .62);
+  let g = '';
+  for (let v = 0; v <= max; v += step) g += `<line x1="${L}" x2="${W - 4}" y1="${yv(v)}" y2="${yv(v)}" class="grid"/>` + svgTxt(L - 6, yv(v) + 3.5, v, 'end');
+  bs.forEach((b, i) => {
+    const x = L + i * slot + (slot - bw) / 2;
+    let y0 = T + ph; const segs = [['W', C_WIN], ['D', C_DRAW], ['L', C_LOSS]].filter(([r]) => b[r] > 0);
+    segs.forEach(([r, c], j) => {
+      const h = b[r] / max * ph - (j < segs.length - 1 ? 2 : 0);     // 2px Abstand zwischen Segmenten
+      const y = y0 - b[r] / max * ph;
+      g += j === segs.length - 1 ? `<path d="${topRounded(x, y, bw, h, 4)}" fill="${c}"/>` : `<rect x="${x}" y="${y + 2}" width="${bw}" height="${h}" fill="${c}"/>`;
+      y0 = y;
+    });
+    const d = new Date(b.k);
+    const lbl = weekly ? `${d.getDate()}.${d.getMonth() + 1}.` : MONTHS[d.getMonth()];
+    if (bs.length <= 7 || i % 2 === (bs.length - 1) % 2) g += svgTxt(L + i * slot + slot / 2, H - 6, lbl);
+    const tot = b.W + b.L + b.D;
+    const tip = `${weekly ? 'Woche ab ' + lbl : MONTHS[d.getMonth()] + ' ' + d.getFullYear()}: ${tot ? `${b.W} ${b.W === 1 ? 'Sieg' : 'Siege'}, ${b.L} ${b.L === 1 ? 'Niederlage' : 'Niederlagen'}${b.D ? ', ' + b.D + ' unentschieden' : ''}` : 'keine Spiele'}`;
+    g += `<rect x="${L + i * slot}" y="${T}" width="${slot}" height="${ph}" fill="transparent" data-tip="${tip}"/>`;
+  });
+  g += `<line x1="${L}" x2="${W - 4}" y1="${T + ph}" y2="${T + ph}" class="base"/>`;
+  return `<div class="card viz-card"><h3>Ergebnisse pro ${weekly ? 'Woche' : 'Monat'}</h3>
+    <div class="legend"><span><i style="background:${C_WIN}"></i>Siege</span><span><i style="background:${C_LOSS}"></i>Niederlagen</span>${stats.some(x => x.res === 'D') ? `<span><i style="background:${C_DRAW}"></i>Unentschieden</span>` : ''}</div>
+    <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Ergebnisse pro ${weekly ? 'Woche' : 'Monat'}">${g}</svg></div>`;
+}
+
+function perfLine(stats){
+  const pts = stats.filter(x => x.m.perf > 0).slice(0, 20).reverse();
+  if (pts.length < 2) return `<div class="card viz-card"><h3>Leistung im Verlauf</h3><p class="viz-sub">Bewerte deine Leistung bei mindestens 2 Spielen, dann erscheint hier dein Verlauf.</p></div>`;
+  const W = 320, H = 150, L = 22, R = 10, T = 10, Bm = 22, pw = W - L - R, ph = H - T - Bm;
+  const xv = i => L + (pts.length === 1 ? pw / 2 : i / (pts.length - 1) * pw), yv = v => T + ph - (v - 1) / 4 * ph;
+  let g = '';
+  for (let v = 1; v <= 5; v++) g += `<line x1="${L}" x2="${W - R}" y1="${yv(v)}" y2="${yv(v)}" class="grid"/>` + svgTxt(L - 6, yv(v) + 3.5, v, 'end');
+  g += `<polyline points="${pts.map((x, i) => `${xv(i)},${yv(x.m.perf)}`).join(' ')}" fill="none" stroke="#9aa7c2" stroke-width="2" stroke-linejoin="round"/>`;
+  pts.forEach((x, i) => {
+    g += `<circle cx="${xv(i)}" cy="${yv(x.m.perf)}" r="4.5" fill="${RES_COL[x.res]}" stroke="#131c2e" stroke-width="2"/>`;
+    g += `<circle cx="${xv(i)}" cy="${yv(x.m.perf)}" r="13" fill="transparent" data-tip="${fmtDay(x.m.date)} · ${RES_LABEL[x.res]} ${scoreText(x.m)} · Leistung ${x.m.perf}/5${x.m.partner ? ' · mit ' + esc(x.m.partner) : ''}"/>`;
+  });
+  g += svgTxt(xv(0), H - 6, fmtDay(pts[0].m.date).split(', ')[1], 'start') + svgTxt(xv(pts.length - 1), H - 6, fmtDay(pts[pts.length - 1].m.date).split(', ')[1], 'end');
+  const avg = pts.reduce((a, x) => a + x.m.perf, 0) / pts.length;
+  return `<div class="card viz-card"><h3>Leistung im Verlauf</h3><div class="viz-sub">Letzte ${pts.length} bewertete Spiele · Ø ${fmt1(avg)} von 5</div>
+    <div class="legend"><span><i style="background:${C_WIN};border-radius:50%"></i>Sieg</span><span><i style="background:${C_LOSS};border-radius:50%"></i>Niederlage</span></div>
+    <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Leistung im Verlauf">${g}</svg></div>`;
+}
+
+function skillBars(ms){
+  const rows = SKILLS.map(([k, n]) => { const v = ms.map(m => (m.skills || {})[k]).filter(x => x > 0); return { n, avg: v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0, c: v.length }; })
+    .filter(r => r.c > 0).sort((a, b) => b.avg - a.avg);
+  if (!rows.length) return '';
+  return `<div class="card viz-card"><h3>Stärken & Schwächen</h3><div class="viz-sub">Ø Bewertung (1–5) deiner Schläge und Bereiche</div>
+    ${rows.map((r, i) => `<div class="hbar" data-tip="${r.n}: Ø ${fmt1(r.avg)} aus ${r.c} ${r.c === 1 ? 'Bewertung' : 'Bewertungen'}"><span>${r.n}</span>
+      <div class="track"><div class="fill" style="width:${r.avg / 5 * 100}%"></div></div><b>${fmt1(r.avg)}</b></div>`).join('')}
+    <div class="viz-sub" style="margin-top:10px">${rows.length > 1 ? `💪 Stärke: <b>${rows[0].n}</b> · 🎯 Baustelle: <b>${rows[rows.length - 1].n}</b>` : ''}</div></div>`;
+}
+
+function splitTiles(title, sub, a, b){
+  const tile = (lbl, x) => `<div class="stat"><div class="v">${x.n ? pct(x.w, x.n) + ' %' : '–'}</div><div class="k">${lbl}<br>${x.n} ${x.n === 1 ? 'Spiel' : 'Spiele'}</div></div>`;
+  return `<div class="card viz-card"><h3>${title}</h3><div class="viz-sub">${sub}</div><div class="stats" style="margin-top:10px">${tile(a.lbl, a)}${tile(b.lbl, b)}</div>
+    ${a.n + b.n > 0 && Math.min(a.n, b.n) < 5 ? '<div class="viz-sub" style="margin-top:8px">Noch wenige Spiele – die Quote wird mit der Zeit aussagekräftiger.</div>' : ''}</div>`;
+}
+
+function viewMatches(){
+  const all = S.matches, { range, type } = S.mf;
+  const head = `<div class="m-top"><div><h1 style="font-size:1.6rem;font-weight:900">Spiele</h1><p class="muted" style="margin:2px 0 0">Ergebnisse eintragen & auswerten</p></div></div>
+    <div class="section"><button class="btn btn-primary" data-act="mnew">＋&nbsp; Spiel eintragen</button></div>`;
+  if (!all.length) return head + `<div class="section card empty">Noch keine Spiele eingetragen.<br>Nach deinem nächsten Match dauert es unter einer Minute. 🎾</div>`;
+  const since = range === 'all' ? 0 : Date.now() - (+range) * DAY;
+  const ms = all.filter(m => m.date >= since && (type === 'all' || m.type === type));
+  const filters = `<div class="section"><div class="chips">${[['30','30 Tage'],['90','3 Monate'],['365','12 Monate'],['all','Alle']].map(([k, n]) => `<button class="chip ${range === k ? 'on' : ''}" data-act="mrange" data-v="${k}">${n}</button>`).join('')}</div>
+    <div class="chips" style="margin-top:6px">${[['all','Alle Arten'], ...Object.entries(MATCH_TYPES)].map(([k, n]) => `<button class="chip ${type === k ? 'on' : ''}" data-act="mtypef" data-v="${k}">${n}</button>`).join('')}</div></div>`;
+  if (!ms.length) return head + filters + `<div class="section card empty">Keine Spiele in diesem Zeitraum.</div>`;
+
+  const stats = ms.map(m => Object.assign({ m }, matchStats(m)));
+  const n = stats.length, w = stats.filter(x => x.res === 'W').length, l = stats.filter(x => x.res === 'L').length;
+  const sw = stats.reduce((a, x) => a + x.sw, 0), sl = stats.reduce((a, x) => a + x.sl, 0);
+  const gw = stats.reduce((a, x) => a + x.gw, 0), gl = stats.reduce((a, x) => a + x.gl, 0);
+  const rated = ms.filter(m => m.perf > 0), perfAvg = rated.length ? rated.reduce((a, m) => a + m.perf, 0) / rated.length : 0;
+  let streak = 0; const sr = stats[0].res; for (const x of stats){ if (x.res === sr) streak++; else break; }
+  const form = stats.slice(0, 10).reverse();
+
+  // Partner
+  const pm = {};
+  stats.forEach(x => { const p = x.m.partner || '–'; (pm[p] = pm[p] || { n:0, w:0, l:0 }).n++; if (x.res === 'W') pm[p].w++; if (x.res === 'L') pm[p].l++; });
+  const partners = Object.entries(pm).sort((a, b) => b[1].n - a[1].n || b[1].w - a[1].w).slice(0, 6);
+  const side = s => { const xs = stats.filter(x => x.m.side === s); return { n: xs.length, w: xs.filter(x => x.res === 'W').length }; };
+  const tr = stats.filter(x => trainedBefore(x.m)), ntr = stats.filter(x => !trainedBefore(x.m));
+  const pains = {}; ms.forEach(m => (m.pains || []).forEach(p => pains[p] = (pains[p] || 0) + 1));
+  const painList = Object.entries(pains).sort((a, b) => b[1] - a[1]);
+
+  return head + filters + `
+  <div class="section stats four">
+    <div class="stat"><div class="v">${n}</div><div class="k">Spiele · ${w} S / ${l} N</div></div>
+    <div class="stat"><div class="v">${pct(w, n)} %</div><div class="k">Siegquote</div></div>
+    <div class="stat"><div class="v">${sw}:${sl}</div><div class="k">Sätze · Games ${gw}:${gl}</div></div>
+    <div class="stat"><div class="v">${perfAvg ? fmt1(perfAvg) : '–'}</div><div class="k">Ø Leistung (1–5)</div></div>
+  </div>
+
+  <div class="card viz-card"><h3>Form</h3><div class="viz-sub">Letzte ${form.length} Spiele (rechts = neuestes) · ${streak} ${RES_LABEL[sr] === 'Sieg' ? (streak === 1 ? 'Sieg' : 'Siege') : RES_LABEL[sr] === 'Niederlage' ? (streak === 1 ? 'Niederlage' : 'Niederlagen') : '× unentschieden'} in Folge</div>
+    <div class="form-strip">${form.map(x => `<span class="fs" style="background:${RES_COL[x.res]}" data-tip="${fmtDay(x.m.date)} · ${RES_LABEL[x.res]} ${scoreText(x.m)}${x.m.partner ? ' · mit ' + esc(x.m.partner) : ''}">${RES_SHORT[x.res]}</span>`).join('')}</div></div>
+
+  ${resultBars(stats, since)}
+  ${perfLine(stats)}
+  ${skillBars(ms)}
+
+  <div class="card viz-card"><h3>Mit wem läuft’s?</h3><div class="viz-sub">Siegquote nach Partner</div>
+    <table class="ptable"><thead><tr><th>Partner</th><th>Spiele</th><th>S–N</th><th style="width:38%">Quote</th></tr></thead><tbody>
+    ${partners.map(([p, x]) => `<tr><td>${esc(p)}</td><td>${x.n}</td><td>${x.w}–${x.l}</td><td><div class="qcell"><div class="qbar"><div style="width:${pct(x.w, x.n)}%"></div></div><span>${pct(x.w, x.n)} %</span></div></td></tr>`).join('')}
+    </tbody></table></div>
+
+  ${splitTiles('Seite', 'Siegquote je nach Position', Object.assign({ lbl:'Links (Revés)' }, side('links')), Object.assign({ lbl:'Rechts (Drive)' }, side('rechts')))}
+  ${splitTiles('Athletik-Training & Ergebnis', 'Siegquote mit bzw. ohne Padel-Fit-Session in den 3 Tagen davor',
+     { lbl:'Mit Training', n: tr.length, w: tr.filter(x => x.res === 'W').length }, { lbl:'Ohne Training', n: ntr.length, w: ntr.filter(x => x.res === 'W').length })}
+
+  ${painList.length ? `<div class="card viz-card"><h3>Beschwerden</h3><div class="viz-sub">Wie oft nach dem Spiel eingetragen</div>
+    <div class="chips wrap" style="margin-top:10px">${painList.map(([p, c]) => `<span class="chip">${p} · ${c}×</span>`).join('')}</div></div>` : ''}
+
+  <div class="section"><span class="label">Alle Spiele im Zeitraum</span><div class="hist">
+    ${stats.map(x => { const d = new Date(x.m.date); return `<button class="h-item m-item" data-act="medit" data-v="${x.m.id}">
+      <div class="res-badge" style="background:${RES_COL[x.res]}">${RES_SHORT[x.res]}<small>${x.sw}:${x.sl}</small></div>
+      <div class="grow"><h3>${scoreText(x.m) || '–'}</h3>
+        <div class="sub">${DAYS[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]} · ${MATCH_TYPES[x.m.type] || ''}${x.m.venue ? ' · ' + esc(x.m.venue) : ''}</div>
+        <div class="sub">${x.m.partner ? 'mit ' + esc(x.m.partner) : ''}${x.m.opp1 || x.m.opp2 ? ' · gg. ' + [x.m.opp1, x.m.opp2].filter(Boolean).map(esc).join(' & ') : ''}</div></div>
+      <span class="chev">›</span></button>`; }).join('')}
+  </div></div>`;
+}
+
+/* ---------- Tooltips ---------- */
+const tipEl = document.createElement('div'); tipEl.className = 'tip-pop'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl);
+let tipTimer = null;
+function showTip(el){
+  tipEl.textContent = el.dataset.tip; tipEl.style.display = 'block';
+  const r = el.getBoundingClientRect(), tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
+  const x = Math.max(8, Math.min(window.innerWidth - tw - 8, r.left + r.width / 2 - tw / 2));
+  let y = r.top - th - 8; if (y < 8) y = r.bottom + 8;
+  tipEl.style.left = x + 'px'; tipEl.style.top = (y + window.scrollY) + 'px';
+  clearTimeout(tipTimer); tipTimer = setTimeout(() => tipEl.style.display = 'none', 3500);
+}
+document.addEventListener('pointerover', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) showTip(el); else tipEl.style.display = 'none'; });
+document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) showTip(el); }, true);
+window.addEventListener('scroll', () => tipEl.style.display = 'none', { passive:true });
 
 /* =========================================================
    RENDER
@@ -1529,7 +1844,8 @@ function render(){
     html = viewPlayer();
   } else {
     if (S.view === 'player') S.view = 'home';
-    const body = { home:viewHome, library:viewLibrary, history:viewHistory, settings:viewSettings, finish:viewFinish }[S.view]();
+    if (S.view === 'matchForm' && !S.form) S.view = 'matches';
+    const body = { home:viewHome, matches:viewMatches, matchForm:viewMatchForm, library:viewLibrary, history:viewHistory, settings:viewSettings, finish:viewFinish }[S.view]();
     html = `${viewNav()}<main class="app">${body}</main>`;
   }
   const keepScroll = S.view === 'player' ? (document.querySelector('.player')?.scrollTop || 0) : null;
@@ -1540,6 +1856,12 @@ function render(){
 }
 
 function bindInputs(){
+  document.querySelectorAll('[data-f]').forEach(el => el.addEventListener('input', () => {
+    if (!S.form) return;
+    const k = el.dataset.f;
+    if (k === 'date'){ const t = new Date(el.value).getTime(); if (!isNaN(t)) S.form.date = t; }
+    else S.form[k] = el.value;
+  }));
   const q = document.getElementById('libq');
   if (q) q.addEventListener('input', e => {
     S.lib.q = e.target.value;
@@ -1552,11 +1874,19 @@ function bindInputs(){
     const file = e.target.files[0]; if (!file) return;
     file.text().then(t => {
       const data = JSON.parse(t);
-      if (!Array.isArray(data)) throw new Error();
+      const hist = Array.isArray(data) ? data : data.history || [];
+      if (!Array.isArray(hist)) throw new Error();
       const ids = new Set(S.history.map(x => x.id));
-      const add = data.filter(x => x && x.id && x.date && !ids.has(x.id) && MODES[x.mode]);
+      const add = hist.filter(x => x && x.id && x.date && !ids.has(x.id) && MODES[x.mode]);
       S.history = [...S.history, ...add].sort((a,b) => b.date - a.date);
-      persistHistory(); render(); toast(`${add.length} Sessions importiert`);
+      let addM = [];
+      if (!Array.isArray(data) && Array.isArray(data.matches)){
+        const mids = new Set(S.matches.map(x => x.id));
+        addM = data.matches.filter(x => x && x.id && x.date && Array.isArray(x.sets) && !mids.has(x.id));
+        S.matches = [...S.matches, ...addM].sort((a,b) => b.date - a.date); persistMatches();
+      }
+      if (!Array.isArray(data) && data.last) Object.entries(data.last).forEach(([k, v]) => { if (!S.last[k] || S.last[k].date < v.date) S.last[k] = v; });
+      persistHistory(); persistLast(); render(); toast(`${add.length} Sessions, ${addM.length} Spiele importiert`);
     }).catch(() => toast('Datei konnte nicht gelesen werden'));
   });
 }
@@ -1610,12 +1940,45 @@ root.addEventListener('click', e => {
     case 'anim': S.settings.showAnim = v === '1'; persistSettings(); render(); break;
     case 'worksec': S.settings.workSec = +v; persistSettings(); render(); break;
     case 'export': {
-      const blob = new Blob([JSON.stringify(S.history, null, 2)], { type:'application/json' });
+      const blob = new Blob([JSON.stringify({ app:'padel-fit', version:2, history:S.history, matches:S.matches, last:S.last }, null, 2)], { type:'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-      a.download = `padel-fit-verlauf-${new Date().toISOString().slice(0,10)}.json`; a.click();
+      a.download = `padel-fit-daten-${new Date().toISOString().slice(0,10)}.json`; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000); break;
     }
     case 'wipe': S.sheet = 'wipe'; render(); break;
+    case 'mnew': S.form = newMatchDraft(); S.view = 'matchForm'; render(); window.scrollTo(0,0); break;
+    case 'medit': { const m = S.matches.find(x => x.id === v); if (m){ S.form = JSON.parse(JSON.stringify(m)); S.form.skills = S.form.skills || {}; S.form.pains = S.form.pains || []; S.view = 'matchForm'; render(); window.scrollTo(0,0); } break; }
+    case 'mcancel': S.form = null; S.view = 'matches'; render(); window.scrollTo(0,0); break;
+    case 'mset': { const [i, sd, n] = v.split(':').map(Number); S.form.sets[i][sd] = S.form.sets[i][sd] === n ? null : n; render(); break; }
+    case 'maddset': S.form.sets.push([null, null]); render(); break;
+    case 'mdelset': S.form.sets.pop(); render(); break;
+    case 'mside': S.form.side = v; render(); break;
+    case 'mtype': S.form.type = v; render(); break;
+    case 'mdur': S.form.duration = +v; render(); break;
+    case 'mrate': {
+      const [k, n] = v.split(':').length === 3 ? [v.split(':')[0] + ':' + v.split(':')[1], +v.split(':')[2]] : [v.split(':')[0], +v.split(':')[1]];
+      if (k.startsWith('skill:')){ const sk = k.slice(6); S.form.skills[sk] = S.form.skills[sk] === n ? 0 : n; }
+      else S.form[k] = S.form[k] === n ? 0 : n;
+      render(); break;
+    }
+    case 'mpain': { const i = S.form.pains.indexOf(v); i === -1 ? S.form.pains.push(v) : S.form.pains.splice(i, 1); render(); break; }
+    case 'msave': {
+      const f = S.form;
+      if (!fullSets(f).length){ toast('Bitte mindestens einen Satz eintragen'); break; }
+      f.sets = f.sets.filter(x => x[0] != null || x[1] != null);
+      ['partner','opp1','opp2','venue','good','improve'].forEach(k => f[k] = (f[k] || '').trim());
+      if (f.id) S.matches = S.matches.map(m => m.id === f.id ? f : m);
+      else { f.id = 'm' + Date.now(); S.matches.push(f); }
+      S.matches.sort((a, b) => b.date - a.date); persistMatches();
+      const r = matchStats(f).res;
+      S.form = null; S.view = 'matches'; render(); window.scrollTo(0,0);
+      toast(r === 'W' ? 'Sieg gespeichert 🎉' : 'Spiel gespeichert');
+      break;
+    }
+    case 'mdelete': S.sheet = 'mdel'; render(); break;
+    case 'mdelyes': S.matches = S.matches.filter(m => m.id !== S.form.id); persistMatches(); S.sheet = null; S.form = null; S.view = 'matches'; render(); toast('Spiel gelöscht'); break;
+    case 'mrange': S.mf.range = v; render(); break;
+    case 'mtypef': S.mf.type = v; render(); break;
     case 'wipeyes': S.history = []; persistHistory(); S.sheet = null; render(); toast('Verlauf gelöscht'); break;
   }
 });
