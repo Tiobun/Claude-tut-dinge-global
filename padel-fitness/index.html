@@ -301,6 +301,14 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .res-badge{width:52px;flex:none;border-radius:12px;padding:7px 0;text-align:center;font-weight:900;color:#fff;line-height:1.1}
 .res-badge small{display:block;font-size:.72rem;font-weight:800;opacity:.9}
 .tip-pop{position:absolute;z-index:80;display:none;max-width:250px;padding:8px 11px;border-radius:10px;background:#eef3ff;color:#0b1220;font-size:.8rem;font-weight:700;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.quiet-tgl{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:11px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);color:inherit;text-align:left;font-size:1.05rem}
+.quiet-tgl .grow{flex:1;display:flex;flex-direction:column;font-size:.92rem}
+.quiet-tgl small{color:var(--muted);font-size:.78rem;margin-top:1px}
+.quiet-tgl .mini-sw{width:38px;height:22px;border-radius:11px;background:rgba(255,255,255,.15);position:relative;flex:none;transition:background .2s}
+.quiet-tgl .mini-sw::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
+.quiet-tgl.on{border-color:rgba(215,255,63,.4)}
+.quiet-tgl.on .mini-sw{background:var(--accent)}
+.quiet-tgl.on .mini-sw::after{transform:translateX(16px);background:#0b1220}
 .sugg-chip{display:block;width:100%;margin-top:10px;padding:11px 14px;border-radius:14px;background:rgba(215,255,63,.1);border:1px solid rgba(215,255,63,.35);color:var(--accent);font-weight:800;font-size:.88rem;text-align:left}
 /* Sheet / modal */
 .overlay{position:fixed;inset:0;z-index:50;background:rgba(3,7,15,.7);display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
@@ -453,7 +461,25 @@ const EX = {
     reps:'8–10 Taps / Seite', work:40, equip:'Matte',
     goal:'Rumpf- und Schulterstabilität unter Anti-Rotation.',
     cues:['Hoher Stütz, Füße etwas breiter für mehr Stabilität','Hüfte bleibt ruhig – nicht schaukeln','Abwechselnd die gegenüberliegende Schulter berühren','Langsam und kontrolliert'] },
+
+  /* ---------- LEISE-VARIANTEN (mieterfreundlich) ---------- */
+  'q-splitstep': { name:'Leiser Split-Step', modes:['home'], focus:['feet'], sets:3, setsLabel:'2–3 Runden', quiet:true,
+    reps:'ca. 45 Sek.', work:45, equip:'Matte, Socken oder Hallenschuhe',
+    goal:'Reaktivität und schneller erster Schritt – ohne Sprung, ohne Lärm.',
+    cues:['Auf den Fußballen wippen, Fersen leicht vom Boden – nicht abheben','Blitzschnell in die tiefe Bereitschaftsposition sinken','2–3 schnelle, leise Schritte nach links, rechts oder schräg vorwärts','Zurück zur Mitte, weich über den Vorfuß abrollen'] },
+  'q-skater': { name:'Skater-Steps (ohne Sprung)', modes:['home'], focus:['legs','feet'], sets:3, setsLabel:'3 Sätze', heavy:true, quiet:true,
+    reps:'8–10 / Seite', work:40, equip:'Optional Gleitpad (Slider)',
+    goal:'Seitliche Kraft und Stabilität wie beim Skater – nur leise.',
+    cues:['Großer, schneller Schritt zur Seite – kein Abspringen','Hinteres Bein kreuzt diagonal hinter, ohne aufzusetzen','1 Sek. tief auf dem Standbein stabilisieren','Kraftvoll zurück auf die andere Seite drücken'],
+    alt:'Mit Gleitpad: das hintere Bein seitlich wegschieben und zurückziehen (Slider Lateral Lunge).' },
+  'q-rot': { name:'Band-Rotationen (Woodchop)', modes:['home'], focus:['core'], sets:3, setsLabel:'3 Sätze', quiet:true,
+    reps:'10–12 / Seite', work:45, equip:'Widerstandsband, seitlich auf Brusthöhe fixiert',
+    goal:'Explosive Rotation aus der Hüfte – ohne Wurf, ohne Wand.',
+    cues:['Seitlich zum Anker, Arme lang, Band auf Spannung','Rotation startet aus Hüfte und hinterem Fuß','Zügig über die Brust auf die andere Seite drehen','Langsam zurück – Rumpf bleibt fest'] },
 };
+
+/* Leise-Modus: laute Übungen zuhause durch ruhige Varianten ersetzen */
+const QUIET_SWAP = { 'h-splitstep':'q-splitstep', 'h-skater':'q-skater', 'h-rot':'q-rot' };
 
 const PLANS = {
   gym: [
@@ -760,6 +786,32 @@ const ANIM = (() => {
     [{}, 450],
   ], () => ({ items: [mat(-40, 40, -100, 65)], hint:'HÜFTE BLEIBT RUHIG', hintCol: COL.soft }));
 
+  /* ---------- Leise Varianten ---------- */
+  def('splitstep-quiet', { yaw:22, amp:28 }, ready, [
+    [{ p:[0,95,0], fl:[10,10,0], fr:[-10,10,0] }, 200],
+    [{ p:[0,92,0], fl:[10,7,0], fr:[-10,7,0] }, 200],
+    [{ p:[0,95,0], fl:[10,10,0], fr:[-10,10,0] }, 200],
+    [{ p:[0,74,-4], lean:18, fl:[22,7,2], fr:[-22,7,2] }, 180, 220],
+    [{ p:[24,80,24], lean:26, py:20, fl:[34,7,32], fr:[4,7,12], hl:[38,112,56], hr:[6,112,50] }, 300, 120],
+    [{ p:[0,95,0], fl:[10,10,0], fr:[-10,10,0] }, 340],
+    [{ p:[0,92,0], fl:[10,7,0], fr:[-10,7,0] }, 200],
+    [{ p:[0,74,-4], lean:18, fl:[22,7,2], fr:[-22,7,2] }, 180, 220],
+    [{ p:[-24,80,24], lean:26, py:-20, fl:[-4,7,12], fr:[-34,7,32], hl:[-6,112,50], hr:[-38,112,56] }, 300, 120],
+  ], (q, P, s) => ({ hint: (s.i === 3 || s.i === 7) && s.hold ? 'TIEF – OHNE SPRUNG' : '', hintCol: COL.soft }));
+
+  def('skater-quiet', { yaw:15, amp:22 }, {}, [
+    [{ p:[42,72,0], lean:28, fl:[48,7,4], fr:[18,14,-32], kr:[0,-.5,-1], hl:[50,92,-20], hr:[22,100,34] }, 520, 450],
+    [{ p:[0,88,0], fl:[14,7,0], fr:[-14,7,0], hl:[22,90,6], hr:[-22,90,6] }, 420],
+    [{ p:[-42,72,0], lean:28, fr:[-48,7,4], fl:[-18,14,-32], kl:[0,-.5,-1], hl:[-22,100,34], hr:[-50,92,-20] }, 420, 450],
+    [{ p:[0,88,0], fl:[14,7,0], fr:[-14,7,0], hl:[22,90,6], hr:[-22,90,6] }, 420],
+  ], (q, P, s) => ({ hint: (s.i === 0 || s.i === 2) && s.hold ? 'FUSS SETZT NICHT AUF' : '', hintCol: COL.soft }));
+
+  def('woodchop-band', { yaw:35, amp:25 }, { p:[0,84,0], fl:[19,7,0], fr:[-19,7,0], el:[.3,-1,0], er:[-.3,-1,0] }, [
+    [{ twist:50, py:15, lean:8, hl:[56,118,22], hr:[52,116,30] }, 900, 250],
+    [{ twist:-45, py:-15, lean:5, hl:[-50,120,30], hr:[-56,118,22] }, 380, 250],
+    [{ twist:50, py:15, lean:8, hl:[56,118,22], hr:[52,116,30] }, 1300],
+  ], q => ({ items: [...anchor(95, 118, 10), seg([95,118,10], mul(add(q.haL, q.haR), .5), 1.8, COL.band)] }));
+
   /* ---------- Render ---------- */
   function render(key, t, yawOff = 0){
     const d = DEFS[key]; if (!d) return '';
@@ -813,6 +865,7 @@ const ANIM_OF = {
   'g-pallof':'pallof-cable', 'h-pallof':'pallof-band', 'g-mbthrow':'rotthrow', 'h-rot':'rotthrow',
   'g-facepull':'facepull-cable', 'h-facepull':'facepull-band', 'g-er':'er', 'deadbug':'deadbug',
   'mob-9090':'mob-9090', 'mob-wgs':'mob-wgs', 'mob-squat':'mob-squat', 'h-lungerot':'lungerot', 'h-scap':'scap', 'h-plank':'planktap',
+  'q-splitstep':'splitstep-quiet', 'q-skater':'skater-quiet', 'q-rot':'woodchop-band',
 };
 const YT_OF = {
   'g-rope':'jump rope footwork technique', 'g-splitstep':'padel split step drill', 'h-splitstep':'padel split step drill',
@@ -822,6 +875,7 @@ const YT_OF = {
   'g-facepull':'cable face pull technique', 'h-facepull':'band face pull technique', 'g-er':'shoulder external rotation exercise',
   'deadbug':'dead bug exercise technique', 'mob-9090':'90 90 hip switch mobility', 'mob-wgs':'worlds greatest stretch', 'mob-squat':'deep squat hold mobility', 'h-lungerot':'lunge with rotation',
   'h-scap':'scapular push up technique', 'h-plank':'plank shoulder taps technique',
+  'q-splitstep':'quiet split step footwork no jump', 'q-skater':'skater step no jump low impact', 'q-rot':'band woodchopper rotation',
 };
 const animSvg = id => ANIM_OF[id] ? `<svg class="anim-svg" data-anim="${ANIM_OF[id]}" viewBox="0 0 240 185" role="img" aria-label="Animation: ${EX[id].name}"><g>${ANIM.render(ANIM_OF[id], 0)}</g></svg>` : '';
 const ytLink = id => `<a class="yt" href="https://www.youtube.com/results?search_query=${encodeURIComponent(YT_OF[id] || EX[id].name)}" target="_blank" rel="noopener">▶ Video-Beispiele auf YouTube</a>`;
@@ -858,7 +912,7 @@ const LS = { settings:'padelfit.settings.v1', history:'padelfit.history.v1', ses
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch(e){ return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
 
-const DEFAULT_SETTINGS = { mode:'gym', context:'normal', sound:true, vibrate:true, autoStart:true, shortRest:false, workSec:40, useExerciseWork:true, showAnim:true, voice:true, countdown:true, sides:true };
+const DEFAULT_SETTINGS = { mode:'gym', context:'normal', sound:true, vibrate:true, autoStart:true, shortRest:false, workSec:40, useExerciseWork:true, showAnim:true, voice:true, countdown:true, sides:true, quiet:false };
 const S = {
   view:'home',
   settings: Object.assign({}, DEFAULT_SETTINGS, load(LS.settings, {})),
@@ -886,7 +940,8 @@ function buildItems(mode, ctx){
   PLANS[mode].forEach(b => {
     let replaced = false;
     b.items.forEach(raw => {
-      const it = typeof raw === 'string' ? { id: raw } : raw;
+      let it = typeof raw === 'string' ? { id: raw } : raw;
+      if (mode === 'home' && S.settings.quiet && QUIET_SWAP[it.id]) it = Object.assign({}, it, { id: QUIET_SWAP[it.id] });
       const ex = EX[it.id];
       let rest = b.rest;
       if (mode === 'home' && S.settings.shortRest && b.block !== 'warm') rest = Math.min(rest, 35);
@@ -907,7 +962,7 @@ function buildItems(mode, ctx){
 /* Protokoll: kg = Gewicht + Wdh., reps = nur Wdh. */
 const LOGTYPE = {
   'g-latlunge':'kg', 'g-bss':'kg', 'g-pallof':'kg', 'g-mbthrow':'kg', 'g-facepull':'kg', 'g-er':'kg',
-  'h-latlunge':'reps', 'h-splitsquat':'reps', 'h-skater':'reps', 'h-pallof':'reps', 'h-rot':'reps',
+  'h-latlunge':'reps', 'h-splitsquat':'reps', 'h-skater':'reps', 'h-pallof':'reps', 'h-rot':'reps', 'q-skater':'reps', 'q-rot':'reps',
   'deadbug':'reps', 'h-facepull':'reps', 'h-scap':'reps', 'h-plank':'reps',
 };
 const isPerSide = id => /\s\/\s*Seite/.test(EX[id].reps);
@@ -1250,6 +1305,8 @@ function viewHome(){
           <div class="ico">${m.ico}</div><h3>${m.name}</h3><p>30 Min.</p>
         </button>`).join('')}
     </div>
+    ${st.mode === 'home' ? `<button class="quiet-tgl ${st.quiet?'on':''}" data-act="toggle" data-v="quiet" aria-pressed="${!!st.quiet}">
+      <span>🤫</span><span class="grow"><b>Leise-Modus</b><small>${st.quiet ? 'Aktiv – ohne Sprünge & Würfe' : 'Ohne Sprünge & Würfe – mieterfreundlich'}</small></span><i class="mini-sw"></i></button>` : ''}
   </div>
 
   <div class="section"><span class="label">Padel-Kontext</span>
@@ -1307,7 +1364,7 @@ function viewLibrary(){
 function exCard(id, e){
   return `<details class="ex">
     <summary><div class="grow"><h3>${e.name}</h3><div class="sub">${e.setsLabel} × ${e.reps}</div>
-      <div class="tags">${e.focus.map(f => `<span class="tag f-${f}">${FOCUS[f]}</span>`).join('')}${e.modes.map(m => `<span class="tag ${m}">${MODES[m].short}</span>`).join('')}${e.regen?'<span class="tag">Regeneration</span>':''}</div></div>
+      <div class="tags">${e.focus.map(f => `<span class="tag f-${f}">${FOCUS[f]}</span>`).join('')}${e.modes.map(m => `<span class="tag ${m}">${MODES[m].short}</span>`).join('')}${e.regen?'<span class="tag">Regeneration</span>':''}${e.quiet?'<span class="tag">🤫 Leise</span>':''}</div></div>
       <span class="chev">${ICON.chev}</span></summary>
     <div class="body">
       <div class="anim-box">${animSvg(id)}</div><div class="rot-hint" style="margin:-6px 0 10px">↔ Zum Drehen wischen</div>
@@ -1386,6 +1443,7 @@ function viewSettings(){
       <div class="mini-seg">${[30,40,45].map(v => `<button class="${st.workSec===v?'on':''}" data-act="worksec" data-v="${v}">${v}s</button>`).join('')}</div></div>
     <div class="set-row"><div><div class="t">Übungs-Animationen</div><div class="d">Bewegungsablauf im Workout-Player anzeigen</div></div>${sw('showAnim')}</div>
     <div class="set-row"><div><div class="t">Kürzere Pausen zuhause</div><div class="d">Ohne Zusatzgewicht: Pausen auf ca. 35 Sek. verkürzen</div></div>${sw('shortRest')}</div>
+    <div class="set-row"><div><div class="t">Leise-Modus zuhause</div><div class="d">Ersetzt Sprünge und Wandwürfe durch ruhige Varianten</div></div>${sw('quiet')}</div>
   </div>
   <div class="section card">
     <span class="label">Daten</span>
