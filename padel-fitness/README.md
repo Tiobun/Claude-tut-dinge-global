@@ -24,3 +24,14 @@ Sie braucht keine Installation, keine Internetverbindung und kein Konto. Der For
 - Padel-Dashboard: Platzzeit pro Woche/Monat nach Art, Themen-Fortschritt im Vergleich zu Match-Bewertungen, Siegquote, Form, Ergebnisse pro Woche/Monat, Leistungsverlauf, Stärken & Schwächen, Partner, Seite, Effekt des Athletik-Trainings
 - Belastung: Wochenbelastung aller Aktivitäten (Minuten × Intensität) mit Vergleich zum 4-Wochen-Schnitt und Ampel, Aktivitäts-Kalender (Heatmap, 18 Wochen); bei hoher Belastung schlägt die Startseite „Nach Padel“ vor
 - Verlauf mit Wochenstatistik, Serie, Bewertung pro Session
+
+## Als App installieren (PWA)
+Die App im Browser öffnen (Netlify- oder Cloudflare-Adresse) und dann:
+- **iPhone (Safari):** Teilen-Symbol → „Zum Home-Bildschirm“
+- **Android (Chrome):** Menü → „App installieren“
+
+Nach dem ersten Öffnen funktioniert sie auch offline.
+
+## Cloudflare
+`wrangler.jsonc` liefert den Ordner als statische Worker-App aus (Dateien in `.assetsignore` werden nicht hochgeladen).
+Deploy: `npx wrangler deploy` im Ordner `padel-fitness`.

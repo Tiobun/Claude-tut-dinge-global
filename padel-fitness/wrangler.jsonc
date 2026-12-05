@@ -1,0 +1,9 @@
+{
+  // Cloudflare Worker, der nur die statische App ausliefert (kein eigener Code)
+  "name": "padel-fit",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": ".",
+    "not_found_handling": "single-page-application"
+  }
+}
