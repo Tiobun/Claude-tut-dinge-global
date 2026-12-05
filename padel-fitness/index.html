@@ -314,6 +314,15 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .tdot{display:block;width:5px;height:var(--h);min-height:3px;background:#e76624;border-radius:2px 2px 0 0}
 .tptable .up{color:#6ee7b7;font-weight:900}.tptable .down{color:#eb6263;font-weight:900}
 .res-badge.kind{font-size:1.15rem}
+.load-status{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px;border-radius:14px;background:var(--surface2);border-left:4px solid var(--sc)}
+.load-status .ls-ico{width:26px;height:26px;flex:none;border-radius:50%;background:var(--sc);color:#0b1220;display:grid;place-items:center;font-weight:900;font-size:.85rem}
+.load-status b{color:var(--text)}
+.load-status p{margin:2px 0 0;font-size:.82rem;color:var(--muted)}
+.load-status .ls-r{margin-left:auto;font-weight:900;font-size:1.1rem;font-variant-numeric:tabular-nums;color:var(--text)}
+.legend i.dash{background:none;border-top:2px dashed #eef3ff;height:0;width:14px;border-radius:0;opacity:.8}
+.hm-legend{display:flex;align-items:center;gap:4px;justify-content:flex-end;margin-top:8px;font-size:.72rem;color:var(--muted)}
+.hm-legend i{width:12px;height:12px;border-radius:3px;display:block}
+.hm-legend span{margin:0 4px}
 .res-badge{width:52px;flex:none;border-radius:12px;padding:7px 0;text-align:center;font-weight:900;color:#fff;line-height:1.1}
 .res-badge small{display:block;font-size:.72rem;font-weight:800;opacity:.9}
 .tip-pop{position:absolute;z-index:80;display:none;max-width:250px;padding:8px 11px;border-radius:10px;background:#eef3ff;color:#0b1220;font-size:.8rem;font-weight:700;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.45)}
@@ -1389,7 +1398,8 @@ function viewHome(){
 
   <div class="section"><span class="label">Padel-Kontext</span>
     <div class="seg">${Object.entries(CONTEXTS).map(([k,c]) => `<button class="${st.context===k?'on':''}" data-act="ctx" data-v="${k}">${c.name}</button>`).join('')}</div>
-    ${playedYesterday() && st.context !== 'after' ? `<button class="sugg-chip" data-act="ctx" data-v="after">🎾 Gestern Padel gespielt – auf „Nach Padel“ stellen</button>` : ''}
+    ${st.context !== 'after' ? (playedYesterday() ? `<button class="sugg-chip" data-act="ctx" data-v="after">🎾 Gestern Padel gespielt – auf „Nach Padel“ stellen</button>`
+      : (loadStatus().ratio > 1.3 ? `<button class="sugg-chip" data-act="ctx" data-v="after">🔥 Hohe Belastung diese Woche – auf „Nach Padel“ stellen</button>` : '')) : ''}
   </div>
 
   <div class="section"><span class="label">Dein Plan heute</span>
@@ -2124,6 +2134,102 @@ function entryItem(m){
     <span class="chev">›</span></button>`;
 }
 
+/* ---------- Belastung: Minuten × Intensität (Session-RPE 1–10) ---------- */
+const LOAD_KINDS = { gym:{ name:'Athletik', ico:'💪', col:'#d28e05' }, match:KINDS.match, training:KINDS.training, free:KINDS.free };  // Reihenfolge validiert (dataviz, adjacent)
+const RPE_DEF = { match:7, training:6, free:5 }, ATH_RPE = { easy:4, ok:6, hard:8 };
+const STATUS = { good:{ c:'#53c556', ico:'✓' }, warning:{ c:'#fbb315', ico:'!' }, serious:{ c:'#f18a59', ico:'⚠' }, neutral:{ c:'#93a3c2', ico:'↓' } };
+const dayStart = ts => { const d = new Date(ts); d.setHours(0,0,0,0); return d.getTime(); };
+const fmtInt = n => Math.round(n).toLocaleString('de-DE');
+function loadEvents(){
+  const ev = S.matches.map(m => { const k = kindOf(m); return { date:m.date, kind:k, min:m.duration || 0, rpe: m.intensity > 0 ? m.intensity * 2 : RPE_DEF[k] }; });
+  S.history.forEach(h => ev.push({ date:h.date, kind:'gym', min: Math.max(1, Math.round((h.duration || 0) / 60)), rpe: ATH_RPE[h.rating] || 6 }));
+  ev.forEach(e => e.load = e.min * e.rpe);
+  return ev;
+}
+function loadStatus(ev = loadEvents()){
+  const now = Date.now(), sum = (a, b) => ev.filter(e => e.date > now - a * DAY && e.date <= now - b * DAY).reduce((s, e) => s + e.load, 0);
+  const acute = sum(7, 0), chronic = sum(28, 0) / 4;
+  const enough = ev.some(e => e.date < now - 14 * DAY) && chronic > 0;
+  const ratio = enough ? acute / chronic : null;
+  let st = null;
+  if (ratio != null){
+    if (ratio > 1.5) st = { k:'serious', t:'Deutlich mehr als sonst', d:'Die Belastung ist stark gestiegen – plane einen leichten Tag oder „Nach Padel“-Training ein.' };
+    else if (ratio > 1.3) st = { k:'warning', t:'Mehr als gewohnt', d:'Achte auf Schlaf und Erholung, steigere nicht weiter.' };
+    else if (ratio >= .8) st = { k:'good', t:'Im grünen Bereich', d:'Deine Belastung passt zu dem, was du gewohnt bist.' };
+    else st = { k:'neutral', t:'Weniger als sonst', d:'Etwas ruhigere Woche – Luft nach oben.' };
+  }
+  return { acute, chronic, ratio, st };
+}
+
+function loadSection(){
+  const ev = loadEvents();
+  if (!ev.length) return '';
+  const ls = loadStatus(ev), S_ = ls.st && STATUS[ls.st.k];
+  // Wochenbelastung (8 Wochen, gestapelt)
+  const ws0 = weekStart(Date.now()), weeks = [];
+  for (let i = 7; i >= 0; i--){ const k = ws0 - i * 7 * DAY; weeks.push({ k, gym:0, match:0, training:0, free:0 }); }
+  ev.forEach(e => { const w = weeks.find(x => e.date >= x.k && e.date < x.k + 7 * DAY); if (w) w[e.kind] += e.load; });
+  const order = Object.keys(LOAD_KINDS), tot = w => order.reduce((a, o) => a + w[o], 0);
+  const prev4 = weeks.slice(3, 7), avg4 = prev4.reduce((a, w) => a + tot(w), 0) / 4;
+  const W = 320, H = 160, L = 34, Bm = 22, T = 10, pw = W - L - 4, ph = H - T - Bm;
+  const raw = Math.max(100, avg4, ...weeks.map(tot)), step = [250, 500, 1000, 2000, 2500, 5000].find(s => raw / s <= 4) || 10000, max = Math.ceil(raw / step) * step;
+  const yv = v => T + ph - v / max * ph, slot = pw / weeks.length, bw = Math.min(24, slot * .62);
+  let g = '';
+  for (let v = 0; v <= max; v += step) g += `<line x1="${L}" x2="${W - 4}" y1="${yv(v)}" y2="${yv(v)}" class="grid"/>` + svgTxt(L - 6, yv(v) + 3.5, v >= 1000 ? fmt1(v / 1000) + 'k' : v, 'end');
+  weeks.forEach((w, i) => {
+    const x = L + i * slot + (slot - bw) / 2; let y0 = T + ph; const segs = order.filter(o => w[o] > 0);
+    segs.forEach((o, j) => {
+      const full = w[o] / max * ph, h = full - (j < segs.length - 1 ? 2 : 0), y = y0 - full;
+      g += j === segs.length - 1 ? `<path d="${topRounded(x, y, bw, h, 4)}" fill="${LOAD_KINDS[o].col}"/>` : `<rect x="${x}" y="${y + 2}" width="${bw}" height="${h}" fill="${LOAD_KINDS[o].col}"/>`;
+      y0 = y;
+    });
+    const d = new Date(w.k), lbl = i === weeks.length - 1 ? 'jetzt' : `${d.getDate()}.${d.getMonth() + 1}.`;
+    if (i % 2 === 1 || i === weeks.length - 1) g += svgTxt(L + i * slot + slot / 2, H - 6, lbl);
+    const t = tot(w);
+    g += `<rect x="${L + i * slot}" y="${T}" width="${slot}" height="${ph}" fill="transparent" data-tip="${i === weeks.length - 1 ? 'Diese Woche (bisher)' : 'Woche ab ' + lbl}: ${t ? fmtInt(t) + ' Punkte – ' + segs.map(o => `${LOAD_KINDS[o].name} ${fmtInt(w[o])}`).join(', ') : 'keine Aktivität'}"/>`;
+  });
+  if (avg4 > 0) g += `<line x1="${L}" x2="${W - 4}" y1="${yv(avg4)}" y2="${yv(avg4)}" stroke="#eef3ff" stroke-width="1.5" stroke-dasharray="4 4" opacity=".7"/>`;
+  g += `<line x1="${L}" x2="${W - 4}" y1="${T + ph}" y2="${T + ph}" class="base"/>`;
+
+  return `
+  <div class="section"><span class="label">🔥 Belastung</span></div>
+  <div class="card viz-card">
+    <h3>Wochenbelastung</h3><div class="viz-sub">Alle Aktivitäten · Belastung = Minuten × Intensität (1–10)</div>
+    ${S_ ? `<div class="load-status" style="--sc:${S_.c}"><span class="ls-ico">${S_.ico}</span><div><b>${ls.st.t}</b><p>${ls.st.d}</p></div><span class="ls-r" data-tip="Letzte 7 Tage im Verhältnis zum Wochenschnitt der letzten 4 Wochen. 0,8–1,3 gilt als sicherer Bereich.">${fmt1(ls.ratio)}×</span></div>`
+      : `<div class="viz-sub" style="margin-top:8px">Nach zwei Wochen mit Einträgen vergleiche ich hier deine aktuelle Woche mit deinem Durchschnitt.</div>`}
+    <div class="stats" style="margin-top:10px"><div class="stat"><div class="v">${fmtInt(ls.acute)}</div><div class="k">Letzte 7 Tage</div></div><div class="stat"><div class="v">${ls.chronic ? fmtInt(ls.chronic) : '–'}</div><div class="k">Ø pro Woche (4 Wo.)</div></div></div>
+    <div class="legend" style="margin-top:12px">${order.map(o => `<span><i style="background:${LOAD_KINDS[o].col}"></i>${LOAD_KINDS[o].name}</span>`).join('')}${avg4 > 0 ? '<span><i class="dash"></i>Ø 4 Wochen</span>' : ''}</div>
+    <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Belastung pro Woche, letzte 8 Wochen">${g}</svg>
+  </div>
+  ${heatmap(ev)}`;
+}
+
+/* Kalender-Heatmap: letzte 18 Wochen, Mo–So */
+function heatmap(ev){
+  const NW = 18, today = dayStart(Date.now()), start = weekStart(Date.now()) - (NW - 1) * 7 * DAY;
+  const days = new Map();
+  ev.forEach(e => { if (e.date < start) return; const k = dayStart(e.date); const d = days.get(k) || { load:0, items:{} }; d.load += e.load; d.items[e.kind] = (d.items[e.kind] || 0) + e.min; days.set(k, d); });
+  const lvl = l => !l ? 0 : l < 300 ? 1 : l < 600 ? 2 : l < 900 ? 3 : 4;
+  const FILL = ['var(--surface2)', 'rgba(51,140,237,.3)', 'rgba(51,140,237,.55)', 'rgba(51,140,237,.8)', '#5aa6f5'];
+  const W = 320, L = 22, T = 16, gap = 2.5, cs = (W - L - (NW - 1) * gap) / NW, H = T + 7 * cs + 6 * gap + 2;
+  let g = '', lastMonth = -1, active = 0;
+  ['Mo','','Mi','','Fr','','So'].forEach((n, r) => { if (n) g += svgTxt(L - 5, T + r * (cs + gap) + cs * .72, n, 'end'); });
+  for (let c = 0; c < NW; c++){
+    const wk = start + c * 7 * DAY, mo = new Date(wk + 3 * DAY).getMonth();
+    if (mo !== lastMonth && c < NW - 1){ g += svgTxt(L + c * (cs + gap), 10, MONTHS[mo], 'start'); lastMonth = mo; }
+    for (let r = 0; r < 7; r++){
+      const k = dayStart(wk + r * DAY + 12 * 36e5); if (k > today) continue;
+      const d = days.get(k), lv = lvl(d && d.load); if (lv) active++;
+      const x = L + c * (cs + gap), y = T + r * (cs + gap);
+      const tip = `${fmtDay(k)}: ${d ? Object.entries(d.items).map(([kk, m]) => `${LOAD_KINDS[kk].name} ${m}′`).join(', ') + ' · Belastung ' + fmtInt(d.load) : 'Ruhetag'}`;
+      g += `<rect x="${x}" y="${y}" width="${cs}" height="${cs}" rx="3" fill="${FILL[lv]}"${k === today ? ' stroke="#eef3ff" stroke-width="1.5"' : ''} data-tip="${tip}"/>`;
+    }
+  }
+  return `<div class="card viz-card"><h3>Aktivitäts-Kalender</h3><div class="viz-sub">Letzte ${NW} Wochen · ${active} aktive Tage · Athletik, Matches, Training & freies Spiel</div>
+    <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Kalender der Belastung pro Tag, letzte ${NW} Wochen">${g}</svg>
+    <div class="hm-legend"><span>Ruhetag</span>${FILL.map(f => `<i style="background:${f}"></i>`).join('')}<span>hohe Belastung</span></div></div>`;
+}
+
 function viewMatches(){
   const all = S.matches, { range, type } = S.mf;
   const head = `<div class="m-top"><div><h1 style="font-size:1.6rem;font-weight:900">Padel</h1><p class="muted" style="margin:2px 0 0">Matches, Training & freies Spiel</p></div></div>
@@ -2150,6 +2256,7 @@ function viewMatches(){
     <div class="stat"><div class="v">${byKind('match').length}·${trs.length}·${byKind('free').length}</div><div class="k">Match · Training · Frei</div></div>
   </div>
   ${courtBars(es, since)}
+  ${loadSection()}
 
   <div class="section"><span class="label">🎓 Training</span></div>
   ${tip ? `<div class="card tip-card"><span>💡</span><div><b>Letzter Trainer-Tipp · ${fmtDay(tip.date)}</b><p>${esc(tip.tip)}</p></div></div>` : ''}
