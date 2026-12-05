@@ -298,6 +298,22 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .ptable td span{width:44px;flex:none;text-align:right;font-size:.8rem;color:var(--muted);white-space:nowrap}
 .m-item{width:100%;text-align:left}
 .m-item .chev{font-size:1.4rem;color:var(--dim)}
+.quick-add{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.quick-add .qa{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px;border-radius:16px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--kc);font-weight:800;font-size:.86rem;color:var(--text)}
+.quick-add .qa span{font-size:1.5rem}
+.quick-add .qa:active{transform:scale(.97)}
+.tip-card{display:flex;gap:12px;align-items:flex-start;margin-top:10px;border-color:rgba(231,102,36,.45)}
+.tip-card > span{font-size:1.3rem}
+.tip-card b{font-size:.84rem;color:var(--muted)}
+.tip-card p{margin:3px 0 0;font-weight:700}
+.addrow{display:flex;gap:8px;margin-top:10px}
+.addrow input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);color:var(--text);font:inherit;outline:none}
+.addrow input:focus{border-color:var(--accent)}
+.tcell{display:flex;align-items:center;gap:8px}
+.tdots{display:flex;align-items:flex-end;gap:2px;height:18px}
+.tdot{display:block;width:5px;height:var(--h);min-height:3px;background:#e76624;border-radius:2px 2px 0 0}
+.tptable .up{color:#6ee7b7;font-weight:900}.tptable .down{color:#eb6263;font-weight:900}
+.res-badge.kind{font-size:1.15rem}
 .res-badge{width:52px;flex:none;border-radius:12px;padding:7px 0;text-align:center;font-weight:900;color:#fff;line-height:1.1}
 .res-badge small{display:block;font-size:.72rem;font-weight:800;opacity:.9}
 .tip-pop{position:absolute;z-index:80;display:none;max-width:250px;padding:8px 11px;border-radius:10px;background:#eef3ff;color:#0b1220;font-size:.8rem;font-weight:700;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.45)}
@@ -972,7 +988,7 @@ const LS = { settings:'padelfit.settings.v1', history:'padelfit.history.v1', ses
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch(e){ return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
 
-const DEFAULT_SETTINGS = { mode:'gym', context:'normal', sound:true, vibrate:true, autoStart:true, shortRest:false, workSec:40, useExerciseWork:true, showAnim:true, voice:true, countdown:true, sides:true, quiet:false, mobility:false };
+const DEFAULT_SETTINGS = { mode:'gym', context:'normal', sound:true, vibrate:true, autoStart:true, shortRest:false, workSec:40, useExerciseWork:true, showAnim:true, voice:true, countdown:true, sides:true, quiet:false, mobility:false, customTopics:[] };
 const S = {
   view:'home',
   settings: Object.assign({}, DEFAULT_SETTINGS, load(LS.settings, {})),
@@ -1510,7 +1526,7 @@ function viewSettings(){
   </div>
   <div class="section card">
     <span class="label">Daten</span>
-    <p class="muted" style="margin:6px 0 12px;font-size:.9rem">Alles wird nur lokal in diesem Browser gespeichert (localStorage). ${S.history.length} Sessions und ${S.matches.length} Spiele gespeichert.</p>
+    <p class="muted" style="margin:6px 0 12px;font-size:.9rem">Alles wird nur lokal in diesem Browser gespeichert (localStorage). ${S.history.length} Sessions und ${S.matches.length} Padel-Einträge gespeichert.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <button class="btn btn-ghost btn-sm" data-act="export">Daten exportieren</button>
       <label class="btn btn-ghost btn-sm" style="cursor:pointer">Importieren<input type="file" id="importfile" accept="application/json" hidden></label>
@@ -1705,7 +1721,7 @@ function viewSheet(){
 }
 
 function viewNav(){
-  const tabs = [['home','Training',ICON.home],['matches','Spiele',ICON.racket],['library','Übungen',ICON.list],['history','Verlauf',ICON.chart],['settings','Optionen',ICON.gear]];
+  const tabs = [['home','Training',ICON.home],['matches','Padel',ICON.racket],['library','Übungen',ICON.list],['history','Verlauf',ICON.chart],['settings','Optionen',ICON.gear]];
   const cur = S.view === 'matchForm' ? 'matches' : S.view;
   return `<nav class="nav"><div class="nav-in">${tabs.map(([k,n,i]) => `<button class="${cur===k?'on':''}" data-act="nav" data-v="${k}">${i}<span>${n}</span></button>`).join('')}</div></nav>`;
 }
@@ -1735,45 +1751,104 @@ const pct = (a, n) => n ? Math.round(a / n * 100) : 0;
 const trainedBefore = m => S.history.some(h => h.date < m.date && m.date - h.date <= 3 * DAY);
 const fmt1 = n => String(Math.round(n * 10) / 10).replace('.', ',');
 
-function newMatchDraft(){
-  const last = S.matches[0] || {};
-  return { id:null, date:Date.now(), type:last.type || 'fun', partner:last.partner || '', opp1:'', opp2:'', side:last.side || 'rechts',
-    venue:last.venue || '', duration:last.duration || 90, sets:[[null,null],[null,null]], perf:0, energy:0, skills:{}, pains:[], good:'', improve:'' };
+/* Arten von Padel-Einträgen */
+const KINDS = {
+  match:    { name:'Match',        ico:'🏆', col:'#338ced' },
+  training: { name:'Training',     ico:'🎓', col:'#e76624' },
+  free:     { name:'Freies Spiel', short:'Frei', ico:'🎾', col:'#00a888' },
+};                                                     // validiert gegen #131c2e (dataviz, all-pairs)
+const kindOf = m => m.kind || 'match';
+const isMatch = m => kindOf(m) === 'match';
+const TOPICS = [['bandeja','Bandeja'],['vibora','Víbora'],['volley','Volley'],['wall','Wandspiel'],['lob','Lob'],['serve','Aufschlag'],['return','Return'],['smash','Smash'],['position','Positionsspiel'],['footwork','Laufarbeit']];
+const TOPIC_SKILL = { bandeja:'bandeja', vibora:'bandeja', volley:'volley', wall:'wall', lob:'lob', return:'return', smash:'smash', footwork:'move' };
+const FREE_FORMATS = { locker:'Lockeres Spiel', americano:'Americano', mexicano:'Mexicano', drills:'Drills' };
+const allTopics = () => [...TOPICS, ...(S.settings.customTopics || []).map(t => ['c:' + t, t])];
+const topicName = k => (allTopics().find(t => t[0] === k) || [k, k.replace(/^c:/, '')])[1];
+const fmtH = min => fmt1(min / 60) + ' h';
+const lastTip = () => S.matches.find(m => kindOf(m) === 'training' && (m.tip || '').trim());
+
+function newMatchDraft(kind = 'match'){
+  const last = S.matches.find(m => isMatch(m)) || {}, lastAny = S.matches[0] || {};
+  const lastTr = S.matches.find(m => kindOf(m) === 'training') || {};
+  return { id:null, kind, date:Date.now(), type:last.type || 'fun', partner: kind === 'match' ? (last.partner || '') : '', opp1:'', opp2:'', side:last.side || 'rechts',
+    venue:lastAny.venue || '', duration: kind === 'training' ? (lastTr.duration || 60) : (lastAny.duration || 90),
+    sets: kind === 'match' ? [[null,null],[null,null]] : [], perf:0, energy:0, intensity:0, skills:{}, pains:[], good:'', improve:'',
+    coach: lastTr.coach || '', topics:[], trate:{}, tip:'', format:'locker', focus:'' };
 }
 
 const rateRow = (key, label, val) => `<div class="rate-row"><span>${label}</span><div class="dots">${[1,2,3,4,5].map(n =>
-  `<button class="rd ${val >= n ? 'on' : ''}" data-act="mrate" data-v="${key}:${n}" aria-label="${label}: ${n} von 5">${n}</button>`).join('')}</div></div>`;
+  `<button class="rd ${val >= n ? 'on' : ''}" data-act="mrate" data-v="${esc(key)}:${n}" aria-label="${esc(label)}: ${n} von 5">${n}</button>`).join('')}</div></div>`;
 
 function viewMatchForm(){
-  const f = S.form, st = matchStats(f), complete = fullSets(f).length > 0;
-  const names = key => [...new Set(S.matches.flatMap(m => key === 'opp' ? [m.opp1, m.opp2] : [m[key]]).filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('');
+  const f = S.form, kind = kindOf(f), st = matchStats(f), complete = fullSets(f).length > 0;
+  const uniq = arr => [...new Set(arr.filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('');
+  const names = key => uniq(S.matches.flatMap(m => key === 'opp' ? [m.opp1, m.opp2] : [m[key]]));
   const gRow = (i, side) => `<div class="g-row"><span class="g-lbl">${side === 0 ? 'Wir' : 'Gegner'}</span><div class="g-chips">${[0,1,2,3,4,5,6,7].map(n =>
     `<button class="g ${f.sets[i][side] === n ? 'on' : ''}" data-act="mset" data-v="${i}:${side}:${n}">${n}</button>`).join('')}</div></div>`;
   const inp = (k, ph, list) => `<input data-f="${k}" value="${esc(f[k] || '')}" placeholder="${ph}" autocomplete="off" ${list ? `list="${list}"` : ''}>`;
-  return `
-  <div class="mf-head"><button class="icon-btn" data-act="mcancel" aria-label="Abbrechen">${ICON.x}</button>
-    <h1>${f.id ? 'Spiel bearbeiten' : 'Spiel eintragen'}</h1>
-    ${f.id ? `<button class="icon-btn" data-act="mdelete" aria-label="Spiel löschen">${ICON.trash}</button>` : '<span style="width:46px"></span>'}</div>
+  const tip = kind === 'match' && !f.id ? lastTip() : null;
+  const durs = [45, 60, 90, 120].includes(f.duration) ? [45, 60, 90, 120] : [45, 60, 90, 120, f.duration].sort((a, b) => a - b);
 
+  const matchPart = `
+  ${tip ? `<div class="section"><div class="card tip-card"><span>💡</span><div><b>Trainer-Tipp vom ${fmtDay(tip.date)}</b><p>${esc(tip.tip)}</p></div></div></div>` : ''}
   <div class="section"><span class="label">Ergebnis – Games pro Satz</span>
     ${f.sets.map((s, i) => `<div class="card set-card"><div class="set-h"><b>${i + 1}. Satz</b>${i >= 1 && i === f.sets.length - 1 ? '<button class="link" data-act="mdelset">entfernen</button>' : ''}</div>${gRow(i, 0)}${gRow(i, 1)}</div>`).join('')}
     ${f.sets.length < 5 ? '<button class="btn btn-ghost btn-sm" style="margin-top:10px" data-act="maddset">+ Satz hinzufügen</button>' : ''}
     <div class="res-banner ${complete ? st.res : ''}">${complete ? `${RES_LABEL[st.res]} · ${st.sw}:${st.sl} Sätze · ${st.gw}:${st.gl} Games` : 'Tippe die Games für jeden Satz an'}</div>
-  </div>
+  </div>`;
 
+  const unitPart = `
+  <div class="section"><span class="label">Einheit</span><div class="card form-card">
+    <div class="fld"><span>Dauer</span><div class="chips wrap">${durs.map(d => `<button class="chip ${f.duration === d ? 'on' : ''}" data-act="mdur" data-v="${d}">${d} Min.</button>`).join('')}</div></div>
+    ${rateRow('intensity', 'Intensität', f.intensity || 0)}
+    <label class="fld"><span>Datum & Uhrzeit</span><input type="datetime-local" data-f="date" value="${toLocalInput(f.date)}"></label>
+  </div></div>`;
+
+  let detail = '';
+  if (kind === 'match') detail = `
   <div class="section"><span class="label">Spiel</span><div class="card form-card">
     <label class="fld"><span>Partner</span>${inp('partner', 'Name', 'dl-partner')}</label>
     <div class="fld2"><label class="fld"><span>Gegner 1</span>${inp('opp1', 'Name', 'dl-opp')}</label><label class="fld"><span>Gegner 2</span>${inp('opp2', 'Name', 'dl-opp')}</label></div>
     <label class="fld"><span>Ort / Club</span>${inp('venue', 'z. B. Padel Club', 'dl-venue')}</label>
-    <label class="fld"><span>Datum & Uhrzeit</span><input type="datetime-local" data-f="date" value="${toLocalInput(f.date)}"></label>
     <div class="fld"><span>Meine Seite</span><div class="seg two">${[['links','Links (Revés)'],['rechts','Rechts (Drive)']].map(([k, n]) => `<button class="${f.side === k ? 'on' : ''}" data-act="mside" data-v="${k}">${n}</button>`).join('')}</div></div>
     <div class="fld"><span>Art</span><div class="chips wrap">${Object.entries(MATCH_TYPES).map(([k, n]) => `<button class="chip ${f.type === k ? 'on' : ''}" data-act="mtype" data-v="${k}">${n}</button>`).join('')}</div></div>
-    <div class="fld"><span>Dauer</span><div class="chips wrap">${[60,90,120].map(d => `<button class="chip ${f.duration === d ? 'on' : ''}" data-act="mdur" data-v="${d}">${d} Min.</button>`).join('')}</div></div>
   </div></div>
-
   <div class="section"><span class="label">Bewertung</span><div class="card form-card">
     ${rateRow('perf', 'Meine Leistung', f.perf)}${rateRow('energy', 'Energie / Beine', f.energy)}
+  </div></div>`;
+  else if (kind === 'training') detail = `
+  <div class="section"><span class="label">Training</span><div class="card form-card">
+    <div class="fld2"><label class="fld"><span>Trainer / Gruppe</span>${inp('coach', 'Name', 'dl-coach')}</label><label class="fld"><span>Ort / Club</span>${inp('venue', 'Club', 'dl-venue')}</label></div>
   </div></div>
+  <div class="section"><span class="label">Themen</span>
+    <div class="chips wrap">${allTopics().map(([k, n]) => `<button class="chip ${f.topics.includes(k) ? 'on' : ''}" data-act="mtopic" data-v="${esc(k)}">${esc(n)}</button>`).join('')}</div>
+    <div class="addrow"><input data-f="_newTopic" value="${esc(f._newTopic || '')}" placeholder="Eigenes Thema, z. B. Chiquita" autocomplete="off" maxlength="24"><button class="btn btn-ghost btn-sm" data-act="taddtopic">+ Thema</button></div>
+    ${f.topics.length ? `<div class="card form-card" style="margin-top:12px"><div class="viz-sub" style="margin:0">Wie sicher fühlt es sich an?</div>
+      ${f.topics.map(k => rateRow('t:' + k, esc(topicName(k)), (f.trate || {})[k] || 0)).join('')}</div>` : ''}
+  </div>
+  <div class="section"><span class="label">Wichtigster Tipp vom Trainer</span><div class="card form-card">
+    <label class="fld"><textarea data-f="tip" rows="2" placeholder="z. B. Bandeja: Schulter seitlich, Treffpunkt vor dem Körper">${esc(f.tip || '')}</textarea></label>
+    <div class="viz-sub" style="margin:0">Wird dir beim nächsten Match-Eintrag wieder angezeigt.</div>
+  </div></div>
+  <div class="section"><span class="label">Bewertung</span><div class="card form-card">${rateRow('energy', 'Energie / Beine', f.energy)}</div></div>`;
+  else detail = `
+  <div class="section"><span class="label">Freies Spiel</span><div class="card form-card">
+    <div class="fld2"><label class="fld"><span>Mit wem</span>${inp('partner', 'Namen', 'dl-partner')}</label><label class="fld"><span>Ort / Club</span>${inp('venue', 'Club', 'dl-venue')}</label></div>
+    <div class="fld"><span>Format</span><div class="chips wrap">${Object.entries(FREE_FORMATS).map(([k, n]) => `<button class="chip ${f.format === k ? 'on' : ''}" data-act="mformat" data-v="${k}">${n}</button>`).join('')}</div></div>
+    <label class="fld"><span>Fokus</span>${inp('focus', 'z. B. heute nur Volleys geübt')}</label>
+  </div></div>
+  <div class="section"><span class="label">Bewertung</span><div class="card form-card">${rateRow('energy', 'Energie / Beine', f.energy)}</div></div>`;
+
+  return `
+  <div class="mf-head"><button class="icon-btn" data-act="mcancel" aria-label="Abbrechen">${ICON.x}</button>
+    <h1>${f.id ? 'Eintrag bearbeiten' : 'Padel eintragen'}</h1>
+    ${f.id ? `<button class="icon-btn" data-act="mdelete" aria-label="Eintrag löschen">${ICON.trash}</button>` : '<span style="width:46px"></span>'}</div>
+
+  <div class="section"><div class="seg">${Object.entries(KINDS).map(([k, x]) => `<button class="${kind === k ? 'on' : ''}" data-act="mkind" data-v="${k}">${x.ico} ${x.short || x.name}</button>`).join('')}</div></div>
+
+  ${kind === 'match' ? matchPart : ''}
+  ${unitPart}
+  ${detail}
 
   <div class="section"><span class="label">Uhr-Daten (optional)</span><div class="card form-card">
     <div class="fld2">
@@ -1782,23 +1857,24 @@ function viewMatchForm(){
       <label class="fld"><span>Kalorien</span><input data-f="kcal" data-num inputmode="numeric" placeholder="kcal" value="${f.kcal ?? ''}"></label>
       <label class="fld"><span>Hohe Pulszonen</span><input data-f="hiz" data-num inputmode="numeric" placeholder="Min." value="${f.hiz ?? ''}"></label>
     </div>
-    <div class="viz-sub">Werte aus der Uhr-App nach dem Spiel. „Hohe Pulszonen“ = Minuten in Zone 4–5.</div>
+    <div class="viz-sub">Werte aus der Uhr-App. „Hohe Pulszonen“ = Minuten in Zone 4–5.</div>
   </div></div>
 
-  <div class="section"><span class="label">Schläge & Bereiche (optional)</span><div class="card form-card">
+  ${kind === 'match' ? `<div class="section"><span class="label">Schläge & Bereiche (optional)</span><div class="card form-card">
     ${SKILLS.map(([k, n]) => rateRow('skill:' + k, n, f.skills[k] || 0)).join('')}
-  </div></div>
+  </div></div>` : ''}
 
   <div class="section"><span class="label">Beschwerden</span>
     <div class="chips wrap">${PAINS.map(p => `<button class="chip ${f.pains.includes(p) ? 'on' : ''}" data-act="mpain" data-v="${p}">${p}</button>`).join('')}</div></div>
 
   <div class="section"><span class="label">Notizen</span><div class="card form-card">
-    <label class="fld"><span>Gut gelaufen</span><textarea data-f="good" rows="2" placeholder="z. B. Bandeja sicher, gute Lobs">${esc(f.good)}</textarea></label>
-    <label class="fld"><span>Verbessern</span><textarea data-f="improve" rows="2" placeholder="z. B. Return zu kurz">${esc(f.improve)}</textarea></label>
+    ${kind === 'match' ? `<label class="fld"><span>Gut gelaufen</span><textarea data-f="good" rows="2" placeholder="z. B. Bandeja sicher, gute Lobs">${esc(f.good)}</textarea></label>
+    <label class="fld"><span>Verbessern</span><textarea data-f="improve" rows="2" placeholder="z. B. Return zu kurz">${esc(f.improve)}</textarea></label>`
+    : `<label class="fld"><textarea data-f="good" rows="2" placeholder="Optional">${esc(f.good)}</textarea></label>`}
   </div></div>
 
-  <div class="sticky-cta"><button class="btn btn-primary" data-act="msave">Spiel speichern</button></div>
-  <datalist id="dl-partner">${names('partner')}</datalist><datalist id="dl-opp">${names('opp')}</datalist><datalist id="dl-venue">${names('venue')}</datalist>`;
+  <div class="sticky-cta"><button class="btn btn-primary" data-act="msave">${KINDS[kind].ico}&nbsp; Speichern</button></div>
+  <datalist id="dl-partner">${names('partner')}</datalist><datalist id="dl-opp">${names('opp')}</datalist><datalist id="dl-venue">${names('venue')}</datalist><datalist id="dl-coach">${names('coach')}</datalist>`;
 }
 
 /* ---------- Diagramme (SVG) ---------- */
@@ -1920,17 +1996,74 @@ function splitTiles(title, sub, a, b){
     ${a.n + b.n > 0 && Math.min(a.n, b.n) < 5 ? '<div class="viz-sub" style="margin-top:8px">Noch wenige Spiele – die Quote wird mit der Zeit aussagekräftiger.</div>' : ''}</div>`;
 }
 
-function viewMatches(){
-  const all = S.matches, { range, type } = S.mf;
-  const head = `<div class="m-top"><div><h1 style="font-size:1.6rem;font-weight:900">Spiele</h1><p class="muted" style="margin:2px 0 0">Ergebnisse eintragen & auswerten</p></div></div>
-    <div class="section"><button class="btn btn-primary" data-act="mnew">＋&nbsp; Spiel eintragen</button></div>`;
-  if (!all.length) return head + `<div class="section card empty">Noch keine Spiele eingetragen.<br>Nach deinem nächsten Match dauert es unter einer Minute. 🎾</div>`;
-  const since = range === 'all' ? 0 : Date.now() - (+range) * DAY;
-  const ms = all.filter(m => m.date >= since && (type === 'all' || m.type === type));
-  const filters = `<div class="section"><div class="chips">${[['30','30 Tage'],['90','3 Monate'],['365','12 Monate'],['all','Alle']].map(([k, n]) => `<button class="chip ${range === k ? 'on' : ''}" data-act="mrange" data-v="${k}">${n}</button>`).join('')}</div>
-    <div class="chips" style="margin-top:6px">${[['all','Alle Arten'], ...Object.entries(MATCH_TYPES)].map(([k, n]) => `<button class="chip ${type === k ? 'on' : ''}" data-act="mtypef" data-v="${k}">${n}</button>`).join('')}</div></div>`;
-  if (!ms.length) return head + filters + `<div class="section card empty">Keine Spiele in diesem Zeitraum.</div>`;
+/* Platzzeit pro Woche/Monat, gestapelt nach Art */
+function courtBars(es, since){
+  if (!es.length) return '';
+  const weekly = since && Date.now() - since <= 92 * DAY;
+  const keyOf = ts => { const d = new Date(ts); return weekly ? weekStart(ts) : new Date(d.getFullYear(), d.getMonth(), 1).getTime(); };
+  const first = since || Math.min(...es.map(m => m.date));
+  const buckets = [];
+  let k = keyOf(first);
+  while (k <= Date.now()){
+    buckets.push({ k, match:0, training:0, free:0 });
+    const d = new Date(k); k = weekly ? k + 7 * DAY : new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
+  }
+  const bs = buckets.slice(-12), idx = new Map(bs.map((b, i) => [b.k, i]));
+  es.forEach(m => { const i = idx.get(keyOf(m.date)); if (i != null) bs[i][kindOf(m)] += (m.duration || 0) / 60; });
+  const W = 320, H = 160, L = 26, Bm = 22, T = 8, pw = W - L - 4, ph = H - T - Bm;
+  const order = ['match', 'training', 'free'];
+  const tot = b => order.reduce((a, o) => a + b[o], 0);
+  const rawMax = Math.max(1, ...bs.map(tot));
+  const step = rawMax <= 4 ? 1 : rawMax <= 8 ? 2 : Math.ceil(rawMax / 4);
+  const max = Math.ceil(rawMax / step) * step;
+  const yv = v => T + ph - v / max * ph;
+  const slot = pw / bs.length, bw = Math.min(24, slot * .62);
+  let g = '';
+  for (let v = 0; v <= max; v += step) g += `<line x1="${L}" x2="${W - 4}" y1="${yv(v)}" y2="${yv(v)}" class="grid"/>` + svgTxt(L - 6, yv(v) + 3.5, v + ' h', 'end');
+  bs.forEach((b, i) => {
+    const x = L + i * slot + (slot - bw) / 2;
+    let y0 = T + ph; const segs = order.filter(o => b[o] > 0);
+    segs.forEach((o, j) => {
+      const full = b[o] / max * ph, h = full - (j < segs.length - 1 ? 2 : 0), y = y0 - full;
+      g += j === segs.length - 1 ? `<path d="${topRounded(x, y, bw, h, 4)}" fill="${KINDS[o].col}"/>` : `<rect x="${x}" y="${y + 2}" width="${bw}" height="${h}" fill="${KINDS[o].col}"/>`;
+      y0 = y;
+    });
+    const d = new Date(b.k);
+    const lbl = weekly ? `${d.getDate()}.${d.getMonth() + 1}.` : MONTHS[d.getMonth()];
+    if (bs.length <= 7 || i % 2 === (bs.length - 1) % 2) g += svgTxt(L + i * slot + slot / 2, H - 6, lbl);
+    const t = tot(b);
+    const tip = `${weekly ? 'Woche ab ' + lbl : MONTHS[d.getMonth()] + ' ' + d.getFullYear()}: ${t ? fmt1(t) + ' h' + ' – ' + segs.map(o => `${KINDS[o].name} ${fmt1(b[o])} h`).join(', ') : 'kein Padel'}`;
+    g += `<rect x="${L + i * slot}" y="${T}" width="${slot}" height="${ph}" fill="transparent" data-tip="${tip}"/>`;
+  });
+  g += `<line x1="${L}" x2="${W - 4}" y1="${T + ph}" y2="${T + ph}" class="base"/>`;
+  return `<div class="card viz-card"><h3>Platzzeit pro ${weekly ? 'Woche' : 'Monat'}</h3>
+    <div class="legend">${order.map(o => `<span><i style="background:${KINDS[o].col}"></i>${KINDS[o].name}</span>`).join('')}</div>
+    <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Platzzeit pro ${weekly ? 'Woche' : 'Monat'} in Stunden">${g}</svg></div>`;
+}
 
+/* Themen-Fortschritt aus Trainings + Abgleich mit Match-Bewertungen */
+function topicProgress(trs, ms){
+  const map = {};
+  trs.slice().reverse().forEach(t => (t.topics || []).forEach(k => {
+    const r = (map[k] = map[k] || { n:0, rates:[] }); r.n++;
+    const v = (t.trate || {})[k]; if (v > 0) r.rates.push(v);
+  }));
+  const rows = Object.entries(map).sort((a, b) => b[1].n - a[1].n);
+  if (!rows.length) return `<div class="card viz-card"><h3>Themen-Fortschritt</h3><p class="viz-sub">Wähle beim nächsten Training die Themen aus, dann siehst du hier, was du wie oft trainierst.</p></div>`;
+  const matchAvg = k => { const sk = TOPIC_SKILL[k]; if (!sk) return null; const v = ms.map(m => (m.skills || {})[sk]).filter(x => x > 0); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const dots = rates => rates.slice(-6).map(v => `<i class="tdot" style="--h:${v * 20}%"></i>`).join('');
+  return `<div class="card viz-card"><h3>Themen-Fortschritt</h3><div class="viz-sub">Sicherheit im Training (1–5, letzte Einheiten) und Ø-Bewertung im Match</div>
+    <table class="ptable tptable"><thead><tr><th>Thema</th><th>Einh.</th><th>Sicherheit</th><th>Match Ø</th></tr></thead><tbody>
+    ${rows.map(([k, r]) => {
+      const first = r.rates[0], last = r.rates[r.rates.length - 1], ma = matchAvg(k);
+      const trend = r.rates.length >= 2 ? (last > first ? '<span class="up">↗</span>' : last < first ? '<span class="down">↘</span>' : '<span>→</span>') : '';
+      const tip = `${topicName(k)}: ${r.n}× trainiert${r.rates.length ? ` · Sicherheit ${r.rates.join(' → ')}` : ''}${ma != null ? ` · im Match Ø ${fmt1(ma)}` : ''}`;
+      return `<tr data-tip="${esc(tip)}"><td>${esc(topicName(k))}</td><td>${r.n}×</td><td><div class="tcell"><span class="tdots">${dots(r.rates)}</span><b>${last || '–'}</b>${trend}</div></td><td>${ma != null ? fmt1(ma) : '–'}</td></tr>`;
+    }).join('')}
+    </tbody></table></div>`;
+}
+
+function matchDashboard(ms, since){
   const stats = ms.map(m => Object.assign({ m }, matchStats(m)));
   const n = stats.length, w = stats.filter(x => x.res === 'W').length, l = stats.filter(x => x.res === 'L').length;
   const sw = stats.reduce((a, x) => a + x.sw, 0), sl = stats.reduce((a, x) => a + x.sl, 0);
@@ -1938,25 +2071,20 @@ function viewMatches(){
   const rated = ms.filter(m => m.perf > 0), perfAvg = rated.length ? rated.reduce((a, m) => a + m.perf, 0) / rated.length : 0;
   let streak = 0; const sr = stats[0].res; for (const x of stats){ if (x.res === sr) streak++; else break; }
   const form = stats.slice(0, 10).reverse();
-
-  // Partner
   const pm = {};
   stats.forEach(x => { const p = x.m.partner || '–'; (pm[p] = pm[p] || { n:0, w:0, l:0 }).n++; if (x.res === 'W') pm[p].w++; if (x.res === 'L') pm[p].l++; });
   const partners = Object.entries(pm).sort((a, b) => b[1].n - a[1].n || b[1].w - a[1].w).slice(0, 6);
   const side = s => { const xs = stats.filter(x => x.m.side === s); return { n: xs.length, w: xs.filter(x => x.res === 'W').length }; };
   const tr = stats.filter(x => trainedBefore(x.m)), ntr = stats.filter(x => !trainedBefore(x.m));
-  const pains = {}; ms.forEach(m => (m.pains || []).forEach(p => pains[p] = (pains[p] || 0) + 1));
-  const painList = Object.entries(pains).sort((a, b) => b[1] - a[1]);
-
-  return head + filters + `
+  return `
   <div class="section stats four">
-    <div class="stat"><div class="v">${n}</div><div class="k">Spiele · ${w} S / ${l} N</div></div>
+    <div class="stat"><div class="v">${n}</div><div class="k">Matches · ${w} S / ${l} N</div></div>
     <div class="stat"><div class="v">${pct(w, n)} %</div><div class="k">Siegquote</div></div>
     <div class="stat"><div class="v">${sw}:${sl}</div><div class="k">Sätze · Games ${gw}:${gl}</div></div>
     <div class="stat"><div class="v">${perfAvg ? fmt1(perfAvg) : '–'}</div><div class="k">Ø Leistung (1–5)</div></div>
   </div>
 
-  <div class="card viz-card"><h3>Form</h3><div class="viz-sub">Letzte ${form.length} Spiele (rechts = neuestes) · ${streak} ${RES_LABEL[sr] === 'Sieg' ? (streak === 1 ? 'Sieg' : 'Siege') : RES_LABEL[sr] === 'Niederlage' ? (streak === 1 ? 'Niederlage' : 'Niederlagen') : '× unentschieden'} in Folge</div>
+  <div class="card viz-card"><h3>Form</h3><div class="viz-sub">Letzte ${form.length} Matches (rechts = neuestes) · ${streak} ${RES_LABEL[sr] === 'Sieg' ? (streak === 1 ? 'Sieg' : 'Siege') : RES_LABEL[sr] === 'Niederlage' ? (streak === 1 ? 'Niederlage' : 'Niederlagen') : '× unentschieden'} in Folge</div>
     <div class="form-strip">${form.map(x => `<span class="fs" style="background:${RES_COL[x.res]}" data-tip="${fmtDay(x.m.date)} · ${RES_LABEL[x.res]} ${scoreText(x.m)}${x.m.partner ? ' · mit ' + esc(x.m.partner) : ''}">${RES_SHORT[x.res]}</span>`).join('')}</div></div>
 
   ${resultBars(stats, since)}
@@ -1971,18 +2099,71 @@ function viewMatches(){
 
   ${splitTiles('Seite', 'Siegquote je nach Position', Object.assign({ lbl:'Links (Revés)' }, side('links')), Object.assign({ lbl:'Rechts (Drive)' }, side('rechts')))}
   ${splitTiles('Athletik-Training & Ergebnis', 'Siegquote mit bzw. ohne Padel-Fit-Session in den 3 Tagen davor',
-     { lbl:'Mit Training', n: tr.length, w: tr.filter(x => x.res === 'W').length }, { lbl:'Ohne Training', n: ntr.length, w: ntr.filter(x => x.res === 'W').length })}
+     { lbl:'Mit Training', n: tr.length, w: tr.filter(x => x.res === 'W').length }, { lbl:'Ohne Training', n: ntr.length, w: ntr.filter(x => x.res === 'W').length })}`;
+}
 
-  ${painList.length ? `<div class="card viz-card"><h3>Beschwerden</h3><div class="viz-sub">Wie oft nach dem Spiel eingetragen</div>
+function entryItem(m){
+  const d = new Date(m.date), k = kindOf(m), day = `${DAYS[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}`;
+  if (k === 'match'){
+    const x = matchStats(m);
+    return `<button class="h-item m-item" data-act="medit" data-v="${m.id}">
+      <div class="res-badge" style="background:${RES_COL[x.res]}">${RES_SHORT[x.res]}<small>${x.sw}:${x.sl}</small></div>
+      <div class="grow"><h3>${scoreText(m) || '–'}</h3>
+        <div class="sub">${day} · ${MATCH_TYPES[m.type] || ''}${m.venue ? ' · ' + esc(m.venue) : ''}${m.avgHr ? ' · ♥ ' + m.avgHr : ''}</div>
+        <div class="sub">${m.partner ? 'mit ' + esc(m.partner) : ''}${m.opp1 || m.opp2 ? ' · gg. ' + [m.opp1, m.opp2].filter(Boolean).map(esc).join(' & ') : ''}</div></div>
+      <span class="chev">›</span></button>`;
+  }
+  const title = k === 'training' ? ((m.topics || []).length ? m.topics.map(topicName).map(esc).join(', ') : 'Training')
+    : (FREE_FORMATS[m.format] || 'Freies Spiel') + (m.focus ? ' · ' + esc(m.focus) : '');
+  const who = k === 'training' ? (m.coach ? 'mit ' + esc(m.coach) : '') : (m.partner ? 'mit ' + esc(m.partner) : '');
+  return `<button class="h-item m-item" data-act="medit" data-v="${m.id}">
+    <div class="res-badge kind" style="background:${KINDS[k].col}">${KINDS[k].ico}<small>${m.duration || '–'}′</small></div>
+    <div class="grow"><h3>${title}</h3>
+      <div class="sub">${day} · ${KINDS[k].name}${m.venue ? ' · ' + esc(m.venue) : ''}${m.avgHr ? ' · ♥ ' + m.avgHr : ''}</div>
+      ${who ? `<div class="sub">${who}</div>` : ''}</div>
+    <span class="chev">›</span></button>`;
+}
+
+function viewMatches(){
+  const all = S.matches, { range, type } = S.mf;
+  const head = `<div class="m-top"><div><h1 style="font-size:1.6rem;font-weight:900">Padel</h1><p class="muted" style="margin:2px 0 0">Matches, Training & freies Spiel</p></div></div>
+    <div class="section quick-add">${Object.entries(KINDS).map(([k, x]) => `<button class="qa" data-act="mnew" data-v="${k}" style="--kc:${x.col}"><span>${x.ico}</span>${x.name}</button>`).join('')}</div>`;
+  if (!all.length) return head + `<div class="section card empty">Noch nichts eingetragen.<br>Nach dem nächsten Match, Training oder freien Spiel dauert es unter einer Minute. 🎾</div>`;
+  const since = range === 'all' ? 0 : Date.now() - (+range) * DAY;
+  const es = all.filter(m => m.date >= since);
+  const filters = `<div class="section"><div class="chips">${[['30','30 Tage'],['90','3 Monate'],['365','12 Monate'],['all','Alle']].map(([k, n]) => `<button class="chip ${range === k ? 'on' : ''}" data-act="mrange" data-v="${k}">${n}</button>`).join('')}</div></div>`;
+  if (!es.length) return head + filters + `<div class="section card empty">Keine Einträge in diesem Zeitraum.</div>`;
+
+  const mins = es.reduce((a, m) => a + (m.duration || 0), 0);
+  const spanDays = range === 'all' ? Math.max(7, (Date.now() - Math.min(...es.map(m => m.date))) / DAY) : +range;
+  const byKind = k => es.filter(m => kindOf(m) === k);
+  const trs = byKind('training'), ms = all.filter(m => isMatch(m) && m.date >= since && (type === 'all' || m.type === type));
+  const tip = lastTip();
+  const pains = {}; es.forEach(m => (m.pains || []).forEach(p => pains[p] = (pains[p] || 0) + 1));
+  const painList = Object.entries(pains).sort((a, b) => b[1] - a[1]);
+
+  return head + filters + `
+  <div class="section stats four">
+    <div class="stat"><div class="v">${fmt1(mins / 60)}<small>h</small></div><div class="k">Platzzeit</div></div>
+    <div class="stat"><div class="v">${es.length}</div><div class="k">Einheiten</div></div>
+    <div class="stat"><div class="v">${fmt1(mins / 60 / (spanDays / 7))}<small>h</small></div><div class="k">Ø pro Woche</div></div>
+    <div class="stat"><div class="v">${byKind('match').length}·${trs.length}·${byKind('free').length}</div><div class="k">Match · Training · Frei</div></div>
+  </div>
+  ${courtBars(es, since)}
+
+  <div class="section"><span class="label">🎓 Training</span></div>
+  ${tip ? `<div class="card tip-card"><span>💡</span><div><b>Letzter Trainer-Tipp · ${fmtDay(tip.date)}</b><p>${esc(tip.tip)}</p></div></div>` : ''}
+  ${topicProgress(trs, ms)}
+
+  <div class="section"><span class="label">🏆 Matches</span>
+    <div class="chips" style="margin-top:8px">${[['all','Alle Arten'], ...Object.entries(MATCH_TYPES)].map(([k, n]) => `<button class="chip ${type === k ? 'on' : ''}" data-act="mtypef" data-v="${k}">${n}</button>`).join('')}</div></div>
+  ${ms.length ? matchDashboard(ms, since) : `<div class="card empty">Keine Matches in diesem Zeitraum.</div>`}
+
+  ${painList.length ? `<div class="card viz-card"><h3>Beschwerden</h3><div class="viz-sub">Wie oft nach dem Padel eingetragen</div>
     <div class="chips wrap" style="margin-top:10px">${painList.map(([p, c]) => `<span class="chip">${p} · ${c}×</span>`).join('')}</div></div>` : ''}
 
-  <div class="section"><span class="label">Alle Spiele im Zeitraum</span><div class="hist">
-    ${stats.map(x => { const d = new Date(x.m.date); return `<button class="h-item m-item" data-act="medit" data-v="${x.m.id}">
-      <div class="res-badge" style="background:${RES_COL[x.res]}">${RES_SHORT[x.res]}<small>${x.sw}:${x.sl}</small></div>
-      <div class="grow"><h3>${scoreText(x.m) || '–'}</h3>
-        <div class="sub">${DAYS[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]} · ${MATCH_TYPES[x.m.type] || ''}${x.m.venue ? ' · ' + esc(x.m.venue) : ''}${x.m.avgHr ? ' · ♥ ' + x.m.avgHr : ''}</div>
-        <div class="sub">${x.m.partner ? 'mit ' + esc(x.m.partner) : ''}${x.m.opp1 || x.m.opp2 ? ' · gg. ' + [x.m.opp1, x.m.opp2].filter(Boolean).map(esc).join(' & ') : ''}</div></div>
-      <span class="chev">›</span></button>`; }).join('')}
+  <div class="section"><span class="label">Alle Einträge im Zeitraum</span><div class="hist">
+    ${es.map(entryItem).join('')}
   </div></div>`;
 }
 
@@ -2116,8 +2297,8 @@ root.addEventListener('click', e => {
       setTimeout(() => URL.revokeObjectURL(a.href), 1000); break;
     }
     case 'wipe': S.sheet = 'wipe'; render(); break;
-    case 'mnew': S.form = newMatchDraft(); S.view = 'matchForm'; render(); window.scrollTo(0,0); break;
-    case 'medit': { const m = S.matches.find(x => x.id === v); if (m){ S.form = JSON.parse(JSON.stringify(m)); S.form.skills = S.form.skills || {}; S.form.pains = S.form.pains || []; S.view = 'matchForm'; render(); window.scrollTo(0,0); } break; }
+    case 'mnew': S.form = newMatchDraft(v || 'match'); S.view = 'matchForm'; render(); window.scrollTo(0,0); break;
+    case 'medit': { const m = S.matches.find(x => x.id === v); if (m){ S.form = JSON.parse(JSON.stringify(m)); S.form.skills = S.form.skills || {}; S.form.pains = S.form.pains || []; S.form.topics = S.form.topics || []; S.form.trate = S.form.trate || {}; S.form.format = S.form.format || 'locker'; S.view = 'matchForm'; render(); window.scrollTo(0,0); } break; }
     case 'mcancel': S.form = null; S.view = 'matches'; render(); window.scrollTo(0,0); break;
     case 'mset': { const [i, sd, n] = v.split(':').map(Number); S.form.sets[i][sd] = S.form.sets[i][sd] === n ? null : n; render(); break; }
     case 'maddset': S.form.sets.push([null, null]); render(); break;
@@ -2125,18 +2306,38 @@ root.addEventListener('click', e => {
     case 'mside': S.form.side = v; render(); break;
     case 'mtype': S.form.type = v; render(); break;
     case 'mdur': S.form.duration = +v; render(); break;
+    case 'mkind': {
+      const f = S.form; f.kind = v;
+      if (v === 'match' && !fullSets(f).length && f.sets.length < 2) f.sets = [[null,null],[null,null]];
+      render(); break;
+    }
+    case 'mformat': S.form.format = v; render(); break;
+    case 'mtopic': { const t = S.form.topics, i = t.indexOf(v); i === -1 ? t.push(v) : t.splice(i, 1); render(); break; }
+    case 'taddtopic': {
+      const name = (S.form._newTopic || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+      if (!name) { toast('Bitte einen Namen für das Thema eingeben'); break; }
+      const ex = allTopics().find(([, n]) => n.toLowerCase() === name.toLowerCase());
+      const key = ex ? ex[0] : 'c:' + name;
+      if (!ex){ S.settings.customTopics = [...(S.settings.customTopics || []), name]; persistSettings(); }
+      if (!S.form.topics.includes(key)) S.form.topics.push(key);
+      S.form._newTopic = ''; render(); break;
+    }
     case 'mrate': {
-      const [k, n] = v.split(':').length === 3 ? [v.split(':')[0] + ':' + v.split(':')[1], +v.split(':')[2]] : [v.split(':')[0], +v.split(':')[1]];
+      const ci = v.lastIndexOf(':'), k = v.slice(0, ci), n = +v.slice(ci + 1);
       if (k.startsWith('skill:')){ const sk = k.slice(6); S.form.skills[sk] = S.form.skills[sk] === n ? 0 : n; }
+      else if (k.startsWith('t:')){ const tk = k.slice(2); S.form.trate[tk] = S.form.trate[tk] === n ? 0 : n; }
       else S.form[k] = S.form[k] === n ? 0 : n;
       render(); break;
     }
     case 'mpain': { const i = S.form.pains.indexOf(v); i === -1 ? S.form.pains.push(v) : S.form.pains.splice(i, 1); render(); break; }
     case 'msave': {
       const f = S.form;
-      if (!fullSets(f).length){ toast('Bitte mindestens einen Satz eintragen'); break; }
-      f.sets = f.sets.filter(x => x[0] != null || x[1] != null);
-      ['partner','opp1','opp2','venue','good','improve'].forEach(k => f[k] = (f[k] || '').trim());
+      const kind = kindOf(f);
+      if (kind === 'match' && !fullSets(f).length){ toast('Bitte mindestens einen Satz eintragen'); break; }
+      f.sets = kind === 'match' ? f.sets.filter(x => x[0] != null || x[1] != null) : [];
+      delete f._newTopic;
+      if (kind === 'training') Object.keys(f.trate).forEach(k => { if (!f.topics.includes(k)) delete f.trate[k]; });
+      ['partner','opp1','opp2','venue','good','improve','coach','tip','focus'].forEach(k => f[k] = (f[k] || '').trim());
       if (f.avgHr && (f.avgHr < 40 || f.avgHr > 230)) { toast('Ø Puls bitte zwischen 40 und 230'); break; }
       if (f.maxHr && (f.maxHr < 40 || f.maxHr > 240)) { toast('Max Puls bitte zwischen 40 und 240'); break; }
       if (f.avgHr && f.maxHr && f.avgHr > f.maxHr) { toast('Ø Puls ist höher als Max Puls'); break; }
@@ -2145,11 +2346,11 @@ root.addEventListener('click', e => {
       S.matches.sort((a, b) => b.date - a.date); persistMatches();
       const r = matchStats(f).res;
       S.form = null; S.view = 'matches'; render(); window.scrollTo(0,0);
-      toast(r === 'W' ? 'Sieg gespeichert 🎉' : 'Spiel gespeichert');
+      toast(kind === 'training' ? 'Training gespeichert 🎓' : kind === 'free' ? 'Freies Spiel gespeichert 🎾' : r === 'W' ? 'Sieg gespeichert 🎉' : 'Match gespeichert');
       break;
     }
     case 'mdelete': S.sheet = 'mdel'; render(); break;
-    case 'mdelyes': S.matches = S.matches.filter(m => m.id !== S.form.id); persistMatches(); S.sheet = null; S.form = null; S.view = 'matches'; render(); toast('Spiel gelöscht'); break;
+    case 'mdelyes': S.matches = S.matches.filter(m => m.id !== S.form.id); persistMatches(); S.sheet = null; S.form = null; S.view = 'matches'; render(); toast('Eintrag gelöscht'); break;
     case 'mrange': S.mf.range = v; render(); break;
     case 'mtypef': S.mf.type = v; render(); break;
     case 'wipeyes': S.history = []; persistHistory(); S.sheet = null; render(); toast('Verlauf gelöscht'); break;

@@ -20,6 +20,6 @@ Sie braucht keine Installation, keine Internetverbindung und kein Konto. Der For
 - Sätze abhaken, zwischen Übungen springen, ±15 s, Pause; Leertaste startet bzw. beendet einen Satz
 - 3D-animierte Bewegungsabläufe zu jeder Übung (eigene Strichfiguren, offline, per Wischen drehbar), Tipp zum Vergrößern, plus Link zu Video-Beispielen auf YouTube
 - Technik-Guide mit Suche und Filtern (Beine, Core/Rotation, Schulter, Fußarbeit, Gym/Zuhause)
-- Spiele-Tagebuch: Ergebnis (Games pro Satz), Partner, Gegner, Seite, Ort, Art, Leistung, optionale Uhr-Daten (Ø/Max Puls, Kalorien, Zeit in Zone 4–5), Schlag-Bewertungen, Beschwerden, Notizen
-- Spiele-Dashboard: Siegquote, Form, Ergebnisse pro Woche/Monat, Leistungsverlauf, Stärken & Schwächen, Partner, Seite, Effekt des Athletik-Trainings
+- Padel-Tagebuch mit drei Arten – Match, Training (Trainer, Themen, Sicherheit, Trainer-Tipp) und Freies Spiel (Format, Fokus). Match: Ergebnis (Games pro Satz), Partner, Gegner, Seite, Ort, Art, Leistung, optionale Uhr-Daten (Ø/Max Puls, Kalorien, Zeit in Zone 4–5), Schlag-Bewertungen, Beschwerden, Notizen
+- Padel-Dashboard: Platzzeit pro Woche/Monat nach Art, Themen-Fortschritt im Vergleich zu Match-Bewertungen, Siegquote, Form, Ergebnisse pro Woche/Monat, Leistungsverlauf, Stärken & Schwächen, Partner, Seite, Effekt des Athletik-Trainings
 - Verlauf mit Wochenstatistik, Serie, Bewertung pro Session
