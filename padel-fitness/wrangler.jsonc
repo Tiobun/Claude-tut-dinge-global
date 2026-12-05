@@ -7,7 +7,7 @@
   "workers_dev": true,
   "preview_urls": false,
   "d1_databases": [
-    { "binding": "DB", "database_name": "padel-fit-db", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "padel-fit-db", "database_id": "55320552-4e8e-4e1d-adc7-5a2c3fb77e06", "migrations_dir": "migrations" }
   ],
   "kv_namespaces": [
     { "binding": "RL", "id": "c3db4698021b4460829b9990c6c03e2e" }
