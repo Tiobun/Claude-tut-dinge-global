@@ -36,4 +36,5 @@ Nach dem ersten Öffnen funktioniert sie auch offline.
 Live: https://padel-fit.padlethics.workers.dev
 
 `cf-build.mjs` bettet alle App-Dateien in einen Worker (`.cf/worker.js`) ein, `wrangler.jsonc` beschreibt den Worker.
-Deploy im Ordner `padel-fitness`: `node cf-build.mjs && npx wrangler deploy`
+Automatisch: Die GitHub Action `.github/workflows/deploy-cloudflare.yml` deployt bei jedem Push mit Änderungen in `padel-fitness/` (Secrets `CLOUDFLARE_API_TOKEN` und `CLOUDFLARE_ACCOUNT_ID` nötig).
+Manuell im Ordner `padel-fitness`: `node cf-build.mjs && npx wrangler deploy`
