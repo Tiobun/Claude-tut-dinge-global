@@ -13,6 +13,7 @@ Sie braucht keine Installation, keine Internetverbindung und kein Konto. Der For
 ## Funktionen
 - Modus „Fitnessstudio“ oder „Zuhause“ und Padel-Kontext (normal, Tag vor dem Padel, Tag nach dem Padel; am Tag danach werden schwere Übungen automatisch durch Mobilisation ersetzt)
 - Leise-Modus für zuhause (mieterfreundlich): Split-Step ohne Abheben, Skater-Steps statt Skater Jumps, Band-Woodchops statt Wandwürfen
+- Optionaler Mobility-Abschnitt (ca. 5 Min.) vor jedem Training: Beinpendel, Sprunggelenk-Mobilisation, World’s Greatest Stretch, Thread the Needle, Schulter-Dislocates
 - Workout-Player mit Belastungs- und Pausen-Timer, Fortschrittsring, Signalton, Vibration, Displaysperre wird verhindert
 - Sprachansagen („Los!“, „Noch 10 Sekunden“, „Seite wechseln“, nächste Übung), 3-2-1-Countdown, automatischer Seitenwechsel bei „pro Seite“-Übungen
 - Gewicht und Wiederholungen pro Satz protokollieren, „Letztes Mal“-Anzeige und Vorschlag zur Steigerung

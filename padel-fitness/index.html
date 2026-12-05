@@ -120,7 +120,7 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tag{font-size:.72rem;font-weight:800;padding:4px 9px;border-radius:999px;background:var(--surface2);color:var(--muted);letter-spacing:.03em}
 .tag.gym{color:#ffd28a}.tag.home{color:#9be7ff}
-.tag.f-legs{color:var(--accent)}.tag.f-core{color:#c4b5fd}.tag.f-shoulder{color:#67e8f9}.tag.f-feet{color:#ffb86b}
+.tag.f-legs{color:var(--accent)}.tag.f-core{color:#c4b5fd}.tag.f-shoulder{color:#67e8f9}.tag.f-feet{color:#ffb86b}.tag.f-mob{color:#6ee7b7}
 .cue-list{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:8px}
 .cue-list li{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:start}
 .cue-list li::before{content:"";width:8px;height:8px;margin:8px 0 0 6px;border-radius:50%;background:var(--accent)}
@@ -167,10 +167,10 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .p-title{flex:1;min-width:0;text-align:center}
 .p-title .a{font-size:.74rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .p-title .b{font-weight:800;font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--bc)}
-.blockbar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
+.blockbar{display:grid;grid-template-columns:repeat(var(--nb,4),1fr);gap:6px;margin-top:14px}
 .blockbar .seg-b{height:7px;border-radius:99px;background:var(--line);overflow:hidden}
 .blockbar .seg-b i{display:block;height:100%;background:var(--c);border-radius:99px;transition:width .3s}
-.blockbar-l{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:5px;font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
+.blockbar-l{display:grid;grid-template-columns:repeat(var(--nb,4),1fr);gap:6px;margin-top:5px;font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;color:var(--dim)}
 .blockbar-l span.cur{color:var(--bc)}
 .ex-head{margin-top:18px;text-align:center}
 .ex-head .cnt{font-size:.8rem;color:var(--muted);font-weight:700}
@@ -352,13 +352,14 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
    DATEN
    ========================================================= */
 const BLOCKS = {
+  mobil:    { name:'Mobility & Dehnen',     short:'Mobility', color:'#34d399', min:5 },
   warm:     { name:'Warm-up & Reaktivität', short:'Warm-up',  color:'#ff9f43', min:5 },
   legs:     { name:'Beine & Antritt',       short:'Beine',    color:'#d7ff3f', min:10 },
   core:     { name:'Core & Rotation',       short:'Core',     color:'#a78bfa', min:8 },
   shoulder: { name:'Schulter & Rumpf',      short:'Schulter', color:'#22d3ee', min:7 },
 };
-const BLOCK_ORDER = ['warm','legs','core','shoulder'];
-const FOCUS = { legs:'Beine', core:'Core/Rotation', shoulder:'Schulter', feet:'Fußarbeit' };
+const BLOCK_ORDER = ['mobil','warm','legs','core','shoulder'];
+const FOCUS = { legs:'Beine', core:'Core/Rotation', shoulder:'Schulter', feet:'Fußarbeit', mob:'Mobility' };
 const MODES = {
   gym:  { name:'Fitnessstudio', short:'Gym', ico:'🏋️', desc:'Kabelzug, Kurzhanteln, Medizinball, Seil' },
   home: { name:'Zuhause',       short:'Zuhause', ico:'🏠', desc:'Körpergewicht & Widerstandsband' },
@@ -405,15 +406,15 @@ const EX = {
     reps:'10 / Seite', work:45, equip:'Matte',
     goal:'Rumpfspannung und Beckenkontrolle, während sich Arme und Beine bewegen.',
     cues:['Rückenlage, Arme zur Decke, Knie 90° über der Hüfte','Unteren Rücken fest auf die Matte drücken','Diagonalen Arm und Bein langsam senken – ohne Beckenkippung','Nur so weit senken, wie die Rumpfspannung hält'] },
-  'mob-9090': { name:'90/90-Hüftrotation', modes:['gym','home'], focus:['legs'], sets:2, setsLabel:'2 Runden', regen:true,
+  'mob-9090': { name:'90/90-Hüftrotation', modes:['gym','home'], focus:['legs','mob'], sets:2, setsLabel:'2 Runden', regen:true,
     reps:'ca. 20 Sek. / Seite', work:30, equip:'Matte',
     goal:'Hüftrotation öffnen – wichtig für tiefe Positionen und Drehungen auf dem Court.',
     cues:['Sitzen, beide Knie 90° gebeugt: vorderes Bein vor dem Körper, hinteres seitlich','Aufrecht sitzen, Hände locker hinter dem Körper abstützen','Beide Knie langsam zur anderen Seite kippen (Scheibenwischer)','In jeder Position kurz halten, ruhig atmen'] },
-  'mob-wgs': { name:'World’s Greatest Stretch', modes:['gym','home'], focus:['legs','core'], sets:2, setsLabel:'2 Runden', regen:true,
+  'mob-wgs': { name:'World’s Greatest Stretch', modes:['gym','home'], focus:['legs','core','mob'], sets:2, setsLabel:'2 Runden', regen:true,
     reps:'3–4 / Seite', work:30, equip:'Matte',
     goal:'Hüftbeuger, Leiste und Brustwirbelsäule in einer Bewegung mobilisieren.',
     cues:['Großer Ausfallschritt, gegenüberliegende Hand neben den vorderen Fuß','Ellenbogen Richtung Fußinnenseite senken','Arm zur Decke aufdrehen, Blick folgt der Hand','Langsam zurück – nach 3–4 Wdh. Seite wechseln'] },
-  'mob-squat': { name:'Tiefe Hocke halten', modes:['gym','home'], focus:['legs'], sets:2, setsLabel:'2 Runden', regen:true,
+  'mob-squat': { name:'Tiefe Hocke halten', modes:['gym','home'], focus:['legs','mob'], sets:2, setsLabel:'2 Runden', regen:true,
     reps:'30–40 Sek.', work:35, equip:'Matte',
     goal:'Sprung- und Hüftgelenke mobilisieren, müde Beine entlasten.',
     cues:['Füße etwas breiter als hüftbreit, Zehen leicht nach außen','So tief wie möglich, Fersen bleiben am Boden','Ellenbogen drücken die Knie sanft nach außen','Brust aufrecht, ruhig atmen'] },
@@ -462,6 +463,24 @@ const EX = {
     goal:'Rumpf- und Schulterstabilität unter Anti-Rotation.',
     cues:['Hoher Stütz, Füße etwas breiter für mehr Stabilität','Hüfte bleibt ruhig – nicht schaukeln','Abwechselnd die gegenüberliegende Schulter berühren','Langsam und kontrolliert'] },
 
+  /* ---------- MOBILITY-ABSCHNITT (optional vor dem Training) ---------- */
+  'mob-legswing': { name:'Beinpendel', modes:['gym','home'], focus:['mob','legs'], sets:1, setsLabel:'1 Runde',
+    reps:'10–12 / Seite', work:25, equip:'Wand oder Stuhl zum Festhalten',
+    goal:'Hüfte dynamisch öffnen – Hüftbeuger und Beinrückseite für Ausfallschritte vorbereiten.',
+    cues:['Seitlich an die Wand stellen, eine Hand stützt','Bein locker vor und zurück schwingen','Amplitude langsam steigern','Oberkörper bleibt aufrecht, Standbein leicht gebeugt'] },
+  'mob-ankle': { name:'Sprunggelenk-Mobilisation', modes:['gym','home'], focus:['mob','feet'], sets:1, setsLabel:'1 Runde',
+    reps:'10 / Seite', work:25, equip:'Wand, Matte',
+    goal:'Mehr Beweglichkeit im Sprunggelenk – für tiefe Positionen und weniger Umknicken.',
+    cues:['Halbkniend vor die Wand, vorderer Fuß ca. eine Handbreit entfernt','Knie über die Zehen Richtung Wand schieben','Ferse bleibt am Boden','Kurz halten, zurück – Abstand langsam vergrößern'] },
+  'mob-tspine': { name:'Thread the Needle', modes:['gym','home'], focus:['mob','core','shoulder'], sets:1, setsLabel:'1 Runde',
+    reps:'6–8 / Seite', work:25, equip:'Matte',
+    goal:'Brustwirbelsäule mobilisieren – Basis für Rotation bei Vorhand, Rückhand und Smash.',
+    cues:['Vierfüßlerstand, Hände unter den Schultern, Knie unter der Hüfte','Arm zur Decke aufdrehen, Blick folgt der Hand','Dann den Arm unter dem Körper durchfädeln','Hüfte bleibt ruhig über den Knien'] },
+  'mob-dislocate': { name:'Schulter-Dislocates', modes:['gym','home'], focus:['mob','shoulder'], sets:1, setsLabel:'1 Runde',
+    reps:'10–12 Wdh.', work:35, equip:'Widerstandsband, Handtuch oder Besenstiel',
+    goal:'Schultern über Kopf öffnen – Vorbereitung für Überkopfschläge.',
+    cues:['Band weit greifen, Arme gestreckt','In einem Bogen über den Kopf nach hinten führen','Und wieder nach vorne zurück','Kein Hohlkreuz – Griff breiter, wenn es zwickt'] },
+
   /* ---------- LEISE-VARIANTEN (mieterfreundlich) ---------- */
   'q-splitstep': { name:'Leiser Split-Step', modes:['home'], focus:['feet'], sets:3, setsLabel:'2–3 Runden', quiet:true,
     reps:'ca. 45 Sek.', work:45, equip:'Matte, Socken oder Hallenschuhe',
@@ -477,6 +496,10 @@ const EX = {
     goal:'Explosive Rotation aus der Hüfte – ohne Wurf, ohne Wand.',
     cues:['Seitlich zum Anker, Arme lang, Band auf Spannung','Rotation startet aus Hüfte und hinterem Fuß','Zügig über die Brust auf die andere Seite drehen','Langsam zurück – Rumpf bleibt fest'] },
 };
+
+/* Optionaler Mobility-Abschnitt vor jedem Training */
+const MOBIL_BLOCK = { block:'mobil', rest:10, restLabel:'kurz', items:['mob-legswing','mob-ankle','mob-wgs',{id:'mob-tspine'},'mob-dislocate'].map(x => typeof x === 'string' ? { id:x, sets:1, setsLabel:'1 Runde' } : x) };
+const planFor = mode => S.settings.mobility ? [MOBIL_BLOCK, ...PLANS[mode]] : PLANS[mode];
 
 /* Leise-Modus: laute Übungen zuhause durch ruhige Varianten ersetzen */
 const QUIET_SWAP = { 'h-splitstep':'q-splitstep', 'h-skater':'q-skater', 'h-rot':'q-rot' };
@@ -786,6 +809,41 @@ const ANIM = (() => {
     [{}, 450],
   ], () => ({ items: [mat(-40, 40, -100, 65)], hint:'HÜFTE BLEIBT RUHIG', hintCol: COL.soft }));
 
+  /* ---------- Mobility: Beinpendel ---------- */
+  def('legswing', { yaw:62, amp:22 }, { p:[0,92,0], fr:[-10,7,0], fl:[10,7,0], hr:[-46,128,0], er:[-.3,-1,0], hl:[24,96,6] }, [
+    [{ fl:[10,40,58], kl:[0,0,1], tl:[0,.3,1], lean:-4 }, 520],
+    [{ fl:[10,26,-46], kl:[0,0,1], tl:[0,-.4,1], lean:8 }, 620],
+  ], () => ({ items: [...box([-60,0,-22], [-52,160,22], COL.gear)] }));
+
+  /* ---------- Mobility: Sprunggelenk ---------- */
+  const ankB = { p:[0,48,-6], fl:[10,7,34], fr:[-10,9,-58], kl:[0,.4,1], kr:[0,-1,0], tr:[0,-.6,1], hl:[14,66,42], hr:[-2,66,42] };
+  def('ankle', { yaw:-70, amp:14 }, ankB, [
+    [{}, 700, 300],
+    [{ p:[0,47,8], lean:10, kl:[0,0,1], hl:[14,96,78], hr:[-2,96,78] }, 900, 900],
+    [{}, 800],
+  ], (q, P, s) => ({ items: [mat(-30, 30, -80, 60), ...box([-30,0,86], [30,150,92], COL.gear)], hint: s.i === 1 && s.hold ? 'FERSE BLEIBT UNTEN' : '', hintCol: COL.soft }));
+
+  /* ---------- Mobility: Thread the Needle ---------- */
+  const quad = { p:[0,52,-6], lean:88, fl:[10,7,-48], fr:[-10,7,-48], kl:[0,-1,.1], kr:[0,-1,.1], tl:[0,-.3,-1], tr:[0,-.3,-1],
+    hl:[18,6,44], hr:[-18,6,44], el:[1,0,0], er:[-1,0,0] };
+  def('tspine', { yaw:-40, amp:22, pitch:18, target:[0,45,0], dist:420, cy:104 }, quad, [
+    [{}, 500, 200],
+    [{ twist:55, hl:[26,118,30], el:[1,0,-.3] }, 1000, 700],
+    [{}, 700],
+    [{ twist:-40, side:-4, hl:[-46,12,38], el:[0,1,0] }, 1000, 700],
+    [{}, 700],
+  ], (q, P, s) => ({ items: [mat(-35, 35, -80, 70)], hint: s.i === 1 && s.hold ? 'AUFDREHEN' : s.i === 3 && s.hold ? 'DURCHFÄDELN' : '' }));
+
+  /* ---------- Mobility: Schulter-Dislocates ---------- */
+  const dlFront = { hl:[46,98,26], hr:[-46,98,26], el:[1,0,0], er:[-1,0,0] };
+  def('dislocate', { yaw:-55, amp:30 }, dlFront, [
+    [{}, 500, 200],
+    [{ hl:[48,196,10], hr:[-48,196,10] }, 900],
+    [{ hl:[46,128,-34], hr:[-46,128,-34], el:[1,.3,0], er:[-1,.3,0] }, 900, 300],
+    [{ hl:[48,196,10], hr:[-48,196,10] }, 900],
+    [dlFront, 900],
+  ], q => ({ items: [seg(q.haL, q.haR, 1.8, COL.band)] }));
+
   /* ---------- Leise Varianten ---------- */
   def('splitstep-quiet', { yaw:22, amp:28 }, ready, [
     [{ p:[0,95,0], fl:[10,10,0], fr:[-10,10,0] }, 200],
@@ -865,6 +923,7 @@ const ANIM_OF = {
   'g-pallof':'pallof-cable', 'h-pallof':'pallof-band', 'g-mbthrow':'rotthrow', 'h-rot':'rotthrow',
   'g-facepull':'facepull-cable', 'h-facepull':'facepull-band', 'g-er':'er', 'deadbug':'deadbug',
   'mob-9090':'mob-9090', 'mob-wgs':'mob-wgs', 'mob-squat':'mob-squat', 'h-lungerot':'lungerot', 'h-scap':'scap', 'h-plank':'planktap',
+  'mob-legswing':'legswing', 'mob-ankle':'ankle', 'mob-tspine':'tspine', 'mob-dislocate':'dislocate',
   'q-splitstep':'splitstep-quiet', 'q-skater':'skater-quiet', 'q-rot':'woodchop-band',
 };
 const YT_OF = {
@@ -875,6 +934,7 @@ const YT_OF = {
   'g-facepull':'cable face pull technique', 'h-facepull':'band face pull technique', 'g-er':'shoulder external rotation exercise',
   'deadbug':'dead bug exercise technique', 'mob-9090':'90 90 hip switch mobility', 'mob-wgs':'worlds greatest stretch', 'mob-squat':'deep squat hold mobility', 'h-lungerot':'lunge with rotation',
   'h-scap':'scapular push up technique', 'h-plank':'plank shoulder taps technique',
+  'mob-legswing':'leg swings hip mobility', 'mob-ankle':'knee to wall ankle mobility', 'mob-tspine':'thread the needle thoracic mobility', 'mob-dislocate':'band shoulder dislocates',
   'q-splitstep':'quiet split step footwork no jump', 'q-skater':'skater step no jump low impact', 'q-rot':'band woodchopper rotation',
 };
 const animSvg = id => ANIM_OF[id] ? `<svg class="anim-svg" data-anim="${ANIM_OF[id]}" viewBox="0 0 240 185" role="img" aria-label="Animation: ${EX[id].name}"><g>${ANIM.render(ANIM_OF[id], 0)}</g></svg>` : '';
@@ -912,7 +972,7 @@ const LS = { settings:'padelfit.settings.v1', history:'padelfit.history.v1', ses
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch(e){ return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
 
-const DEFAULT_SETTINGS = { mode:'gym', context:'normal', sound:true, vibrate:true, autoStart:true, shortRest:false, workSec:40, useExerciseWork:true, showAnim:true, voice:true, countdown:true, sides:true, quiet:false };
+const DEFAULT_SETTINGS = { mode:'gym', context:'normal', sound:true, vibrate:true, autoStart:true, shortRest:false, workSec:40, useExerciseWork:true, showAnim:true, voice:true, countdown:true, sides:true, quiet:false, mobility:false };
 const S = {
   view:'home',
   settings: Object.assign({}, DEFAULT_SETTINGS, load(LS.settings, {})),
@@ -937,7 +997,7 @@ const persistSession  = () => S.session ? save(LS.session, S.session) : localSto
    ========================================================= */
 function buildItems(mode, ctx){
   const items = [];
-  PLANS[mode].forEach(b => {
+  planFor(mode).forEach(b => {
     let replaced = false;
     b.items.forEach(raw => {
       let it = typeof raw === 'string' ? { id: raw } : raw;
@@ -949,7 +1009,7 @@ function buildItems(mode, ctx){
       if (ctx === 'after' && ex.heavy){
         if (replaced) return;               // zweite schwere Übung entfällt
         replaced = true;
-        ['mob-9090','mob-wgs','mob-squat'].forEach((id, k) => items.push({ id, block: b.block, sets: EX[id].sets, setsLabel: EX[id].setsLabel,
+        ['mob-9090','mob-wgs','mob-squat'].filter(id => !items.some(x => x.id === id)).forEach((id, k) => items.push({ id, block: b.block, sets: EX[id].sets, setsLabel: EX[id].setsLabel,
           rest: 15, restLabel:'kurz', replacedFrom: k === 0 ? ex.name : null }));
         return;
       }
@@ -1283,7 +1343,7 @@ const ICON = {
    ========================================================= */
 function playedYesterday(){ const t0 = new Date(); t0.setHours(0,0,0,0); const y0 = t0.getTime() - DAY; return S.matches.some(m => m.date >= y0 && m.date < t0.getTime()); }
 function viewHome(){
-  const st = S.settings, plan = PLANS[st.mode];
+  const st = S.settings, plan = planFor(st.mode);
   const items = buildItems(st.mode, st.context);
   const ws = weekStart(Date.now());
   const thisWeek = S.history.filter(h => h.date >= ws).length;
@@ -1302,9 +1362,11 @@ function viewHome(){
     <div class="modes">
       ${Object.entries(MODES).map(([k,m]) => `
         <button class="mode ${st.mode===k?'on':''}" data-act="mode" data-v="${k}">
-          <div class="ico">${m.ico}</div><h3>${m.name}</h3><p>30 Min.</p>
+          <div class="ico">${m.ico}</div><h3>${m.name}</h3><p>${st.mobility ? '35' : '30'} Min.</p>
         </button>`).join('')}
     </div>
+    <button class="quiet-tgl ${st.mobility?'on':''}" data-act="toggle" data-v="mobility" aria-pressed="${!!st.mobility}">
+      <span>🧘</span><span class="grow"><b>Mobility vorab</b><small>${st.mobility ? 'Aktiv – +5 Min. Dehnen & Mobilisieren' : '+5 Min. Dehnen & Mobilisieren vor dem Training'}</small></span><i class="mini-sw"></i></button>
     ${st.mode === 'home' ? `<button class="quiet-tgl ${st.quiet?'on':''}" data-act="toggle" data-v="quiet" aria-pressed="${!!st.quiet}">
       <span>🤫</span><span class="grow"><b>Leise-Modus</b><small>${st.quiet ? 'Aktiv – ohne Sprünge & Würfe' : 'Ohne Sprünge & Würfe – mieterfreundlich'}</small></span><i class="mini-sw"></i></button>` : ''}
   </div>
@@ -1444,6 +1506,7 @@ function viewSettings(){
     <div class="set-row"><div><div class="t">Übungs-Animationen</div><div class="d">Bewegungsablauf im Workout-Player anzeigen</div></div>${sw('showAnim')}</div>
     <div class="set-row"><div><div class="t">Kürzere Pausen zuhause</div><div class="d">Ohne Zusatzgewicht: Pausen auf ca. 35 Sek. verkürzen</div></div>${sw('shortRest')}</div>
     <div class="set-row"><div><div class="t">Leise-Modus zuhause</div><div class="d">Ersetzt Sprünge und Wandwürfe durch ruhige Varianten</div></div>${sw('quiet')}</div>
+    <div class="set-row"><div><div class="t">Mobility vorab</div><div class="d">5 Min. Mobility-Abschnitt vor jedem Training</div></div>${sw('mobility')}</div>
   </div>
   <div class="section card">
     <span class="label">Daten</span>
@@ -1481,11 +1544,12 @@ function viewFinish(){
 const R = 120, CIRC = 2 * Math.PI * R;
 function viewPlayer(){
   const s = S.session, it = curItem(), ex = EX[it.id], B = BLOCKS[it.block];
-  const blockIdx = BLOCK_ORDER.indexOf(it.block);
+  const blks = BLOCK_ORDER.filter(bk => s.items.some(x => x.block === bk));
+  const blockIdx = blks.indexOf(it.block);
   const elapsed = Math.round((Date.now() - s.startedAt) / 1000);
   const nextIt = s.items[s.idx + 1];
 
-  const blockProg = BLOCK_ORDER.map(bk => {
+  const blockProg = blks.map(bk => {
     let d = 0, t = 0;
     s.items.forEach((x,i) => { if (x.block === bk){ t += x.sets; d += s.done[i].filter(Boolean).length; } });
     return t ? d / t : 0;
@@ -1511,11 +1575,11 @@ function viewPlayer(){
   return `<div class="player ${S.settings.showAnim ? 'with-anim' : ''}" style="--bc:${B.color}"><div class="player-in">
     <div class="p-top">
       <button class="icon-btn" data-act="exit" aria-label="Beenden">${ICON.x}</button>
-      <div class="p-title"><div class="a">${MODES[s.mode].name} · <span id="elapsed">${fmt(elapsed)}</span></div><div class="b">Block ${blockIdx+1}/4 · ${B.name}</div></div>
+      <div class="p-title"><div class="a">${MODES[s.mode].name} · <span id="elapsed">${fmt(elapsed)}</span></div><div class="b">Block ${blockIdx+1}/${blks.length} · ${B.name}</div></div>
       <button class="icon-btn" data-act="sheet" data-v="list" aria-label="Übersicht">${ICON.list}</button>
     </div>
-    <div class="blockbar">${BLOCK_ORDER.map((bk,i) => `<div class="seg-b" style="--c:${BLOCKS[bk].color}"><i style="width:${Math.round(blockProg[i]*100)}%"></i></div>`).join('')}</div>
-    <div class="blockbar-l">${BLOCK_ORDER.map(bk => `<span class="${bk===it.block?'cur':''}">${BLOCKS[bk].short}</span>`).join('')}</div>
+    <div class="blockbar" style="--nb:${blks.length}">${blks.map((bk,i) => `<div class="seg-b" style="--c:${BLOCKS[bk].color}"><i style="width:${Math.round(blockProg[i]*100)}%"></i></div>`).join('')}</div>
+    <div class="blockbar-l" style="--nb:${blks.length}">${blks.map(bk => `<span class="${bk===it.block?'cur':''}">${BLOCKS[bk].short}</span>`).join('')}</div>
 
     <section class="ex-head">
       <div class="cnt">${restSet ? 'Als Nächstes · ' : ''}Übung ${s.idx+1} / ${s.items.length}</div>
