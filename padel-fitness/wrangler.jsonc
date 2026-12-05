@@ -1,9 +1,9 @@
 {
-  // Cloudflare Worker, der nur die statische App ausliefert (kein eigener Code)
+  // Cloudflare Worker für Padel Fit. Die App-Dateien bettet cf-build.mjs in .cf/worker.js ein.
+  // Deploy: node cf-build.mjs && npx wrangler deploy
   "name": "padel-fit",
+  "main": ".cf/worker.js",
   "compatibility_date": "2026-12-01",
-  "assets": {
-    "directory": ".",
-    "not_found_handling": "single-page-application"
-  }
+  "workers_dev": true,
+  "preview_urls": false
 }

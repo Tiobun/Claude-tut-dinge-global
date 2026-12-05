@@ -33,5 +33,7 @@ Die App im Browser öffnen (Netlify- oder Cloudflare-Adresse) und dann:
 Nach dem ersten Öffnen funktioniert sie auch offline.
 
 ## Cloudflare
-`wrangler.jsonc` liefert den Ordner als statische Worker-App aus (Dateien in `.assetsignore` werden nicht hochgeladen).
-Deploy: `npx wrangler deploy` im Ordner `padel-fitness`.
+Live: https://padel-fit.padlethics.workers.dev
+
+`cf-build.mjs` bettet alle App-Dateien in einen Worker (`.cf/worker.js`) ein, `wrangler.jsonc` beschreibt den Worker.
+Deploy im Ordner `padel-fitness`: `node cf-build.mjs && npx wrangler deploy`
