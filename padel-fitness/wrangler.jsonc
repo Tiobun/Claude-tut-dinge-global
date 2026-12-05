@@ -1,9 +1,17 @@
 {
-  // Cloudflare Worker für Padel Fit. Die App-Dateien bettet cf-build.mjs in .cf/worker.js ein.
-  // Deploy: node cf-build.mjs && npx wrangler deploy
+  // Padel Fit: Worker liefert die App aus (Dateien eingebettet via cf-build.mjs) und stellt /api bereit.
+  // Deploy: npm run deploy   ·   Secret: npx wrangler secret put AUTH_PEPPER
   "name": "padel-fit",
-  "main": ".cf/worker.js",
+  "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  "preview_urls": false
+  "preview_urls": false,
+  "d1_databases": [
+    { "binding": "DB", "database_name": "padel-fit-db", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  "kv_namespaces": [
+    { "binding": "RL", "id": "c3db4698021b4460829b9990c6c03e2e" }
+  ],
+  "triggers": { "crons": ["17 3 * * *"] },
+  "observability": { "enabled": true }
 }

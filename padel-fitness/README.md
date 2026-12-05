@@ -35,6 +35,35 @@ Nach dem ersten Öffnen funktioniert sie auch offline.
 ## Cloudflare
 Live: https://padel-fit.padlethics.workers.dev
 
-`cf-build.mjs` bettet alle App-Dateien in einen Worker (`.cf/worker.js`) ein, `wrangler.jsonc` beschreibt den Worker.
-Automatisch: Die GitHub Action `.github/workflows/deploy-cloudflare.yml` deployt bei jedem Push mit Änderungen in `padel-fitness/` (Secrets `CLOUDFLARE_API_TOKEN` und `CLOUDFLARE_ACCOUNT_ID` nötig).
-Manuell im Ordner `padel-fitness`: `node cf-build.mjs && npx wrangler deploy`
+### Aufbau
+- `src/worker.js` – Worker (Hono): liefert die App aus und stellt die API unter `/api` bereit
+- `src/schemas.js` – serverseitige Validierung (zod) · `src/crypto.js` – PBKDF2, Tokens, Wiederherstellungs-Codes
+- `schema.sql` / `migrations/` – D1-Schema (users, sessions, matches, workouts, user_state)
+- `cf-build.mjs` – bettet die App-Dateien in `.cf/assets.js` ein und berechnet die CSP-Hashes
+- Bindings: `DB` (D1 `padel-fit-db`), `RL` (KV für Rate Limiting) · Secret: `AUTH_PEPPER`
+
+### Konto & Sicherheit
+- E-Mail + Passwort (PBKDF2-SHA256, 100.000 Iterationen, Salt pro User, Pepper als Worker-Secret)
+- Session-Token nur im Cookie `__Host-pf_session` (HttpOnly, Secure, SameSite=Strict), in D1 nur als SHA-256-Hash
+- Passwort vergessen: Wiederherstellungs-Code (wird bei der Registrierung einmalig angezeigt)
+- Jede Datenabfrage filtert nach der `user_id` aus der Session; nur Prepared Statements
+- Rate Limiting (KV): Login 5 Fehlversuche/15 Min. pro E-Mail, 20 pro IP; Registrierung 5/Std. pro IP
+- CSP mit Script-Hash, X-Frame-Options DENY, nosniff, keine CORS-Freigaben, Origin-Prüfung bei allen schreibenden Anfragen
+- Offline-First: Daten liegen weiter im Browser und werden synchronisiert, sobald eine Verbindung besteht
+
+### Einrichtung (einmalig)
+```bash
+cd padel-fitness
+npm install
+npx wrangler login                                   # oder CLOUDFLARE_API_TOKEN setzen (Workers + D1 bearbeiten)
+npx wrangler d1 create padel-fit-db                  # database_id in wrangler.jsonc eintragen
+npx wrangler kv namespace create padel-fit-ratelimit # id in wrangler.jsonc eintragen
+npx wrangler d1 migrations apply padel-fit-db --remote
+openssl rand -base64 32 | npx wrangler secret put AUTH_PEPPER
+npm run deploy
+```
+Lokal testen: `.dev.vars` mit `AUTH_PEPPER=...` anlegen, dann `npx wrangler d1 migrations apply padel-fit-db --local && npm run dev`.
+
+### Automatische Updates
+Die GitHub Action `.github/workflows/deploy-cloudflare.yml` wendet bei jedem Push mit Änderungen in `padel-fitness/` die Migrationen an und deployt.
+Nötige Repository-Secrets: `CLOUDFLARE_API_TOKEN` (Rechte: Workers bearbeiten **und** D1 bearbeiten) und `CLOUDFLARE_ACCOUNT_ID`.

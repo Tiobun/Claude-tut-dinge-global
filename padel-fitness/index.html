@@ -325,6 +325,35 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .hm-legend{display:flex;align-items:center;gap:4px;justify-content:flex-end;margin-top:8px;font-size:.72rem;color:var(--muted)}
 .hm-legend i{width:12px;height:12px;border-radius:3px;display:block}
 .hm-legend span{margin:0 4px}
+.brand .grow{flex:1;min-width:0}
+.acct-bar{display:flex;align-items:center;gap:6px}
+.acct-pill{display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:99px;background:var(--surface);border:1px solid var(--line);color:var(--text);font-weight:800;font-size:.84rem;max-width:150px}
+.acct-pill svg{width:16px;height:16px;flex:none}
+.acct-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct-pill.on{position:relative;padding:0;width:36px;height:36px;justify-content:center}
+.acct-pill .ini{font-weight:900;font-size:.95rem;color:var(--accent)}
+.acct-pill.on .sync-dot{position:absolute;right:-1px;top:-1px;width:10px;height:10px;border:2px solid var(--bg)}
+.brand h1{white-space:nowrap}
+.acct-out{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+.acct-out svg{width:16px;height:16px}
+.sync-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none;vertical-align:1px}
+.sync-dot.ok{background:#53c556}.sync-dot.syncing{background:#fbb315;animation:pulse 1s infinite}.sync-dot.offline{background:#93a3c2}.sync-dot.error{background:#f18a59}
+@keyframes pulse{50%{opacity:.35}}
+.auth-card{display:grid;gap:12px}
+.auth-form{display:grid;gap:12px}
+.fld .hint{font-size:.76rem;color:var(--muted);font-weight:600;text-transform:none;letter-spacing:0}
+.fld input[type=email],.fld input[type=password]{font-size:16px}
+.auth-msg{padding:11px 13px;border-radius:12px;font-size:.88rem;font-weight:700;border:1px solid}
+.auth-msg.error{background:rgba(241,138,89,.12);border-color:rgba(241,138,89,.45);color:#f8b896}
+.auth-msg.ok{background:rgba(83,197,86,.12);border-color:rgba(83,197,86,.45);color:#8fe091}
+.auth-msg.info{background:rgba(51,140,237,.12);border-color:rgba(51,140,237,.45);color:#9cc8f7}
+.rcode{font:800 1rem/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em;white-space:nowrap;overflow-x:auto;text-align:center;padding:16px;border-radius:14px;background:var(--surface2);border:1px dashed var(--accent);color:var(--accent);word-break:break-all;user-select:all}
+.chk{display:flex;gap:10px;align-items:center;font-weight:700}
+.chk input{width:20px;height:20px;accent-color:var(--accent)}
+.acts-row{display:flex;gap:8px;flex-wrap:wrap}
+.acct-head{display:flex;gap:12px;align-items:center}
+.acct-ava{width:44px;height:44px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:900;font-size:1.2rem;flex:none}
+.acct-row{width:100%;text-align:left;color:inherit}
 .res-badge{width:52px;flex:none;border-radius:12px;padding:7px 0;text-align:center;font-weight:900;color:#fff;line-height:1.1}
 .res-badge small{display:block;font-size:.72rem;font-weight:800;opacity:.9}
 .tip-pop{position:absolute;z-index:80;display:none;max-width:250px;padding:8px 11px;border-radius:10px;background:#eef3ff;color:#0b1220;font-size:.8rem;font-weight:700;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.45)}
@@ -1013,10 +1042,10 @@ const S = {
   lastFinished: null,
 };
 if (S.session && (!Array.isArray(S.session.items) || S.session.items.some(it => !EX[it.id]))) S.session = null;
-const persistSettings = () => save(LS.settings, S.settings);
-const persistHistory  = () => save(LS.history, S.history);
-const persistLast     = () => save(LS.last, S.last);
-const persistMatches  = () => save(LS.matches, S.matches);
+const persistSettings = () => { save(LS.settings, S.settings); scheduleSync(); };
+const persistHistory  = () => { save(LS.history, S.history); scheduleSync(); };
+const persistLast     = () => { save(LS.last, S.last); scheduleSync(); };
+const persistMatches  = () => { save(LS.matches, S.matches); scheduleSync(); };
 const persistSession  = () => S.session ? save(LS.session, S.session) : localStorage.removeItem(LS.session);
 
 /* =========================================================
@@ -1353,6 +1382,8 @@ function weekStart(ts){ const d = new Date(ts); d.setHours(0,0,0,0); const day =
 function toast(msg){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 1800); }
 
 const ICON = {
+  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
+  logout:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>',
   home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
   list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>',
   racket:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="13.5" rx="6"/><path d="M12 15.5V22" stroke-width="3"/><circle cx="10" cy="7" r=".7" fill="currentColor"/><circle cx="14" cy="7" r=".7" fill="currentColor"/><circle cx="12" cy="10.5" r=".7" fill="currentColor"/></svg>',
@@ -1378,7 +1409,7 @@ function viewHome(){
   const sess = S.session;
 
   return `
-  <header class="brand">${ICON.ball}<div><h1>Padel <span>Fit</span></h1><p>Athletik in 30 Minuten</p></div></header>
+  <header class="brand">${ICON.ball}<div class="grow"><h1>Padel <span>Fit</span></h1><p>Athletik in 30 Minuten</p></div>${accountPill()}</header>
 
   ${sess ? `<div class="section"><div class="card resume">
       <div class="grow"><div class="label">Laufende Session</div>
@@ -1521,6 +1552,7 @@ function viewSettings(){
   const sw = (k) => `<button class="switch ${st[k]?'on':''}" data-act="toggle" data-v="${k}" aria-pressed="${st[k]}"></button>`;
   return `
   <h1 style="font-size:1.6rem;font-weight:900">Einstellungen</h1>
+  ${S.auth.available ? `<div class="section card"><button class="set-row acct-row" data-act="nav" data-v="account"><div><div class="t">Konto</div><div class="d">${S.auth.user ? esc(S.auth.user.email) + ' · ' + syncLabel() : 'Anmelden oder registrieren – Daten auf allen Geräten'}</div></div><span class="chev">›</span></button></div>` : ''}
   <div class="section card">
     <div class="set-row"><div><div class="t">Sprachansagen</div><div class="d">„Los!“, „Noch 10 Sekunden“, „Seite wechseln“, nächste Übung</div></div>${sw('voice')}</div>
     <div class="set-row"><div><div class="t">3-2-1-Countdown</div><div class="d">Vor dem Start eines Satzes per Knopf</div></div>${sw('countdown')}</div>
@@ -1723,6 +1755,7 @@ function viewSheet(){
       <div class="acts"><button class="btn btn-danger" data-act="mdelyes">Löschen</button>
       <button class="btn btn-ghost" data-act="closesheet">Abbrechen</button></div></div></div>`;
   }
+  if (S.sheet === 'migrate') return migrateSheet();
   if (S.sheet === 'wipe'){
     return `<div class="overlay modal" data-act="closesheet"><div class="sheet" data-stop>
       <h2>Verlauf löschen?</h2><p class="muted">Alle ${S.history.length} gespeicherten Sessions werden entfernt. Das kann nicht rückgängig gemacht werden.</p>
@@ -1734,7 +1767,7 @@ function viewSheet(){
 
 function viewNav(){
   const tabs = [['home','Training',ICON.home],['matches','Padel',ICON.racket],['library','Übungen',ICON.list],['history','Verlauf',ICON.chart],['settings','Optionen',ICON.gear]];
-  const cur = S.view === 'matchForm' ? 'matches' : S.view;
+  const cur = S.view === 'matchForm' ? 'matches' : S.view === 'account' ? 'settings' : S.view;
   return `<nav class="nav"><div class="nav-in">${tabs.map(([k,n,i]) => `<button class="${cur===k?'on':''}" data-act="nav" data-v="${k}">${i}<span>${n}</span></button>`).join('')}</div></nav>`;
 }
 
@@ -2276,6 +2309,322 @@ function viewMatches(){
   </div></div>`;
 }
 
+/* =========================================================
+   KONTO & SYNCHRONISIERUNG (nur wenn die App über den Cloudflare-Worker läuft)
+   Session-Token liegt ausschließlich im HttpOnly-Cookie – nie im localStorage.
+   ========================================================= */
+const LS_ACC = { owner:'padelfit.owner.v1', sync:'padelfit.sync.v1', guest:'padelfit.guest.v1' };
+S.auth = { available:false, user:null, tab:'login', busy:false, msg:null, recovery:null, sync:'idle', lastSync:0, confirmDelete:false };
+
+async function api(path, { method = 'GET', body } = {}){
+  const res = await fetch('/api' + path, {
+    method, credentials:'include', cache:'no-store',
+    headers: body !== undefined ? { 'Content-Type':'application/json' } : {},
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  let data = null; try { data = await res.json(); } catch(e){}
+  if (res.status === 401 && S.auth.user && !path.startsWith('/auth/')) sessionExpired();
+  return { ok: res.ok, status: res.status, data: data || {} };
+}
+const apiError = r => (r && r.data && r.data.error) || 'Keine Verbindung zum Server. Bitte später erneut versuchen.';
+
+function hashStr(s){ let h = 0x811c9dc5; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16); }
+const freshSync = () => ({ lastSync:0, known:{ matches:{}, workouts:{} }, stateHash:'' });
+const localCount = () => S.matches.length + S.history.length;
+function saveDataRaw(){ save(LS.matches, S.matches); save(LS.history, S.history); save(LS.last, S.last); save(LS.settings, S.settings); }
+
+async function initAuth(){
+  if (!/^https?:$/.test(location.protocol)) return;
+  try {
+    const r = await api('/me');
+    if (r.status === 200 && r.data.user){ S.auth.available = true; await signedIn(r.data.user, false); }
+    else if (r.status === 401 && r.data.error){ S.auth.available = true; }
+  } catch(e){
+    // offline: Konto bleibt bekannt, wenn lokale Daten einem Konto gehören
+    const owner = load(LS_ACC.owner, null);
+    if (owner){ S.auth.available = true; S.auth.user = { id: owner.id, email: owner.email }; S.auth.sync = 'offline'; }
+  }
+  render();
+}
+
+// Nach erfolgreichem Login: lokale Daten dem Konto zuordnen, ggf. Gastdaten zur Übernahme parken
+async function signedIn(user, fresh){
+  S.auth.user = { id:user.id, email:user.email, createdAt:user.createdAt };
+  const owner = load(LS_ACC.owner, null);
+  if (!owner || owner.id !== user.id){
+    if (!owner && localCount() + Object.keys(S.last).length > 0){
+      save(LS_ACC.guest, { matches:S.matches, history:S.history, last:S.last, customTopics:S.settings.customTopics || [], savedAt:Date.now() });
+      if (fresh && !S.auth.recovery) S.sheet = 'migrate';
+    }
+    S.matches = []; S.history = []; S.last = {};
+    saveDataRaw();
+    save(LS_ACC.sync, freshSync());
+  }
+  save(LS_ACC.owner, { id:user.id, email:user.email });
+  await sync(true);
+}
+
+function clearAccountData(){
+  const guest = load(LS_ACC.guest, null);
+  S.matches = guest ? guest.matches || [] : [];
+  S.history = guest ? guest.history || [] : [];
+  S.last = guest ? guest.last || {} : {};
+  if (guest) S.settings.customTopics = guest.customTopics || [];
+  saveDataRaw();
+  localStorage.removeItem(LS_ACC.guest); localStorage.removeItem(LS_ACC.owner); localStorage.removeItem(LS_ACC.sync);
+  S.auth.user = null; S.auth.sync = 'idle'; S.auth.recovery = null; S.auth.confirmDelete = false; S.auth.tab = 'login'; S.auth.msg = null;
+}
+
+function sessionExpired(){
+  S.auth.user = null; S.auth.sync = 'idle';
+  S.auth.msg = { t:'info', s:'Deine Sitzung ist abgelaufen. Bitte melde dich erneut an – deine lokalen Änderungen bleiben erhalten.' };
+  render();
+}
+
+/* ---------- Sync: lokale Änderungen per Hash-Vergleich ermitteln, hochladen, Neues abholen ---------- */
+var syncTimer = null, syncRunning = null, syncAgain = false;
+function scheduleSync(){ if (!S.auth || !S.auth.user) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => sync(), 1200); }
+
+function diffColl(arr, known){
+  const put = [], del = [], ids = new Set();
+  arr.forEach(x => { if (!x || !x.id) return; ids.add(x.id); const h = hashStr(JSON.stringify(x)); if (known[x.id] !== h) put.push([x, h]); });
+  Object.keys(known).forEach(id => { if (!ids.has(id)) del.push(id); });
+  return { put, del };
+}
+function pendingChanges(){
+  const st = load(LS_ACC.sync, null) || freshSync();
+  const a = diffColl(S.matches, st.known.matches), b = diffColl(S.history, st.known.workouts);
+  return a.put.length + a.del.length + b.put.length + b.del.length;
+}
+
+async function sync(pullAlways = false){
+  if (!S.auth.user) return;
+  if (syncRunning){ syncAgain = true; return syncRunning; }
+  syncRunning = (async () => {
+    const st = load(LS_ACC.sync, null) || freshSync();
+    const dm = diffColl(S.matches, st.known.matches), dw = diffColl(S.history, st.known.workouts);
+    const state = { last:S.last, customTopics:S.settings.customTopics || [] }, sh = hashStr(JSON.stringify(state));
+    let sendState = sh !== st.stateHash;
+    if (!pullAlways && !sendState && !dm.put.length && !dm.del.length && !dw.put.length && !dw.del.length && Date.now() - S.auth.lastSync < 30000) return;
+    S.auth.sync = 'syncing'; refreshSyncBadge();
+    let changed = false;
+    do {
+      const CH = 150;
+      const mp = dm.put.splice(0, CH), md = dm.del.splice(0, CH), wp = dw.put.splice(0, CH), wd = dw.del.splice(0, CH);
+      const body = { since: st.lastSync, matches:{ put: mp.map(x => x[0]), del: md }, workouts:{ put: wp.map(x => x[0]), del: wd } };
+      if (sendState) body.state = state;
+      const r = await api('/sync', { method:'POST', body });
+      if (!r.ok) throw r;
+      const rej = r.data.rejected || { matches:[], workouts:[] };
+      mp.forEach(([x, h]) => st.known.matches[x.id] = h); md.forEach(id => delete st.known.matches[id]);
+      wp.forEach(([x, h]) => st.known.workouts[x.id] = h); wd.forEach(id => delete st.known.workouts[id]);
+      if (rej.matches.length || rej.workouts.length) console.warn('Vom Server abgelehnt (ungültig):', rej);
+      if (sendState && !r.data.stateRejected) st.stateHash = sh;
+      const pushed = { matches: new Set(mp.map(x => x[0].id)), workouts: new Set(wp.map(x => x[0].id)) };
+      changed = applyIncoming(r.data, st, pushed, sendState) || changed;
+      st.lastSync = r.data.serverTime; sendState = false;
+    } while (dm.put.length || dm.del.length || dw.put.length || dw.del.length);
+    save(LS_ACC.sync, st);
+    if (changed){ S.matches.sort((a, b) => b.date - a.date); S.history.sort((a, b) => b.date - a.date); saveDataRaw(); }
+    S.auth.sync = 'ok'; S.auth.lastSync = Date.now();
+    if (changed && ['home', 'matches', 'history', 'account'].includes(S.view) && !S.sheet) render(); else refreshSyncBadge();
+  })().catch(e => {
+    if (S.auth.user) S.auth.sync = (e && e.status) ? 'error' : 'offline';
+    refreshSyncBadge();
+  }).finally(() => {
+    syncRunning = null;
+    if (syncAgain){ syncAgain = false; scheduleSync(); }
+  });
+  return syncRunning;
+}
+
+function applyIncoming(d, st, pushed, sentState){
+  let changed = false;
+  const apply = (rows, arr, known, skip) => rows.forEach(row => {
+    if (skip.has(row.id)) return;
+    const i = arr.findIndex(x => x.id === row.id);
+    if (row.deleted){ if (i >= 0){ arr.splice(i, 1); changed = true; } delete known[row.id]; return; }
+    const cur = i >= 0 ? JSON.stringify(arr[i]) : null, inc = JSON.stringify(row.data);
+    if (cur !== inc){ if (i >= 0) arr[i] = row.data; else arr.push(row.data); changed = true; }
+    known[row.id] = hashStr(inc);
+  });
+  apply(d.matches || [], S.matches, st.known.matches, pushed.matches);
+  apply(d.workouts || [], S.history, st.known.workouts, pushed.workouts);
+  if (d.state && !sentState){
+    st.stateHash = hashStr(JSON.stringify({ last:d.state.last || {}, customTopics:d.state.customTopics || [] }));
+    Object.entries(d.state.last || {}).forEach(([k, v]) => { if (!S.last[k] || S.last[k].date < v.date){ S.last[k] = v; changed = true; } });
+    const topics = [...new Set([...(S.settings.customTopics || []), ...(d.state.customTopics || [])])];
+    if (topics.length !== (S.settings.customTopics || []).length){ S.settings.customTopics = topics; changed = true; }
+  }
+  return changed;
+}
+
+function refreshSyncBadge(){ document.querySelectorAll('[data-syncdot]').forEach(el => el.className = 'sync-dot ' + S.auth.sync); }
+window.addEventListener('online', () => sync(true));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(true); });
+
+/* ---------- Gastdaten ins Konto übernehmen ---------- */
+function importGuest(){
+  const g = load(LS_ACC.guest, null); if (!g) return;
+  const mIds = new Set(S.matches.map(m => m.id)), hIds = new Set(S.history.map(h => h.id));
+  const addM = (g.matches || []).filter(m => m && m.id && !mIds.has(m.id)), addH = (g.history || []).filter(h => h && h.id && !hIds.has(h.id));
+  S.matches = [...S.matches, ...addM].sort((a, b) => b.date - a.date);
+  S.history = [...S.history, ...addH].sort((a, b) => b.date - a.date);
+  Object.entries(g.last || {}).forEach(([k, v]) => { if (!S.last[k] || S.last[k].date < v.date) S.last[k] = v; });
+  S.settings.customTopics = [...new Set([...(S.settings.customTopics || []), ...(g.customTopics || [])])];
+  saveDataRaw(); localStorage.removeItem(LS_ACC.guest);
+  sync(true);
+  return addM.length + addH.length;
+}
+
+/* ---------- Ansichten ---------- */
+const syncLabel = () => ({ idle:'Bereit', syncing:'Synchronisiere …', ok:'Synchronisiert', offline:'Offline – wird später synchronisiert', error:'Synchronisierung fehlgeschlagen' })[S.auth.sync];
+
+function accountPill(){
+  if (!S.auth.available) return '';
+  if (!S.auth.user) return `<button class="acct-pill" data-act="nav" data-v="account">${ICON.user}<span>Anmelden</span></button>`;
+  return `<div class="acct-bar"><button class="acct-pill on" data-act="nav" data-v="account" aria-label="Konto: ${esc(S.auth.user.email)}">
+      <b class="ini">${esc(S.auth.user.email[0].toUpperCase())}</b><i class="sync-dot ${S.auth.sync}" data-syncdot></i></button>
+    <button class="acct-out" data-act="alogout" aria-label="Abmelden" title="Abmelden">${ICON.logout}</button></div>`;
+}
+
+function authMsg(){ const m = S.auth.msg; return m ? `<div class="auth-msg ${m.t}" role="${m.t === 'error' ? 'alert' : 'status'}">${esc(m.s)}</div>` : ''; }
+
+function viewAccount(){
+  const A = S.auth;
+  if (!A.available) return `<h1 style="font-size:1.6rem;font-weight:900">Konto</h1>
+    <div class="section card empty">Konten gibt es nur in der Cloudflare-Version der App.<br>Hier werden deine Daten lokal in diesem Browser gespeichert.</div>`;
+  if (A.recovery) return `
+    <h1 style="font-size:1.6rem;font-weight:900">Dein Wiederherstellungs-Code</h1>
+    <div class="section card auth-card">
+      <p>Mit diesem Code kannst du dein Passwort zurücksetzen, falls du es vergisst. <b>Er wird nur dieses eine Mal angezeigt.</b> Speichere ihn z. B. in deinem Passwort-Manager.</p>
+      <div class="rcode" id="rcode">${esc(A.recovery)}</div>
+      <button class="btn btn-ghost btn-sm" data-act="acopy">Code kopieren</button>
+      <label class="chk"><input type="checkbox" id="rsaved"> Ich habe den Code sicher gespeichert</label>
+      <button class="btn btn-primary" data-act="arecdone">Weiter</button>
+    </div>`;
+  if (!A.user){
+    const tabs = [['login','Anmelden'],['register','Registrieren'],['recover','Passwort vergessen']];
+    const pwHint = '<span class="hint">Mindestens 10 Zeichen</span>';
+    const forms = {
+      login: `<form data-form="login" class="auth-form" novalidate>
+        <label class="fld"><span>E-Mail</span><input name="email" type="email" autocomplete="username" required maxlength="254" value="${esc((A.keep && A.keep.email) || '')}"></label>
+        <label class="fld"><span>Passwort</span><input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <button class="btn btn-primary" ${A.busy ? 'disabled' : ''}>${A.busy ? 'Bitte warten …' : 'Anmelden'}</button></form>`,
+      register: `<form data-form="register" class="auth-form" novalidate>
+        <label class="fld"><span>E-Mail</span><input name="email" type="email" autocomplete="username" required maxlength="254" value="${esc((A.keep && A.keep.email) || '')}"></label>
+        <label class="fld"><span>Passwort</span><input name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="128">${pwHint}</label>
+        <label class="fld"><span>Passwort wiederholen</span><input name="password2" type="password" autocomplete="new-password" required maxlength="128"></label>
+        <button class="btn btn-primary" ${A.busy ? 'disabled' : ''}>${A.busy ? 'Bitte warten …' : 'Konto erstellen'}</button></form>`,
+      recover: `<form data-form="recover" class="auth-form" novalidate>
+        <p class="muted" style="margin:0">Gib den Wiederherstellungs-Code ein, den du bei der Registrierung erhalten hast.</p>
+        <label class="fld"><span>E-Mail</span><input name="email" type="email" autocomplete="username" required maxlength="254" value="${esc((A.keep && A.keep.email) || '')}"></label>
+        <label class="fld"><span>Wiederherstellungs-Code</span><input name="code" autocomplete="off" required maxlength="40" value="${esc((A.keep && A.keep.code) || '')}" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" style="text-transform:uppercase"></label>
+        <label class="fld"><span>Neues Passwort</span><input name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="128">${pwHint}</label>
+        <button class="btn btn-primary" ${A.busy ? 'disabled' : ''}>${A.busy ? 'Bitte warten …' : 'Passwort zurücksetzen'}</button></form>`,
+    };
+    return `<h1 style="font-size:1.6rem;font-weight:900">Konto</h1>
+      <p class="muted" style="margin:4px 0 0">Mit einem Konto sind deine Daten auf allen Geräten verfügbar und gesichert.</p>
+      <div class="section"><div class="seg">${tabs.map(([k, n]) => `<button class="${A.tab === k ? 'on' : ''}" data-act="atab" data-v="${k}">${n}</button>`).join('')}</div></div>
+      <div class="section card auth-card">${authMsg()}${forms[A.tab]}</div>
+      <p class="muted" style="font-size:.82rem;margin-top:14px">Ohne Konto funktioniert die App weiter wie bisher – die Daten bleiben dann nur in diesem Browser.</p>`;
+  }
+  const pend = pendingChanges(), guest = load(LS_ACC.guest, null);
+  return `<h1 style="font-size:1.6rem;font-weight:900">Konto</h1>
+    ${authMsg()}
+    <div class="section card auth-card">
+      <div class="acct-head"><div class="acct-ava">${esc(A.user.email[0].toUpperCase())}</div><div><b>${esc(A.user.email)}</b>
+        <div class="muted" style="font-size:.84rem"><i class="sync-dot ${A.sync}" data-syncdot></i> ${syncLabel()}${pend ? ` · ${pend} ${pend === 1 ? 'Änderung' : 'Änderungen'} ausstehend` : ''}</div></div></div>
+      <div class="muted" style="font-size:.84rem">${S.matches.length} Padel-Einträge · ${S.history.length} Athletik-Sessions im Konto</div>
+      <div class="acts-row"><button class="btn btn-ghost btn-sm" data-act="async">Jetzt synchronisieren</button><button class="btn btn-ghost btn-sm" data-act="alogout">Abmelden</button></div>
+    </div>
+    ${guest ? `<div class="section card auth-card"><b>Lokale Daten von vorher</b><p class="muted" style="margin:0">${(guest.matches || []).length} Padel-Einträge und ${(guest.history || []).length} Sessions aus der Zeit ohne Konto.</p>
+      <div class="acts-row"><button class="btn btn-primary btn-sm" data-act="aimport">In mein Konto übernehmen</button><button class="btn btn-ghost btn-sm" data-act="adiscard">Verwerfen</button></div></div>` : ''}
+    <div class="section"><span class="label">Passwort ändern</span><div class="card auth-card">
+      <form data-form="password" class="auth-form" novalidate>
+        <input type="email" name="username" autocomplete="username" value="${esc(A.user.email)}" hidden>
+        <label class="fld"><span>Aktuelles Passwort</span><input name="current" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <label class="fld"><span>Neues Passwort</span><input name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="128"><span class="hint">Mindestens 10 Zeichen · andere Geräte werden abgemeldet</span></label>
+        <button class="btn btn-ghost" ${A.busy ? 'disabled' : ''}>Passwort ändern</button></form></div></div>
+    <div class="section"><span class="label">Wiederherstellungs-Code</span><div class="card auth-card">
+      <p class="muted" style="margin:0">Code verloren? Erzeuge einen neuen – der alte wird ungültig.</p>
+      <form data-form="newcode" class="auth-form" novalidate>
+        <label class="fld"><span>Passwort</span><input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <button class="btn btn-ghost" ${A.busy ? 'disabled' : ''}>Neuen Code erzeugen</button></form></div></div>
+    <div class="section"><span class="label">Sitzungen</span><div class="card auth-card">
+      <button class="btn btn-ghost" data-act="alogoutall">Auf allen Geräten abmelden</button></div></div>
+    <div class="section"><span class="label">Konto löschen</span><div class="card auth-card">
+      ${A.confirmDelete ? `<form data-form="delete" class="auth-form" novalidate>
+        <p style="margin:0">Alle Daten in deinem Konto werden <b>endgültig</b> gelöscht.</p>
+        <label class="fld"><span>Passwort zur Bestätigung</span><input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <div class="acts-row"><button class="btn btn-danger btn-sm">Endgültig löschen</button><button type="button" class="btn btn-ghost btn-sm" data-act="adelno">Abbrechen</button></div></form>`
+        : `<button class="btn btn-ghost" data-act="adel">Konto und alle Daten löschen …</button>`}
+    </div></div>`;
+}
+
+function migrateSheet(){
+  const g = load(LS_ACC.guest, null); if (!g){ S.sheet = null; return ''; }
+  return `<div class="overlay modal" data-act="closesheet"><div class="sheet" data-stop>
+    <h2>Lokale Daten übernehmen?</h2>
+    <p class="muted">In diesem Browser sind ${(g.matches || []).length} Padel-Einträge und ${(g.history || []).length} Athletik-Sessions aus der Zeit ohne Konto gespeichert. Sollen sie einmalig in dein Konto übernommen werden?</p>
+    <div class="acts"><button class="btn btn-primary" data-act="aimport">Ja, übernehmen</button>
+    <button class="btn btn-ghost" data-act="closesheet">Später (unter Konto möglich)</button></div></div></div>`;
+}
+
+/* ---------- Formulare & Aktionen ---------- */
+async function authSubmit(kind, fd){
+  const A = S.auth, g = k => (fd.get(k) || '').toString();
+  A.keep = { email: g('email') || (A.keep && A.keep.email) || '', code: g('code') };
+  const fail = s => { A.busy = false; A.msg = { t:'error', s }; render(); };
+  if (kind === 'register' && g('password') !== g('password2')) return fail('Die Passwörter stimmen nicht überein.');
+  if (['register', 'recover', 'password'].includes(kind) && g('password').length < 10) return fail('Das Passwort muss mindestens 10 Zeichen haben.');
+  if (['login', 'register', 'recover'].includes(kind) && !/^\S+@\S+\.\S+$/.test(g('email').trim())) return fail('Bitte gib eine gültige E-Mail-Adresse ein.');
+  A.busy = true; A.msg = null; render();
+  let r;
+  try {
+    if (kind === 'login') r = await api('/auth/login', { method:'POST', body:{ email:g('email'), password:g('password') } });
+    if (kind === 'register') r = await api('/auth/register', { method:'POST', body:{ email:g('email'), password:g('password') } });
+    if (kind === 'recover') r = await api('/auth/recover', { method:'POST', body:{ email:g('email'), recoveryCode:g('code'), newPassword:g('password') } });
+    if (kind === 'password') r = await api('/auth/password', { method:'POST', body:{ currentPassword:g('current'), newPassword:g('password') } });
+    if (kind === 'newcode') r = await api('/auth/recovery-code', { method:'POST', body:{ password:g('password') } });
+    if (kind === 'delete') r = await api('/account', { method:'DELETE', body:{ password:g('password') } });
+  } catch(e){ return fail(apiError(null)); }
+  if (!r.ok) return fail(apiError(r));
+  A.busy = false;
+  if (kind === 'login' || kind === 'register' || kind === 'recover'){
+    if (r.data.recoveryCode) A.recovery = r.data.recoveryCode;
+    await signedIn(r.data.user, true);
+    if (!A.recovery){ S.view = 'home'; toast('Angemeldet'); }
+  }
+  if (kind === 'password'){ A.msg = { t:'ok', s:'Passwort geändert. Andere Geräte wurden abgemeldet.' }; }
+  if (kind === 'newcode'){ A.recovery = r.data.recoveryCode; }
+  if (kind === 'delete'){ clearAccountData(); S.view = 'home'; toast('Konto gelöscht'); }
+  render(); window.scrollTo(0, 0);
+}
+
+async function accountAction(act){
+  const A = S.auth;
+  switch(act){
+    case 'atab': break;
+    case 'alogout':
+    case 'alogoutall': {
+      await sync().catch(() => {});
+      try { await api(act === 'alogout' ? '/auth/logout' : '/auth/logout-all', { method:'POST', body:{} }); } catch(e){}
+      clearAccountData(); S.view = 'home'; render(); toast('Abgemeldet'); break;
+    }
+    case 'async': S.auth.lastSync = 0; await sync(true); render(); break;
+    case 'aimport': { const n = importGuest(); S.sheet = null; render(); toast(`${n || 0} Einträge übernommen`); break; }
+    case 'adiscard': localStorage.removeItem(LS_ACC.guest); render(); toast('Lokale Daten verworfen'); break;
+    case 'acopy': try { await navigator.clipboard.writeText(A.recovery); toast('Code kopiert'); } catch(e){ toast('Bitte den Code manuell kopieren'); } break;
+    case 'arecdone': {
+      if (!document.getElementById('rsaved')?.checked){ toast('Bitte bestätige, dass du den Code gespeichert hast'); break; }
+      A.recovery = null; if (load(LS_ACC.guest, null) && !S.auth.migrateAsked){ S.auth.migrateAsked = true; S.sheet = 'migrate'; } render(); window.scrollTo(0, 0); break;
+    }
+    case 'adel': A.confirmDelete = true; render(); break;
+    case 'adelno': A.confirmDelete = false; render(); break;
+  }
+}
+
 /* ---------- Tooltips ---------- */
 const tipEl = document.createElement('div'); tipEl.className = 'tip-pop'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl);
 let tipTimer = null;
@@ -2304,7 +2653,7 @@ function render(){
   } else {
     if (S.view === 'player') S.view = 'home';
     if (S.view === 'matchForm' && !S.form) S.view = 'matches';
-    const body = { home:viewHome, matches:viewMatches, matchForm:viewMatchForm, library:viewLibrary, history:viewHistory, settings:viewSettings, finish:viewFinish }[S.view]();
+    const body = { home:viewHome, matches:viewMatches, matchForm:viewMatchForm, library:viewLibrary, history:viewHistory, settings:viewSettings, finish:viewFinish, account:viewAccount }[S.view]();
     html = `${viewNav()}<main class="app">${body}</main>`;
   }
   const keepScroll = S.view === 'player' ? (document.querySelector('.player')?.scrollTop || 0) : null;
@@ -2363,7 +2712,10 @@ root.addEventListener('click', e => {
   const act = el.dataset.act, v = el.dataset.v;
   const s = S.session;
   switch(act){
-    case 'nav': S.view = v; S.sheet = null; render(); window.scrollTo(0,0); break;
+    case 'nav': S.view = v; S.sheet = null; if (v === 'account') S.auth.msg = null; render(); window.scrollTo(0,0); break;
+    case 'atab': S.auth.tab = v; S.auth.msg = null; render(); break;
+    case 'alogout': case 'alogoutall': case 'async': case 'aimport': case 'adiscard': case 'acopy': case 'arecdone': case 'adel': case 'adelno':
+      accountAction(act); break;
     case 'mode': S.settings.mode = v; persistSettings(); render(); break;
     case 'ctx': S.settings.context = v; persistSettings(); render(); break;
     case 'start': unlockAudio(); unlockSpeech(); newSession(); S.view = 'player'; requestWake(); render(); break;
@@ -2466,6 +2818,13 @@ root.addEventListener('click', e => {
   }
 });
 
+// Konto-Formulare (echte <form>, damit Passwort-Manager und Enter-Taste funktionieren)
+root.addEventListener('submit', e => {
+  const f = e.target.closest('form[data-form]'); if (!f) return;
+  e.preventDefault();
+  if (!S.auth.busy) authSubmit(f.dataset.form, new FormData(f));
+});
+
 // Tastatur (Tablet mit Tastatur / Desktop): Leertaste = Hauptaktion
 document.addEventListener('keydown', e => {
   if (S.view !== 'player' || !S.session || S.sheet) return;
@@ -2481,6 +2840,7 @@ if (S.session && timedPhase(S.session.phase) && !S.session.paused){
   S.session.paused = true; persistSession();
 }
 render();
+initAuth();
 
 // Web-App: offline verfügbar machen (nur über http/https, nicht als lokale Datei)
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){

@@ -1,3 +1,5 @@
 .cf/
 node_modules/
 .wrangler/
+.dev.vars
+_site/

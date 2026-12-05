@@ -1,8 +1,8 @@
-# Netlify: veröffentlicht die Padel-Fit-App (kein Build nötig)
+# Netlify: veröffentlicht nur die statischen App-Dateien (ohne Konto-Funktion, die gibt es nur auf Cloudflare)
 [build]
   base = "padel-fitness"
-  publish = "."
-  command = ""
+  publish = "_site"
+  command = "mkdir -p _site && cp -r index.html sw.js manifest.webmanifest icons _site/"
 
 [[headers]]
   for = "/*"
