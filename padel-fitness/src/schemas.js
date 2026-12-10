@@ -41,7 +41,7 @@ export const Workout = z.object({
   date: int(0, MAX_TS), end: int(0, MAX_TS).optional(),
   duration: int(0, 86400),
   mode: z.enum(['gym', 'home']),
-  context: optStr(20),
+  context: optStr(20), program: optStr(20),
   setsDone: int(0, 1000).optional(), setsTotal: int(0, 1000).optional(), exercises: int(0, 200).optional(),
   rating: z.enum(['easy', 'ok', 'hard']).nullable().optional(),
   logs: record(z.array(LogSet).max(20), 60).optional(),

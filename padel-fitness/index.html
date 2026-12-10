@@ -2921,7 +2921,7 @@ function statsAthletics(since){
 function histItem(x){
   const d = new Date(x.date);
   const rate = { easy:'😌 leicht', ok:'💪 passend', hard:'🔥 hart' }[x.rating] || '';
-  const ctx = x.context && x.context !== 'normal' && CONTEXTS[x.context] ? CONTEXTS[x.context].name : '';
+  const ctx = [x.program && x.program !== 'full' && PROGRAMS[x.program] ? PROGRAMS[x.program].name : '', x.context && x.context !== 'normal' && CONTEXTS[x.context] ? CONTEXTS[x.context].name : ''].filter(Boolean).join(' · ');
   return `<div class="h-item">
     <div class="h-date"><div class="d">${d.getDate()}</div><div class="m">${MONTHS[d.getMonth()]}</div></div>
     <div class="grow"><h3>${MODES[x.mode].ico} ${MODES[x.mode].name}</h3>
@@ -3023,10 +3023,11 @@ async function signedIn(user, fresh){
   const owner = load(LS_ACC.owner, null);
   if (!owner || owner.id !== user.id){
     if (!owner && localCount() + Object.keys(S.last).length > 0){
-      save(LS_ACC.guest, { matches:S.matches, history:S.history, last:S.last, customTopics:S.settings.customTopics || [], savedAt:Date.now() });
+      save(LS_ACC.guest, { matches:S.matches, history:S.history, last:S.last, customTopics:S.settings.customTopics || [], goals:S.settings.goals, plans:S.settings.plans, savedAt:Date.now() });
       if (fresh && !S.auth.recovery) S.sheet = 'migrate';
     }
     S.matches = []; S.history = []; S.last = {};
+    if (owner){ S.settings.goals = { padel:3, ath:2, at:0 }; S.settings.plans = { at:0, items:[] }; save(LS.settings, S.settings); }   // Reste eines anderen Kontos
     saveDataRaw();
     save(LS_ACC.sync, freshSync());
   }
@@ -3040,6 +3041,10 @@ function clearAccountData(){
   S.history = guest ? guest.history || [] : [];
   S.last = guest ? guest.last || {} : {};
   if (guest) S.settings.customTopics = guest.customTopics || [];
+  // Ziele & Termine des Kontos nicht auf dem Gerät lassen (sonst landen sie beim nächsten Konto)
+  S.settings.goals = (guest && cleanGoals(guest.goals)) || { padel:3, ath:2, at:0 };
+  S.settings.plans = (guest && cleanPlans(guest.plans)) || { at:0, items:[] };
+  save(LS.settings, S.settings);
   saveDataRaw();
   localStorage.removeItem(LS_ACC.guest); localStorage.removeItem(LS_ACC.owner); localStorage.removeItem(LS_ACC.sync);
   S.auth.user = null; S.auth.sync = 'idle'; S.auth.recovery = null; S.auth.confirmDelete = false; S.auth.tab = 'login'; S.auth.msg = null;
