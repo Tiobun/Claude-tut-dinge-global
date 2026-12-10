@@ -439,6 +439,61 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 @media (max-height:720px){.dock{position:static;margin-top:12px;background:none}.player .timer{margin-top:8px}.ex-head{margin-top:12px}.ex-head h1{font-size:1.5rem}}
 @media (max-width:360px){.big{font-size:1rem;padding:16px 6px}.ctrl-main{grid-template-columns:52px 1fr 52px;gap:8px}.sides span{min-width:84px}.player.with-anim .time-sub{font-size:.7rem}.pills .pill{font-size:.82rem;padding:6px 10px}}
 @media (prefers-reduced-motion:reduce){.side-flash{animation-duration:2.2s}.player{transition:none}}
+/* ---- Statistik ---- */
+.st-bar{position:sticky;top:var(--navh,62px);z-index:10;margin:12px -18px 0;padding:8px 18px 6px;background:rgba(11,18,32,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.st-bar .chips{padding-bottom:2px}
+.st-bar .chip{padding:7px 12px;font-size:.82rem}
+.trend{margin-top:4px;font-size:.74rem;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat .k br+*{display:block}
+.viz-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.viz-head .mini-seg button{padding:6px 9px;font-size:.78rem}
+.load-status.big{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--sc)}
+.load-status .ls-num{font-size:.76rem;margin-top:4px}
+.insights p{margin:10px 0 0;font-size:.9rem;color:var(--muted);line-height:1.4}
+.insights p b{color:var(--text)}
+.court-line{font-size:.9rem;color:var(--text);line-height:1.5}
+.court-line b{font-variant-numeric:tabular-nums}
+.secs{display:grid;gap:10px;margin-top:14px}
+.sec{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.sec-h{display:grid;grid-template-columns:1fr auto;grid-template-areas:"t c" "s c";gap:3px 10px;width:100%;padding:14px 16px;text-align:left;align-items:center}
+.sec-t{grid-area:t;font-weight:900;font-size:1.02rem}
+.sec-s{grid-area:s;font-size:.84rem;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sec-h .chev{grid-area:c;color:var(--muted);transition:transform .2s}
+.sec.open .sec-h .chev{transform:rotate(180deg)}
+.sec-b{padding:0 10px 12px;display:grid;gap:10px}
+.sec-b > .card{margin-top:0;background:var(--surface2)}
+.sec-b .stat{background:var(--surface2)}
+.sec-b .ptable td span{width:44px}
+.form-strip.mini{display:inline-flex;gap:3px;margin:0}
+.form-strip.mini .fs{width:18px;height:18px;border-radius:5px;font-size:.62rem}
+.tn{font-size:.78rem;color:var(--muted);min-width:24px}
+.tptable th{white-space:nowrap}
+.tptable td{padding:8px 3px}
+.tptable .qcell{gap:6px}
+.tptable .qbar{flex:none;width:34px}
+.sec-b .tptable td span,.tptable td span{width:auto}
+.sec-b .tptable .qcell span,.tptable .qcell span{width:24px}
+.tptable .tcell{gap:5px;white-space:nowrap}
+.m-top{display:flex;align-items:center;gap:12px}
+.m-top .grow{flex:1;min-width:0}
+.month{margin-top:12px}
+.month-h{display:flex;align-items:center;gap:12px;width:100%;padding:10px 4px;text-align:left;border-bottom:1px solid var(--line)}
+.month-h b{display:block;font-size:1rem}
+.month-h small{color:var(--muted);font-size:.8rem}
+.month-h .chev{color:var(--muted);transition:transform .2s}
+.month.open .month-h .chev{transform:rotate(180deg)}
+.month .hist{margin-top:10px}
+.wrows{display:grid;gap:4px;margin-top:8px}
+.wrow{display:grid;grid-template-columns:1fr 96px auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:.88rem}
+.wrow:last-child{border-bottom:0}
+.wn{min-width:0;font-size:.86rem;line-height:1.25}
+.month-h .grow{flex:1;min-width:0}
+.load-status p{font-weight:500}
+.ptable td:nth-child(3){white-space:nowrap}
+.wv{text-align:right;white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+.wv b{color:var(--text)}
+.wv small{font-weight:800}.wv .up{color:#6ee7b7}.wv .down{color:#f8b896}
+.spark{width:96px;height:28px;display:block}
 @media(min-width:700px){html,body{font-size:18px}}
 </style>
 </head>
@@ -1168,7 +1223,8 @@ const S = {
   history: cleanList(LS.history, load(LS.history, []), okWorkout),
   last: cleanLast(load(LS.last, {})),
   matches: cleanList(LS.matches, load(LS.matches, []), okMatch),   // Padel-Spiele
-  form: null, mf: { range:'90', type:'all' },        // letzte Gewichte/Wdh. je Übung
+  form: null, mf: { type:'all', kind:'all', openM:{} },
+  st: { tab:'overview', range:'90', unit:'min', line:'perf', open:{}, allSessions:false },        // letzte Gewichte/Wdh. je Übung
   session: repairSession(load(LS.session, null)),
   lib: { q:'', focus:'all', mode:'all', padel:'all' },
   sheet: null,      // 'list' | 'exit'
@@ -1735,56 +1791,6 @@ function exCard(id, e){
     </div></details>`;
 }
 
-function viewHistory(){
-  const h = S.history;
-  const total = h.length;
-  const ws = weekStart(Date.now());
-  const thisWeek = h.filter(x => x.date >= ws).length;
-  const totalMin = Math.round(h.reduce((a,x) => a + x.duration, 0) / 60);
-  const avg = total ? Math.round(h.reduce((a,x) => a + x.duration, 0) / total / 60) : 0;
-
-  // 8 Wochen
-  const weeks = [];
-  for (let i = 7; i >= 0; i--){ const start = ws - i*7*864e5; weeks.push({ start, n: h.filter(x => x.date >= start && x.date < start + 7*864e5).length }); }
-  const maxN = Math.max(3, ...weeks.map(w => w.n));
-  // Wochen-Serie
-  let streak = 0;
-  for (let i = (weeks[7].n ? 0 : 1); ; i++){
-    const start = ws - i*7*864e5;
-    if (h.some(x => x.date >= start && x.date < start + 7*864e5)) streak++; else break;
-    if (i > 520) break;
-  }
-
-  return `
-  <h1 style="font-size:1.6rem;font-weight:900">Verlauf</h1>
-  <div class="section stats four">
-    <div class="stat"><div class="v">${total}</div><div class="k">Sessions gesamt</div></div>
-    <div class="stat"><div class="v">${thisWeek}</div><div class="k">Diese Woche</div></div>
-    <div class="stat"><div class="v">${streak}</div><div class="k">Wochen in Folge</div></div>
-    <div class="stat"><div class="v">${totalMin}</div><div class="k">Minuten gesamt${total ? ` · Ø ${avg}` : ''}</div></div>
-  </div>
-  <div class="section card"><span class="label">Sessions pro Woche</span>
-    <div class="chart">${weeks.map((w,i) => {
-      const d = new Date(w.start);
-      return `<div class="col"><span class="n">${w.n || ''}</span><div class="b ${w.n?'':'zero'}" style="height:${w.n ? (w.n/maxN*100) : 3}%"></div><span class="w">${i===7?'jetzt':`${d.getDate()}.${d.getMonth()+1}.`}</span></div>`;
-    }).join('')}</div>
-  </div>
-  <div class="section"><span class="label">Abgeschlossene Sessions</span>
-    ${total ? `<div class="hist">${h.map(x => {
-      const d = new Date(x.date);
-      const rate = { easy:'😌 leicht', ok:'💪 passend', hard:'🔥 hart' }[x.rating] || '';
-      return `<div class="h-item">
-        <div class="h-date"><div class="d">${d.getDate()}</div><div class="m">${MONTHS[d.getMonth()]}</div></div>
-        <div class="grow"><h3>${MODES[x.mode].ico} ${MODES[x.mode].name}</h3>
-          <div class="sub">${DAYS[d.getDay()]}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · ${fmt(x.duration)} Min. · ${x.setsDone}/${x.setsTotal} Sätze</div>
-          <div class="sub">${x.context !== 'normal' ? CONTEXTS[x.context].name : ''}${x.context !== 'normal' && rate ? ' · ' : ''}${rate}</div>
-          ${x.logs && Object.keys(x.logs).length ? `<details class="h-log"><summary>Gewichte & Wdh. ▾</summary><ul>${Object.entries(x.logs).filter(([id]) => EX[id]).map(([id, sets]) =>
-            `<li><b>${EX[id].name}:</b> ${sets.map(v => (LOGTYPE[id] === 'kg' ? fmtKg(v.kg) + '×' : '') + v.reps).join(' · ')}${LOGTYPE[id] === 'kg' ? ' (kg×Wdh.)' : ' Wdh.'}</li>`).join('')}</ul></details>` : ''}</div>
-        <button class="del" data-act="delhist" data-v="${x.id}" aria-label="Löschen">${ICON.trash}</button>
-      </div>`; }).join('')}</div>` : `<div class="card empty">Noch keine Sessions gespeichert.<br>Starte dein erstes Training! 🎾</div>`}
-  </div>`;
-}
-
 function viewSettings(){
   const st = S.settings;
   const sw = (k) => `<button class="switch ${st[k]?'on':''}" data-act="toggle" data-v="${k}" aria-pressed="${st[k]}"></button>`;
@@ -1834,7 +1840,7 @@ function viewFinish(){
       <div class="rate">${[['easy','😌 Leicht'],['ok','💪 Passend'],['hard','🔥 Hart']].map(([k,n]) => `<button class="${e.rating===k?'on':''}" data-act="rate" data-v="${k}">${n}</button>`).join('')}</div>
     </div>
     <div class="section" style="display:grid;gap:10px">
-      <button class="btn btn-primary" data-act="nav" data-v="history">Zum Verlauf</button>
+      <button class="btn btn-primary" data-act="stgo" data-v="ath">Zur Statistik</button>
       <button class="btn btn-ghost" data-act="nav" data-v="home">Fertig</button>
     </div>
   </div>`;
@@ -2036,7 +2042,7 @@ function viewSheet(){
 }
 
 function viewNav(){
-  const tabs = [['home','Training',ICON.home],['matches','Padel',ICON.racket],['library','Übungen',ICON.list],['history','Verlauf',ICON.chart],['settings','Optionen',ICON.gear]];
+  const tabs = [['home','Training',ICON.home],['matches','Padel',ICON.racket],['library','Übungen',ICON.list],['history','Statistik',ICON.chart],['settings','Optionen',ICON.gear]];
   const cur = S.view === 'matchForm' ? 'matches' : S.view === 'account' ? 'settings' : S.view;
   return `<nav class="nav"><div class="nav-in">${tabs.map(([k,n,i]) => `<button class="${cur===k?'on':''}" data-act="nav" data-v="${k}">${i}<span>${n}</span></button>`).join('')}</div></nav>`;
 }
@@ -2241,180 +2247,10 @@ function resultBars(stats, since){
     <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Ergebnisse pro ${weekly ? 'Woche' : 'Monat'}">${g}</svg></div>`;
 }
 
-function perfLine(stats){
-  const pts = stats.filter(x => x.m.perf > 0).slice(0, 20).reverse();
-  if (pts.length < 2) return `<div class="card viz-card"><h3>Leistung im Verlauf</h3><p class="viz-sub">Bewerte deine Leistung bei mindestens 2 Spielen, dann erscheint hier dein Verlauf.</p></div>`;
-  const W = 320, H = 150, L = 22, R = 10, T = 10, Bm = 22, pw = W - L - R, ph = H - T - Bm;
-  const xv = i => L + (pts.length === 1 ? pw / 2 : i / (pts.length - 1) * pw), yv = v => T + ph - (v - 1) / 4 * ph;
-  let g = '';
-  for (let v = 1; v <= 5; v++) g += `<line x1="${L}" x2="${W - R}" y1="${yv(v)}" y2="${yv(v)}" class="grid"/>` + svgTxt(L - 6, yv(v) + 3.5, v, 'end');
-  g += `<polyline points="${pts.map((x, i) => `${xv(i)},${yv(x.m.perf)}`).join(' ')}" fill="none" stroke="#9aa7c2" stroke-width="2" stroke-linejoin="round"/>`;
-  pts.forEach((x, i) => {
-    g += `<circle cx="${xv(i)}" cy="${yv(x.m.perf)}" r="4.5" fill="${RES_COL[x.res]}" stroke="#131c2e" stroke-width="2"/>`;
-    g += `<circle cx="${xv(i)}" cy="${yv(x.m.perf)}" r="13" fill="transparent" data-tip="${fmtDay(x.m.date)} · ${RES_LABEL[x.res]} ${scoreText(x.m)} · Leistung ${x.m.perf}/5${x.m.partner ? ' · mit ' + esc(x.m.partner) : ''}"/>`;
-  });
-  g += svgTxt(xv(0), H - 6, fmtDay(pts[0].m.date).split(', ')[1], 'start') + svgTxt(xv(pts.length - 1), H - 6, fmtDay(pts[pts.length - 1].m.date).split(', ')[1], 'end');
-  const avg = pts.reduce((a, x) => a + x.m.perf, 0) / pts.length;
-  return `<div class="card viz-card"><h3>Leistung im Verlauf</h3><div class="viz-sub">Letzte ${pts.length} bewertete Spiele · Ø ${fmt1(avg)} von 5</div>
-    <div class="legend"><span><i style="background:${C_WIN};border-radius:50%"></i>Sieg</span><span><i style="background:${C_LOSS};border-radius:50%"></i>Niederlage</span></div>
-    <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Leistung im Verlauf">${g}</svg></div>`;
-}
-
-function skillBars(ms){
-  const rows = SKILLS.map(([k, n]) => { const v = ms.map(m => (m.skills || {})[k]).filter(x => x > 0); return { n, avg: v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0, c: v.length }; })
-    .filter(r => r.c > 0).sort((a, b) => b.avg - a.avg);
-  if (!rows.length) return '';
-  return `<div class="card viz-card"><h3>Stärken & Schwächen</h3><div class="viz-sub">Ø Bewertung (1–5) deiner Schläge und Bereiche</div>
-    ${rows.map((r, i) => `<div class="hbar" data-tip="${r.n}: Ø ${fmt1(r.avg)} aus ${r.c} ${r.c === 1 ? 'Bewertung' : 'Bewertungen'}"><span>${r.n}</span>
-      <div class="track"><div class="fill" style="width:${r.avg / 5 * 100}%"></div></div><b>${fmt1(r.avg)}</b></div>`).join('')}
-    <div class="viz-sub" style="margin-top:10px">${rows.length > 1 ? `💪 Stärke: <b>${rows[0].n}</b> · 🎯 Baustelle: <b>${rows[rows.length - 1].n}</b>` : ''}</div></div>`;
-}
-
-function hrSection(stats){
-  const hs = stats.filter(x => x.m.avgHr > 0);
-  if (!hs.length) return `<div class="card viz-card"><h3>Puls & Belastung</h3><p class="viz-sub">Trag beim nächsten Spiel Ø und Max Puls aus deiner Uhr-App ein, dann siehst du hier Belastung und Trends.</p></div>`;
-  const avg = (arr, k) => { const v = arr.map(x => x.m[k]).filter(n => n > 0); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
-  const wins = hs.filter(x => x.res === 'W'), losses = hs.filter(x => x.res === 'L');
-  const kcal = avg(stats, 'kcal'), hiz = avg(stats, 'hiz'), mx = avg(stats, 'maxHr');
-  let chart = '';
-  const pts = hs.slice(0, 20).reverse();
-  if (pts.length >= 2){
-    const W = 320, H = 150, L = 28, R = 10, T = 10, Bm = 22, pw = W - L - R, ph = H - T - Bm;
-    const vals = pts.map(x => x.m.avgHr);
-    const lo = Math.floor((Math.min(...vals) - 5) / 10) * 10, hi = Math.ceil((Math.max(...vals) + 5) / 10) * 10;
-    const xv = i => L + i / (pts.length - 1) * pw, yv = v => T + ph - (v - lo) / (hi - lo) * ph;
-    const step = (hi - lo) / 10 > 4 ? 20 : 10;
-    let g = '';
-    for (let v = lo; v <= hi; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${yv(v)}" y2="${yv(v)}" class="grid"/>` + svgTxt(L - 6, yv(v) + 3.5, v, 'end');
-    g += `<polyline points="${pts.map((x, i) => `${xv(i)},${yv(x.m.avgHr)}`).join(' ')}" fill="none" stroke="#9aa7c2" stroke-width="2" stroke-linejoin="round"/>`;
-    pts.forEach((x, i) => {
-      g += `<circle cx="${xv(i)}" cy="${yv(x.m.avgHr)}" r="4.5" fill="${RES_COL[x.res]}" stroke="#131c2e" stroke-width="2"/>`;
-      g += `<circle cx="${xv(i)}" cy="${yv(x.m.avgHr)}" r="13" fill="transparent" data-tip="${fmtDay(x.m.date)} · ${RES_LABEL[x.res]} ${scoreText(x.m)} · Ø ${x.m.avgHr} bpm${x.m.maxHr ? ' · max ' + x.m.maxHr : ''}${x.m.kcal ? ' · ' + x.m.kcal + ' kcal' : ''}"/>`;
-    });
-    g += svgTxt(xv(0), H - 6, fmtDay(pts[0].m.date).split(', ')[1], 'start') + svgTxt(xv(pts.length - 1), H - 6, fmtDay(pts[pts.length - 1].m.date).split(', ')[1], 'end');
-    chart = `<div class="viz-sub" style="margin-top:14px"><b style="color:var(--text)">Ø Puls im Verlauf</b> (bpm) · letzte ${pts.length} Spiele</div>
-      <div class="legend"><span><i style="background:${C_WIN};border-radius:50%"></i>Sieg</span><span><i style="background:${C_LOSS};border-radius:50%"></i>Niederlage</span></div>
-      <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Durchschnittspuls im Verlauf">${g}</svg>`;
-  }
-  const unit = (v, u) => v == null ? null : `${v}<small>${u}</small>`;
-  const tile = (v, k) => `<div class="stat"><div class="v">${v ?? '–'}</div><div class="k">${k}</div></div>`;
-  return `<div class="card viz-card"><h3>Puls & Belastung</h3><div class="viz-sub">${hs.length} ${hs.length === 1 ? 'Spiel' : 'Spiele'} mit Uhr-Daten</div>
-    <div class="stats" style="margin-top:10px">${tile(unit(avg(hs, 'avgHr'), 'bpm'), 'Ø Puls pro Spiel')}${tile(unit(mx, 'bpm'), 'Ø Max Puls')}${tile(unit(kcal, 'kcal'), 'Ø Kalorien')}${tile(unit(hiz, 'Min.'), 'Ø in Zone 4–5')}</div>
-    ${chart}
-    ${wins.length && losses.length ? `<div class="stats" style="margin-top:12px">${tile(unit(avg(wins, 'avgHr'), 'bpm'), `Ø Puls bei Siegen (${wins.length})`)}${tile(unit(avg(losses, 'avgHr'), 'bpm'), `Ø Puls bei Niederlagen (${losses.length})`)}</div>` : ''}
-  </div>`;
-}
-
 function splitTiles(title, sub, a, b){
   const tile = (lbl, x) => `<div class="stat"><div class="v">${x.n ? pct(x.w, x.n) + ' %' : '–'}</div><div class="k">${lbl}<br>${x.n} ${x.n === 1 ? 'Spiel' : 'Spiele'}</div></div>`;
   return `<div class="card viz-card"><h3>${title}</h3><div class="viz-sub">${sub}</div><div class="stats" style="margin-top:10px">${tile(a.lbl, a)}${tile(b.lbl, b)}</div>
     ${a.n + b.n > 0 && Math.min(a.n, b.n) < 5 ? '<div class="viz-sub" style="margin-top:8px">Noch wenige Spiele – die Quote wird mit der Zeit aussagekräftiger.</div>' : ''}</div>`;
-}
-
-/* Platzzeit pro Woche/Monat, gestapelt nach Art */
-function courtBars(es, since){
-  if (!es.length) return '';
-  const weekly = since && Date.now() - since <= 92 * DAY;
-  const keyOf = ts => { const d = new Date(ts); return weekly ? weekStart(ts) : new Date(d.getFullYear(), d.getMonth(), 1).getTime(); };
-  const first = since || Math.min(...es.map(m => m.date));
-  const buckets = [];
-  let k = keyOf(first);
-  while (k <= Date.now()){
-    buckets.push({ k, match:0, training:0, free:0 });
-    const d = new Date(k); k = weekly ? k + 7 * DAY : new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
-  }
-  const bs = buckets.slice(-12), idx = new Map(bs.map((b, i) => [b.k, i]));
-  es.forEach(m => { const i = idx.get(keyOf(m.date)); if (i != null) bs[i][kindOf(m)] += (m.duration || 0) / 60; });
-  const W = 320, H = 160, L = 26, Bm = 22, T = 8, pw = W - L - 4, ph = H - T - Bm;
-  const order = ['match', 'training', 'free'];
-  const tot = b => order.reduce((a, o) => a + b[o], 0);
-  const rawMax = Math.max(1, ...bs.map(tot));
-  const step = rawMax <= 4 ? 1 : rawMax <= 8 ? 2 : Math.ceil(rawMax / 4);
-  const max = Math.ceil(rawMax / step) * step;
-  const yv = v => T + ph - v / max * ph;
-  const slot = pw / bs.length, bw = Math.min(24, slot * .62);
-  let g = '';
-  for (let v = 0; v <= max; v += step) g += `<line x1="${L}" x2="${W - 4}" y1="${yv(v)}" y2="${yv(v)}" class="grid"/>` + svgTxt(L - 6, yv(v) + 3.5, v + ' h', 'end');
-  bs.forEach((b, i) => {
-    const x = L + i * slot + (slot - bw) / 2;
-    let y0 = T + ph; const segs = order.filter(o => b[o] > 0);
-    segs.forEach((o, j) => {
-      const full = b[o] / max * ph, h = full - (j < segs.length - 1 ? 2 : 0), y = y0 - full;
-      g += j === segs.length - 1 ? `<path d="${topRounded(x, y, bw, h, 4)}" fill="${KINDS[o].col}"/>` : `<rect x="${x}" y="${y + 2}" width="${bw}" height="${h}" fill="${KINDS[o].col}"/>`;
-      y0 = y;
-    });
-    const d = new Date(b.k);
-    const lbl = weekly ? `${d.getDate()}.${d.getMonth() + 1}.` : MONTHS[d.getMonth()];
-    if (bs.length <= 7 || i % 2 === (bs.length - 1) % 2) g += svgTxt(L + i * slot + slot / 2, H - 6, lbl);
-    const t = tot(b);
-    const tip = `${weekly ? 'Woche ab ' + lbl : MONTHS[d.getMonth()] + ' ' + d.getFullYear()}: ${t ? fmt1(t) + ' h' + ' – ' + segs.map(o => `${KINDS[o].name} ${fmt1(b[o])} h`).join(', ') : 'kein Padel'}`;
-    g += `<rect x="${L + i * slot}" y="${T}" width="${slot}" height="${ph}" fill="transparent" data-tip="${tip}"/>`;
-  });
-  g += `<line x1="${L}" x2="${W - 4}" y1="${T + ph}" y2="${T + ph}" class="base"/>`;
-  return `<div class="card viz-card"><h3>Platzzeit pro ${weekly ? 'Woche' : 'Monat'}</h3>
-    <div class="legend">${order.map(o => `<span><i style="background:${KINDS[o].col}"></i>${KINDS[o].name}</span>`).join('')}</div>
-    <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Platzzeit pro ${weekly ? 'Woche' : 'Monat'} in Stunden">${g}</svg></div>`;
-}
-
-/* Themen-Fortschritt aus Trainings + Abgleich mit Match-Bewertungen */
-function topicProgress(trs, ms){
-  const map = {};
-  trs.slice().reverse().forEach(t => (t.topics || []).forEach(k => {
-    const r = (map[k] = map[k] || { n:0, rates:[] }); r.n++;
-    const v = (t.trate || {})[k]; if (v > 0) r.rates.push(v);
-  }));
-  const rows = Object.entries(map).sort((a, b) => b[1].n - a[1].n);
-  if (!rows.length) return `<div class="card viz-card"><h3>Themen-Fortschritt</h3><p class="viz-sub">Wähle beim nächsten Training die Themen aus, dann siehst du hier, was du wie oft trainierst.</p></div>`;
-  const matchAvg = k => { const sk = TOPIC_SKILL[k]; if (!sk) return null; const v = ms.map(m => (m.skills || {})[sk]).filter(x => x > 0); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-  const dots = rates => rates.slice(-6).map(v => `<i class="tdot" style="--h:${v * 20}%"></i>`).join('');
-  return `<div class="card viz-card"><h3>Themen-Fortschritt</h3><div class="viz-sub">Sicherheit im Training (1–5, letzte Einheiten) und Ø-Bewertung im Match</div>
-    <table class="ptable tptable"><thead><tr><th>Thema</th><th>Einh.</th><th>Sicherheit</th><th>Match Ø</th></tr></thead><tbody>
-    ${rows.map(([k, r]) => {
-      const first = r.rates[0], last = r.rates[r.rates.length - 1], ma = matchAvg(k);
-      const trend = r.rates.length >= 2 ? (last > first ? '<span class="up">↗</span>' : last < first ? '<span class="down">↘</span>' : '<span>→</span>') : '';
-      const tip = `${topicName(k)}: ${r.n}× trainiert${r.rates.length ? ` · Sicherheit ${r.rates.join(' → ')}` : ''}${ma != null ? ` · im Match Ø ${fmt1(ma)}` : ''}`;
-      return `<tr data-tip="${esc(tip)}"><td>${esc(topicName(k))}</td><td>${r.n}×</td><td><div class="tcell"><span class="tdots">${dots(r.rates)}</span><b>${last || '–'}</b>${trend}</div></td><td>${ma != null ? fmt1(ma) : '–'}</td></tr>`;
-    }).join('')}
-    </tbody></table></div>`;
-}
-
-function matchDashboard(ms, since){
-  const stats = ms.map(m => Object.assign({ m }, matchStats(m)));
-  const n = stats.length, w = stats.filter(x => x.res === 'W').length, l = stats.filter(x => x.res === 'L').length;
-  const sw = stats.reduce((a, x) => a + x.sw, 0), sl = stats.reduce((a, x) => a + x.sl, 0);
-  const gw = stats.reduce((a, x) => a + x.gw, 0), gl = stats.reduce((a, x) => a + x.gl, 0);
-  const rated = ms.filter(m => m.perf > 0), perfAvg = rated.length ? rated.reduce((a, m) => a + m.perf, 0) / rated.length : 0;
-  let streak = 0; const sr = stats[0].res; for (const x of stats){ if (x.res === sr) streak++; else break; }
-  const form = stats.slice(0, 10).reverse();
-  const pm = {};
-  stats.forEach(x => { const p = x.m.partner || '–'; (pm[p] = pm[p] || { n:0, w:0, l:0 }).n++; if (x.res === 'W') pm[p].w++; if (x.res === 'L') pm[p].l++; });
-  const partners = Object.entries(pm).sort((a, b) => b[1].n - a[1].n || b[1].w - a[1].w).slice(0, 6);
-  const side = s => { const xs = stats.filter(x => x.m.side === s); return { n: xs.length, w: xs.filter(x => x.res === 'W').length }; };
-  const tr = stats.filter(x => trainedBefore(x.m)), ntr = stats.filter(x => !trainedBefore(x.m));
-  return `
-  <div class="section stats four">
-    <div class="stat"><div class="v">${n}</div><div class="k">Matches · ${w} S / ${l} N</div></div>
-    <div class="stat"><div class="v">${pct(w, n)} %</div><div class="k">Siegquote</div></div>
-    <div class="stat"><div class="v">${sw}:${sl}</div><div class="k">Sätze · Games ${gw}:${gl}</div></div>
-    <div class="stat"><div class="v">${perfAvg ? fmt1(perfAvg) : '–'}</div><div class="k">Ø Leistung (1–5)</div></div>
-  </div>
-
-  <div class="card viz-card"><h3>Form</h3><div class="viz-sub">Letzte ${form.length} Matches (rechts = neuestes) · ${streak} ${RES_LABEL[sr] === 'Sieg' ? (streak === 1 ? 'Sieg' : 'Siege') : RES_LABEL[sr] === 'Niederlage' ? (streak === 1 ? 'Niederlage' : 'Niederlagen') : '× unentschieden'} in Folge</div>
-    <div class="form-strip">${form.map(x => `<span class="fs" style="background:${RES_COL[x.res]}" data-tip="${fmtDay(x.m.date)} · ${RES_LABEL[x.res]} ${scoreText(x.m)}${x.m.partner ? ' · mit ' + esc(x.m.partner) : ''}">${RES_SHORT[x.res]}</span>`).join('')}</div></div>
-
-  ${resultBars(stats, since)}
-  ${perfLine(stats)}
-  ${hrSection(stats)}
-  ${skillBars(ms)}
-
-  <div class="card viz-card"><h3>Mit wem läuft’s?</h3><div class="viz-sub">Siegquote nach Partner</div>
-    <table class="ptable"><thead><tr><th>Partner</th><th>Spiele</th><th>S–N</th><th style="width:38%">Quote</th></tr></thead><tbody>
-    ${partners.map(([p, x]) => `<tr><td>${esc(p)}</td><td>${x.n}</td><td>${x.w}–${x.l}</td><td><div class="qcell"><div class="qbar"><div style="width:${pct(x.w, x.n)}%"></div></div><span>${pct(x.w, x.n)} %</span></div></td></tr>`).join('')}
-    </tbody></table></div>
-
-  ${splitTiles('Seite', 'Siegquote je nach Position', Object.assign({ lbl:'Links (Revés)' }, side('links')), Object.assign({ lbl:'Rechts (Drive)' }, side('rechts')))}
-  ${splitTiles('Athletik-Training & Ergebnis', 'Siegquote mit bzw. ohne Padel-Fit-Session in den 3 Tagen davor',
-     { lbl:'Mit Training', n: tr.length, w: tr.filter(x => x.res === 'W').length }, { lbl:'Ohne Training', n: ntr.length, w: ntr.filter(x => x.res === 'W').length })}`;
 }
 
 function entryItem(m){
@@ -2466,49 +2302,6 @@ function loadStatus(ev = loadEvents()){
   return { acute, chronic, ratio, st };
 }
 
-function loadSection(){
-  const ev = loadEvents();
-  if (!ev.length) return '';
-  const ls = loadStatus(ev), S_ = ls.st && STATUS[ls.st.k];
-  // Wochenbelastung (8 Wochen, gestapelt)
-  const ws0 = weekStart(Date.now()), weeks = [];
-  for (let i = 7; i >= 0; i--){ const k = ws0 - i * 7 * DAY; weeks.push({ k, gym:0, match:0, training:0, free:0 }); }
-  ev.forEach(e => { const w = weeks.find(x => e.date >= x.k && e.date < x.k + 7 * DAY); if (w) w[e.kind] += e.load; });
-  const order = Object.keys(LOAD_KINDS), tot = w => order.reduce((a, o) => a + w[o], 0);
-  const prev4 = weeks.slice(3, 7), avg4 = prev4.reduce((a, w) => a + tot(w), 0) / 4;
-  const W = 320, H = 160, L = 34, Bm = 22, T = 10, pw = W - L - 4, ph = H - T - Bm;
-  const raw = Math.max(100, avg4, ...weeks.map(tot)), step = [250, 500, 1000, 2000, 2500, 5000].find(s => raw / s <= 4) || 10000, max = Math.ceil(raw / step) * step;
-  const yv = v => T + ph - v / max * ph, slot = pw / weeks.length, bw = Math.min(24, slot * .62);
-  let g = '';
-  for (let v = 0; v <= max; v += step) g += `<line x1="${L}" x2="${W - 4}" y1="${yv(v)}" y2="${yv(v)}" class="grid"/>` + svgTxt(L - 6, yv(v) + 3.5, v >= 1000 ? fmt1(v / 1000) + 'k' : v, 'end');
-  weeks.forEach((w, i) => {
-    const x = L + i * slot + (slot - bw) / 2; let y0 = T + ph; const segs = order.filter(o => w[o] > 0);
-    segs.forEach((o, j) => {
-      const full = w[o] / max * ph, h = full - (j < segs.length - 1 ? 2 : 0), y = y0 - full;
-      g += j === segs.length - 1 ? `<path d="${topRounded(x, y, bw, h, 4)}" fill="${LOAD_KINDS[o].col}"/>` : `<rect x="${x}" y="${y + 2}" width="${bw}" height="${h}" fill="${LOAD_KINDS[o].col}"/>`;
-      y0 = y;
-    });
-    const d = new Date(w.k), lbl = i === weeks.length - 1 ? 'jetzt' : `${d.getDate()}.${d.getMonth() + 1}.`;
-    if (i % 2 === 1 || i === weeks.length - 1) g += svgTxt(L + i * slot + slot / 2, H - 6, lbl);
-    const t = tot(w);
-    g += `<rect x="${L + i * slot}" y="${T}" width="${slot}" height="${ph}" fill="transparent" data-tip="${i === weeks.length - 1 ? 'Diese Woche (bisher)' : 'Woche ab ' + lbl}: ${t ? fmtInt(t) + ' Punkte – ' + segs.map(o => `${LOAD_KINDS[o].name} ${fmtInt(w[o])}`).join(', ') : 'keine Aktivität'}"/>`;
-  });
-  if (avg4 > 0) g += `<line x1="${L}" x2="${W - 4}" y1="${yv(avg4)}" y2="${yv(avg4)}" stroke="#eef3ff" stroke-width="1.5" stroke-dasharray="4 4" opacity=".7"/>`;
-  g += `<line x1="${L}" x2="${W - 4}" y1="${T + ph}" y2="${T + ph}" class="base"/>`;
-
-  return `
-  <div class="section"><span class="label">🔥 Belastung</span></div>
-  <div class="card viz-card">
-    <h3>Wochenbelastung</h3><div class="viz-sub">Alle Aktivitäten · Belastung = Minuten × Intensität (1–10)</div>
-    ${S_ ? `<div class="load-status" style="--sc:${S_.c}"><span class="ls-ico">${S_.ico}</span><div><b>${ls.st.t}</b><p>${ls.st.d}</p></div><span class="ls-r" data-tip="Letzte 7 Tage im Verhältnis zum Wochenschnitt der letzten 4 Wochen. 0,8–1,3 gilt als sicherer Bereich.">${fmt1(ls.ratio)}×</span></div>`
-      : `<div class="viz-sub" style="margin-top:8px">Nach zwei Wochen mit Einträgen vergleiche ich hier deine aktuelle Woche mit deinem Durchschnitt.</div>`}
-    <div class="stats" style="margin-top:10px"><div class="stat"><div class="v">${fmtInt(ls.acute)}</div><div class="k">Letzte 7 Tage</div></div><div class="stat"><div class="v">${ls.chronic ? fmtInt(ls.chronic) : '–'}</div><div class="k">Ø pro Woche (4 Wo.)</div></div></div>
-    <div class="legend" style="margin-top:12px">${order.map(o => `<span><i style="background:${LOAD_KINDS[o].col}"></i>${LOAD_KINDS[o].name}</span>`).join('')}${avg4 > 0 ? '<span><i class="dash"></i>Ø 4 Wochen</span>' : ''}</div>
-    <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Belastung pro Woche, letzte 8 Wochen">${g}</svg>
-  </div>
-  ${heatmap(ev)}`;
-}
-
 /* Kalender-Heatmap: letzte 18 Wochen, Mo–So */
 function heatmap(ev){
   const NW = 18, today = dayStart(Date.now()), start = weekStart(Date.now()) - (NW - 1) * 7 * DAY;
@@ -2535,48 +2328,398 @@ function heatmap(ev){
     <div class="hm-legend"><span>Ruhetag</span>${FILL.map(f => `<i style="background:${f}"></i>`).join('')}<span>hohe Belastung</span></div></div>`;
 }
 
-function viewMatches(){
-  const all = S.matches, { range, type } = S.mf;
-  const head = `<div class="m-top"><div><h1 style="font-size:1.6rem;font-weight:900">Padel</h1><p class="muted" style="margin:2px 0 0">Matches, Training & freies Spiel</p></div></div>
-    <div class="section quick-add">${Object.entries(KINDS).map(([k, x]) => `<button class="qa" data-act="mnew" data-v="${k}" style="--kc:${x.col}"><span>${x.ico}</span>${x.name}</button>`).join('')}</div>`;
-  if (!all.length) return head + `<div class="section card empty">Noch nichts eingetragen.<br>Nach dem nächsten Match, Training oder freien Spiel dauert es unter einer Minute. 🎾</div>`;
-  const since = range === 'all' ? 0 : Date.now() - (+range) * DAY;
-  const es = all.filter(m => m.date >= since);
-  const filters = `<div class="section"><div class="chips">${[['30','30 Tage'],['90','3 Monate'],['365','12 Monate'],['all','Alle']].map(([k, n]) => `<button class="chip ${range === k ? 'on' : ''}" data-act="mrange" data-v="${k}">${n}</button>`).join('')}</div></div>`;
-  if (!es.length) return head + filters + `<div class="section card empty">Keine Einträge in diesem Zeitraum.</div>`;
+/* =========================================================
+   STATISTIK: Überblick · Padel · Athletik
+   ========================================================= */
+const RANGES = [['30','30 Tage'],['90','3 Monate'],['365','12 Monate'],['all','Alle']];
+const stSince = () => S.st.range === 'all' ? 0 : Date.now() - (+S.st.range) * DAY;
+// Zeitraum in Tagen (bei „Alle“ ab dem ersten Eintrag)
+function stSpan(since){
+  if (since) return (Date.now() - since) / DAY;
+  const first = Math.min(Date.now(), ...S.matches.map(m => m.date), ...S.history.map(h => h.date));
+  return Math.max(7, (Date.now() - first) / DAY);
+}
+const avgOf = v => v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
+const winQuote = ms => { const st = ms.map(matchStats); return { n: st.length, w: st.filter(x => x.res === 'W').length, l: st.filter(x => x.res === 'L').length }; };
 
-  const mins = es.reduce((a, m) => a + (m.duration || 0), 0);
-  const spanDays = range === 'all' ? Math.max(7, (Date.now() - Math.min(...es.map(m => m.date))) / DAY) : +range;
-  const byKind = k => es.filter(m => kindOf(m) === k);
-  const trs = byKind('training'), ms = all.filter(m => isMatch(m) && m.date >= since && (type === 'all' || m.type === type));
+/* Zeit-Eimer: bis 3 Monate wöchentlich, darüber monatlich (max. 12 Balken) */
+function timeBuckets(since, firstTs){
+  const weekly = since && Date.now() - since <= 92 * DAY;
+  const keyOf = ts => { const d = new Date(ts); return weekly ? weekStart(ts) : new Date(d.getFullYear(), d.getMonth(), 1).getTime(); };
+  const bs = []; let k = keyOf(since || firstTs || Date.now());
+  while (k <= Date.now()){ bs.push({ k }); const d = new Date(k); k = weekly ? k + 7 * DAY : new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(); }
+  const out = bs.slice(-12), idx = new Map(out.map((b, i) => [b.k, i]));
+  const label = b => { const d = new Date(b.k); return weekly ? `${d.getDate()}.${d.getMonth() + 1}.` : MONTHS[d.getMonth()]; };
+  const tipLabel = b => { const d = new Date(b.k); return weekly ? (b.k === weekStart(Date.now()) ? 'Diese Woche' : 'Woche ab ' + label(b)) : MONTHS[d.getMonth()] + ' ' + d.getFullYear(); };
+  return { weekly, bs: out, at: ts => { const i = idx.get(keyOf(ts)); return i == null ? null : out[i]; }, label, tipLabel };
+}
+
+/* Gestapelte Balken (Farben je Art in fester Reihenfolge), optional gestrichelte Referenzlinie */
+function stackBars({ tb, order, col, axis, tip, ref, aria }){
+  const W = 320, H = 160, L = 34, Bm = 22, T = 10, pw = W - L - 4, ph = H - T - Bm, bs = tb.bs;
+  const tot = b => order.reduce((a, o) => a + (b[o] || 0), 0);
+  const raw = Math.max(axis.min, ref || 0, ...bs.map(tot));
+  const step = axis.steps.find(s => raw / s <= 4) || axis.steps[axis.steps.length - 1], max = Math.ceil(raw / step) * step;
+  const yv = v => T + ph - v / max * ph, slot = pw / bs.length, bw = Math.min(24, slot * .62);
+  let g = '';
+  for (let v = 0; v <= max + 1e-9; v += step) g += `<line x1="${L}" x2="${W - 4}" y1="${yv(v)}" y2="${yv(v)}" class="grid"/>` + svgTxt(L - 6, yv(v) + 3.5, axis.fmt(v), 'end');
+  bs.forEach((b, i) => {
+    const x = L + i * slot + (slot - bw) / 2; let y0 = T + ph; const segs = order.filter(o => b[o] > 0);
+    segs.forEach((o, j) => {
+      const full = b[o] / max * ph, h = full - (j < segs.length - 1 ? 2 : 0), y = y0 - full;
+      g += j === segs.length - 1 ? `<path d="${topRounded(x, y, bw, h, 4)}" fill="${col(o)}"/>` : `<rect x="${x}" y="${y + 2}" width="${bw}" height="${Math.max(0, h)}" fill="${col(o)}"/>`;
+      y0 = y;
+    });
+    if (bs.length <= 7 || i % 2 === (bs.length - 1) % 2) g += svgTxt(L + i * slot + slot / 2, H - 6, tb.weekly && i === bs.length - 1 ? 'jetzt' : tb.label(b));
+    g += `<rect x="${L + i * slot}" y="${T}" width="${slot}" height="${ph}" fill="transparent" data-tip="${esc(tip(b, segs))}"/>`;
+  });
+  if (ref > 0) g += `<line x1="${L}" x2="${W - 4}" y1="${yv(ref)}" y2="${yv(ref)}" stroke="#eef3ff" stroke-width="1.5" stroke-dasharray="4 4" opacity=".7"/>`;
+  g += `<line x1="${L}" x2="${W - 4}" y1="${T + ph}" y2="${T + ph}" class="base"/>`;
+  return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria}">${g}</svg>`;
+}
+
+/* Linie mit Punkten (Punktfarbe = Ergebnis) */
+function resultLine(pts, val, { lo, hi, step, unit, tip, aria }){
+  const W = 320, H = 150, L = 28, R = 10, T = 10, Bm = 22, pw = W - L - R, ph = H - T - Bm;
+  const xv = i => L + (pts.length === 1 ? pw / 2 : i / (pts.length - 1) * pw), yv = v => T + ph - (v - lo) / (hi - lo) * ph;
+  let g = '';
+  for (let v = lo; v <= hi; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${yv(v)}" y2="${yv(v)}" class="grid"/>` + svgTxt(L - 6, yv(v) + 3.5, v, 'end');
+  g += `<polyline points="${pts.map((x, i) => `${xv(i)},${yv(val(x))}`).join(' ')}" fill="none" stroke="#9aa7c2" stroke-width="2" stroke-linejoin="round"/>`;
+  pts.forEach((x, i) => {
+    g += `<circle cx="${xv(i)}" cy="${yv(val(x))}" r="4.5" fill="${RES_COL[x.res]}" stroke="#131c2e" stroke-width="2"/>`;
+    g += `<circle cx="${xv(i)}" cy="${yv(val(x))}" r="13" fill="transparent" data-tip="${esc(tip(x))}"/>`;
+  });
+  g += svgTxt(xv(0), H - 6, fmtDay(pts[0].m.date).split(', ')[1], 'start') + svgTxt(xv(pts.length - 1), H - 6, fmtDay(pts[pts.length - 1].m.date).split(', ')[1], 'end');
+  return `<div class="legend"><span><i style="background:${C_WIN};border-radius:50%"></i>Sieg</span><span><i style="background:${C_LOSS};border-radius:50%"></i>Niederlage</span>${pts.some(x => x.res === 'D') ? `<span><i style="background:${C_DRAW};border-radius:50%"></i>Unentschieden</span>` : ''}</div>
+    <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria}">${g}</svg>`;
+}
+
+const tile = (v, k, extra = '') => `<div class="stat"><div class="v">${v ?? '–'}</div><div class="k">${k}</div>${extra}</div>`;
+const unitV = (v, u) => v == null ? null : `${v}<small>${u}</small>`;
+// Trend gegenüber dem vorigen, gleich langen Zeitraum (nur Richtung + Differenz, keine Wertung per Farbe)
+function trendTag(cur, prev, fmtD){
+  if (prev == null || cur == null) return '';
+  const d = cur - prev;
+  if (Math.abs(d) < 1e-9) return `<div class="trend">→ wie vorher</div>`;
+  return `<div class="trend">${d > 0 ? '↗ +' : '↘ −'}${fmtD(Math.abs(d))} ggü. vorher</div>`;
+}
+
+/* Kennzahlen eines Zeitraums [from, to) */
+function periodKpis(from, to, days){
+  const wk = Math.max(1, days / 7);
+  const inP = x => x.date >= from && x.date < to;
+  const es = S.matches.filter(inP), hs = S.history.filter(inP);
+  const ev = loadEvents().filter(inP);
+  const activeDays = new Set(ev.map(e => dayStart(e.date))).size;
+  const court = es.reduce((a, m) => a + (m.duration || 0), 0);
+  const q = winQuote(es.filter(isMatch));
+  return { es, hs, activeDays, aPerW: activeDays / wk, courtPerW: court / 60 / wk, court, athPerW: hs.length / wk, q };
+}
+
+/* Automatische Erkenntnisse (max. 3 Sätze) */
+function insights(since){
+  const out = [];
+  const ms = S.matches.filter(m => isMatch(m) && m.date >= since);
+  const stats = ms.map(m => Object.assign({ m }, matchStats(m)));
+  const sk = SKILLS.map(([k, n]) => { const v = ms.map(m => (m.skills || {})[k]).filter(x => x > 0); return { n, c: v.length, avg: avgOf(v) }; }).filter(r => r.c >= 2).sort((a, b) => a.avg - b.avg);
+  if (sk.length >= 2 && sk[0].avg <= 3.5) out.push(`🎯 <b>${sk[0].n}</b> ist deine Baustelle – Ø ${fmt1(sk[0].avg)} in ${sk[0].c} Matches, stärkster Bereich: <b>${sk[sk.length - 1].n}</b> (${fmt1(sk[sk.length - 1].avg)})`);
+  const tr = stats.filter(x => trainedBefore(x.m)), ntr = stats.filter(x => !trainedBefore(x.m));
+  if (tr.length >= 3 && ntr.length >= 3){
+    const a = pct(tr.filter(x => x.res === 'W').length, tr.length), b = pct(ntr.filter(x => x.res === 'W').length, ntr.length);
+    out.push(`💪 Mit Athletik in den 3 Tagen davor gewinnst du <b>${a} %</b> (${tr.length} Matches), ohne <b>${b} %</b> (${ntr.length})`);
+  }
+  const tmap = {};
+  S.matches.filter(m => kindOf(m) === 'training' && m.date >= since).slice().reverse().forEach(t => (t.topics || []).forEach(k => { const v = (t.trate || {})[k]; if (v > 0) (tmap[k] = tmap[k] || []).push(v); }));
+  const up = Object.entries(tmap).filter(([, r]) => r.length >= 2 && r[r.length - 1] > r[0]).sort((a, b) => (b[1][b[1].length - 1] - b[1][0]) - (a[1][a[1].length - 1] - a[1][0]))[0];
+  if (up) out.push(`📈 <b>${esc(topicName(up[0]))}</b>: Sicherheit im Training ${up[1][0]} → ${up[1][up[1].length - 1]}`);
+  const pm = {};
+  stats.forEach(x => { if (!x.m.partner) return; const p = (pm[x.m.partner] = pm[x.m.partner] || { n:0, w:0 }); p.n++; if (x.res === 'W') p.w++; });
+  const ps = Object.entries(pm).filter(([, x]) => x.n >= 3).sort((a, b) => b[1].w / b[1].n - a[1].w / a[1].n || b[1].n - a[1].n);
+  if (ps.length >= 2) out.push(`🤝 Mit <b>${esc(ps[0][0])}</b> gewinnst du am häufigsten: ${pct(ps[0][1].w, ps[0][1].n)} % (${ps[0][1].n} Matches)`);
+  return out.slice(0, 3);
+}
+
+/* ---------- Überblick ---------- */
+function statsOverview(since){
+  const ev = loadEvents();
+  if (!ev.length) return `<div class="section card empty">Noch keine Daten.<br>Starte ein Training oder trag dein nächstes Padel ein. 🎾</div>`;
+  const ls = loadStatus(ev), SS = ls.st && STATUS[ls.st.k];
+  const days = stSpan(since), cur = periodKpis(since || 0, Date.now() + 1, days);
+  const prev = since ? periodKpis(since - days * DAY, since, days) : null;
+  const pv = (f) => prev && (prev.es.length || prev.hs.length) ? f(prev) : null;
+  const kinds = ['match', 'training', 'free'].map(k => cur.es.filter(m => kindOf(m) === k).length);
+
+  // Wochen-/Monatsdiagramm: Minuten oder Belastung, gestapelt nach Art
+  const unit = S.st.unit, tb = timeBuckets(since, Math.min(...ev.map(e => e.date)));
+  tb.bs.forEach(b => Object.keys(LOAD_KINDS).forEach(o => b[o] = 0));
+  ev.forEach(e => { const b = tb.at(e.date); if (b) b[e.kind] += unit === 'load' ? e.load : e.min / 60; });
+  let ref = 0;
+  if (unit === 'load' && tb.weekly){       // Ø der 4 abgeschlossenen Wochen vor dieser
+    const w0 = weekStart(Date.now());
+    ref = ev.filter(e => e.date >= w0 - 28 * DAY && e.date < w0).reduce((a, e) => a + e.load, 0) / 4;
+  }
+  const order = Object.keys(LOAD_KINDS);
+  const fmtVal = v => unit === 'load' ? fmtInt(v) : fmt1(v) + ' h';
+  const chart = stackBars({ tb, order, col: o => LOAD_KINDS[o].col,
+    axis: unit === 'load' ? { min:100, steps:[250, 500, 1000, 2000, 2500, 5000, 10000, 20000], fmt: v => v >= 1000 ? fmt1(v / 1000) + 'k' : v }
+                          : { min:1, steps:[1, 2, 5, 10, 20, 50], fmt: v => v + ' h' },
+    ref, aria: `${unit === 'load' ? 'Belastung' : 'Stunden'} pro ${tb.weekly ? 'Woche' : 'Monat'} nach Art`,
+    tip: (b, segs) => {
+      const t = order.reduce((a, o) => a + b[o], 0);
+      if (!t) return `${tb.tipLabel(b)}: keine Aktivität`;
+      const court = ['match', 'training', 'free'].reduce((a, o) => a + b[o], 0);
+      return `${tb.tipLabel(b)}: ${fmtVal(t)}${unit === 'min' && court ? ` · Platzzeit ${fmt1(court)} h` : ''} – ${segs.map(o => `${LOAD_KINDS[o].name} ${fmtVal(b[o])}`).join(', ')}`;
+    } });
+  const ins = insights(since);
+
+  return `
+  ${SS ? `<div class="section load-status big" style="--sc:${SS.c}"><span class="ls-ico">${SS.ico}</span><div><b>${ls.st.t}</b><p>${ls.st.d}</p>
+      <p class="ls-num">Letzte 7 Tage ${fmtInt(ls.acute)} · Ø pro Woche ${fmtInt(ls.chronic)} Punkte</p></div>
+      <span class="ls-r" data-tip="Belastung der letzten 7 Tage im Verhältnis zum Wochenschnitt der letzten 4 Wochen. 0,8–1,3 gilt als sicherer Bereich.">${fmt1(ls.ratio)}×</span></div>`
+    : `<div class="section card viz-sub">Belastungs-Ampel: nach zwei Wochen mit Einträgen vergleiche ich deine aktuelle Woche mit deinem Durchschnitt. Letzte 7 Tage: ${fmtInt(ls.acute)} Punkte.</div>`}
+
+  <div class="section stats">
+    ${tile(fmt1(cur.aPerW), 'Aktive Tage / Woche', trendTag(cur.aPerW, pv(p => p.aPerW), fmt1))}
+    ${tile(unitV(fmt1(cur.courtPerW), 'h'), `Platzzeit / Woche<br>gesamt ${fmt1(cur.court / 60)} h · ${cur.es.length} Einheiten (${kinds.join(' · ')})`, trendTag(cur.courtPerW, pv(p => p.courtPerW), v => fmt1(v) + ' h'))}
+    ${tile(fmt1(cur.athPerW), `Athletik-Sessions / Woche<br>${cur.hs.length} im Zeitraum`, trendTag(cur.athPerW, pv(p => p.athPerW), fmt1))}
+    ${tile(cur.q.n ? pct(cur.q.w, cur.q.n) + ' %' : '–', `Siegquote<br>${cur.q.n} Matches · ${cur.q.w} S / ${cur.q.l} N`, cur.q.n ? trendTag(pct(cur.q.w, cur.q.n), pv(p => p.q.n ? pct(p.q.w, p.q.n) : null), v => Math.round(v) + ' Pkt.') : '')}
+  </div>
+
+  <div class="card viz-card">
+    <div class="viz-head"><h3>${unit === 'load' ? 'Belastung' : 'Zeit'} pro ${tb.weekly ? 'Woche' : 'Monat'}</h3>
+      <div class="mini-seg">${[['min','Minuten'],['load','Belastung']].map(([k, n]) => `<button class="${unit === k ? 'on' : ''}" data-act="stunit" data-v="${k}">${n}</button>`).join('')}</div></div>
+    <div class="viz-sub">${unit === 'load' ? 'Belastung = Minuten × Intensität (1–10)' : 'Stunden je Art – Padel-Anteil = Platzzeit'}</div>
+    <div class="legend">${order.map(o => `<span><i style="background:${LOAD_KINDS[o].col}"></i>${LOAD_KINDS[o].name}</span>`).join('')}${ref > 0 ? '<span><i class="dash"></i>Ø 4 Wochen</span>' : ''}</div>
+    ${chart}
+  </div>
+
+  ${heatmap(ev)}
+
+  ${ins.length ? `<div class="card viz-card insights"><h3>Auffällig</h3>${ins.map(t => `<p>${t}</p>`).join('')}</div>` : ''}`;
+}
+
+/* ---------- Padel-Auswertung: aufklappbare Abschnitte ---------- */
+function stSection(key, title, summary, body){
+  const open = !!S.st.open[key];
+  return `<div class="sec ${open ? 'open' : ''}">
+    <button class="sec-h" data-act="stopen" data-v="${key}" aria-expanded="${open}"><span class="sec-t">${title}</span><span class="sec-s">${summary}</span><span class="chev">${ICON.chev}</span></button>
+    ${open ? `<div class="sec-b">${body()}</div>` : ''}</div>`;
+}
+
+function strokeRows(trs, ms){
+  const tmap = {};
+  trs.slice().sort((a, b) => a.date - b.date).forEach(t => (t.topics || []).forEach(k => {
+    const r = (tmap[k] = tmap[k] || { n:0, rates:[] }); r.n++;
+    const v = (t.trate || {})[k]; if (v > 0) r.rates.push({ d:t.date, v });
+  }));
+  const used = new Set(), rows = [];
+  SKILLS.forEach(([k, name]) => {
+    const mr = ms.map(m => (m.skills || {})[k]).filter(x => x > 0);
+    const tks = Object.keys(tmap).filter(t => TOPIC_SKILL[t] === k);
+    if (!mr.length && !tks.length) return;
+    tks.forEach(t => used.add(t));
+    rows.push({ name, mAvg: mr.length ? avgOf(mr) : null, mN: mr.length, tN: tks.reduce((a, t) => a + tmap[t].n, 0),
+      rates: tks.flatMap(t => tmap[t].rates).sort((a, b) => a.d - b.d).map(x => x.v), topics: tks.map(topicName) });
+  });
+  Object.keys(tmap).filter(t => !used.has(t)).forEach(t => rows.push({ name: topicName(t), mAvg:null, mN:0, tN: tmap[t].n, rates: tmap[t].rates.map(x => x.v), topics:[] }));
+  return rows.sort((a, b) => (b.mAvg ?? -1) - (a.mAvg ?? -1) || b.tN - a.tN);
+}
+
+function statsPadel(since){
+  const type = S.mf.type;
+  const es = S.matches.filter(m => m.date >= since);
+  const trs = es.filter(m => kindOf(m) === 'training');
+  const ms = es.filter(m => isMatch(m) && (type === 'all' || m.type === type));
+  const stats = ms.map(m => Object.assign({ m }, matchStats(m)));
+  const mins = es.reduce((a, m) => a + (m.duration || 0), 0), days = stSpan(since);
+  const kinds = ['match', 'training', 'free'].map(k => es.filter(m => kindOf(m) === k).length);
+  if (!es.length) return `<div class="section card empty">Keine Padel-Einträge in diesem Zeitraum.</div>`;
+  const typeChips = `<div class="chips" style="margin-top:10px">${[['all','Alle Arten'], ...Object.entries(MATCH_TYPES)].map(([k, n]) => `<button class="chip ${type === k ? 'on' : ''}" data-act="mtypef" data-v="${k}">${n}</button>`).join('')}</div>`;
+  const q = winQuote(ms);
+  const form = stats.slice(0, 10).reverse();
+  const formStrip = (xs, mini) => `<span class="form-strip ${mini ? 'mini' : ''}">${xs.map(x => `<span class="fs" style="background:${RES_COL[x.res]}" data-tip="${fmtDay(x.m.date)} · ${RES_LABEL[x.res]} ${scoreText(x.m)}${x.m.partner ? ' · mit ' + esc(x.m.partner) : ''}">${RES_SHORT[x.res]}</span>`).join('')}</span>`;
+
+  // 1) Ergebnisse
+  const sResults = !stats.length ? '' : stSection('res', '🏆 Ergebnisse', `${pct(q.w, q.n)} % Siege · ${q.n} Matches ${formStrip(stats.slice(0, 5).reverse(), true)}`, () => {
+    const sw = stats.reduce((a, x) => a + x.sw, 0), sl = stats.reduce((a, x) => a + x.sl, 0), gw = stats.reduce((a, x) => a + x.gw, 0), gl = stats.reduce((a, x) => a + x.gl, 0);
+    const rated = ms.filter(m => m.perf > 0);
+    let streak = 0; const sr = stats[0].res; for (const x of stats){ if (x.res === sr) streak++; else break; }
+    const tr = stats.filter(x => trainedBefore(x.m)), ntr = stats.filter(x => !trainedBefore(x.m));
+    return `<div class="stats four">${tile(q.n, `Matches · ${q.w} S / ${q.l} N`)}${tile(pct(q.w, q.n) + ' %', 'Siegquote')}${tile(`${sw}:${sl}`, `Sätze · Games ${gw}:${gl}`)}${tile(rated.length ? fmt1(avgOf(rated.map(m => m.perf))) : '–', 'Ø Leistung (1–5)')}</div>
+      <div class="card viz-card"><h3>Form</h3><div class="viz-sub">Letzte ${form.length} Matches (rechts = neuestes) · ${streak} ${sr === 'W' ? (streak === 1 ? 'Sieg' : 'Siege') : sr === 'L' ? (streak === 1 ? 'Niederlage' : 'Niederlagen') : '× unentschieden'} in Folge</div>${formStrip(form)}</div>
+      ${resultBars(stats, since)}
+      ${splitTiles('Athletik-Training & Ergebnis', 'Siegquote mit bzw. ohne Padel-Fit-Session in den 3 Tagen davor',
+        { lbl:'Mit Training', n: tr.length, w: tr.filter(x => x.res === 'W').length }, { lbl:'Ohne Training', n: ntr.length, w: ntr.filter(x => x.res === 'W').length })}`;
+  });
+
+  // 2) Schläge: Match-Bewertung + Trainings-Sicherheit in einer Tabelle
+  const rows = strokeRows(trs, ms), rated = rows.filter(r => r.mAvg != null);
   const tip = lastTip();
+  const sStrokes = !rows.length ? '' : stSection('strokes', '🎯 Schläge',
+    rated.length >= 2 ? `Stärke: ${rated[0].name} · Baustelle: ${rated[rated.length - 1].name}` : `${rows.length} ${rows.length === 1 ? 'Bereich' : 'Bereiche'}`, () => {
+    const dots = rates => rates.slice(-6).map(v => `<i class="tdot" style="--h:${v * 20}%"></i>`).join('');
+    return `<div class="card viz-card"><div class="viz-sub">Match: Ø Bewertung (1–5) · Training: Einheiten und Sicherheit der letzten Einheiten</div>
+      <table class="ptable tptable"><thead><tr><th>Schlag</th><th>Match Ø</th><th>Training</th></tr></thead><tbody>
+      ${rows.map(r => {
+        const last = r.rates[r.rates.length - 1], first = r.rates[0];
+        const trend = r.rates.length >= 2 ? (last > first ? '<span class="up">↗</span>' : last < first ? '<span class="down">↘</span>' : '<span>→</span>') : '';
+        const t = `${r.name}${r.mN ? ` · Match Ø ${fmt1(r.mAvg)} aus ${r.mN}` : ''}${r.tN ? ` · ${r.tN}× trainiert${r.topics.length ? ' (' + r.topics.join(', ') + ')' : ''}${r.rates.length ? ', Sicherheit ' + r.rates.join(' → ') : ''}` : ''}`;
+        return `<tr data-tip="${esc(t)}"><td>${esc(r.name)}</td>
+          <td>${r.mAvg != null ? `<div class="qcell"><div class="qbar"><div style="width:${r.mAvg / 5 * 100}%"></div></div><span>${fmt1(r.mAvg)}</span></div>` : '–'}</td>
+          <td>${r.tN ? `<div class="tcell"><span class="tn">${r.tN}×</span><span class="tdots">${dots(r.rates)}</span><b>${last || ''}</b>${trend}</div>` : '–'}</td></tr>`;
+      }).join('')}</tbody></table>
+      ${rated.length >= 2 ? `<div class="viz-sub" style="margin-top:10px">💪 Stärke: <b>${rated[0].name}</b> · 🎯 Baustelle: <b>${rated[rated.length - 1].name}</b></div>` : ''}</div>
+      ${tip ? `<div class="card tip-card"><span>💡</span><div><b>Letzter Trainer-Tipp · ${fmtDay(tip.date)}</b><p>${esc(tip.tip)}</p></div></div>` : ''}`;
+  });
+
+  // 3) Partner & Seite
+  const pm = {};
+  stats.forEach(x => { const p = x.m.partner || '–'; (pm[p] = pm[p] || { n:0, w:0, l:0 }).n++; if (x.res === 'W') pm[p].w++; if (x.res === 'L') pm[p].l++; });
+  const partners = Object.entries(pm).sort((a, b) => b[1].n - a[1].n || b[1].w - a[1].w).slice(0, 6);
+  const best = Object.entries(pm).filter(([p, x]) => p !== '–' && x.n >= 2).sort((a, b) => b[1].w / b[1].n - a[1].w / a[1].n)[0];
+  const sideRow = (lbl, s) => { const xs = stats.filter(x => x.m.side === s); return [lbl, { n: xs.length, w: xs.filter(x => x.res === 'W').length, l: xs.filter(x => x.res === 'L').length }]; };
+  const qRow = ([p, x]) => `<tr><td>${esc(p)}</td><td>${x.n}</td><td>${x.w}–${x.l}</td><td><div class="qcell"><div class="qbar"><div style="width:${pct(x.w, x.n)}%"></div></div><span>${x.n ? pct(x.w, x.n) + ' %' : '–'}</span></div></td></tr>`;
+  const sPeople = !stats.length ? '' : stSection('people', '🤝 Mit wem & wo', best ? `Bester Partner: ${esc(best[0])} · ${pct(best[1].w, best[1].n)} %` : `${partners.length} ${partners.length === 1 ? 'Partner' : 'Partner'}`, () =>
+    `<div class="card viz-card"><div class="viz-sub">Siegquote nach Partner und nach deiner Seite</div>
+      <table class="ptable"><thead><tr><th>Partner</th><th>Spiele</th><th>S–N</th><th style="width:38%">Quote</th></tr></thead><tbody>${partners.map(qRow).join('')}</tbody>
+      <thead><tr><th>Seite</th><th></th><th></th><th></th></tr></thead><tbody>${[sideRow('Links (Revés)', 'links'), sideRow('Rechts (Drive)', 'rechts')].map(qRow).join('')}</tbody></table>
+      ${stats.length && Math.min(...['links', 'rechts'].map(s => stats.filter(x => x.m.side === s).length)) < 5 ? '<div class="viz-sub" style="margin-top:8px">Noch wenige Spiele je Seite – die Quote wird mit der Zeit aussagekräftiger.</div>' : ''}</div>`);
+
+  // 4) Körper: Leistung/Puls, Uhr-Daten, Beschwerden
+  const hs = stats.filter(x => x.m.avgHr > 0), perfPts = stats.filter(x => x.m.perf > 0);
   const pains = {}; es.forEach(m => (m.pains || []).forEach(p => pains[p] = (pains[p] || 0) + 1));
   const painList = Object.entries(pains).sort((a, b) => b[1] - a[1]);
+  const avgK = (arr, k) => { const v = arr.map(x => x.m[k]).filter(n => n > 0); return v.length ? Math.round(avgOf(v)) : null; };
+  const bodySum = [perfPts.length ? `Ø Leistung ${fmt1(avgOf(perfPts.map(x => x.m.perf)))}` : '', hs.length ? `Ø ${avgK(hs, 'avgHr')} bpm` : '', painList.length ? `${painList.length} Beschwerde${painList.length === 1 ? '' : 'n'}` : ''].filter(Boolean).join(' · ');
+  const sBody = !(stats.length || painList.length) ? '' : stSection('body', '❤️ Körper', bodySum || 'Leistung, Puls & Beschwerden', () => {
+    const line = S.st.line;
+    let chart;
+    if (line === 'hr'){
+      const pts = hs.slice(0, 20).reverse();
+      if (pts.length < 2) chart = `<p class="viz-sub">Trag bei mindestens 2 Spielen Ø und Max Puls aus deiner Uhr-App ein, dann siehst du hier den Verlauf.</p>`;
+      else { const v = pts.map(x => x.m.avgHr), lo = Math.floor((Math.min(...v) - 5) / 10) * 10, hi = Math.ceil((Math.max(...v) + 5) / 10) * 10;
+        chart = `<div class="viz-sub">Ø Puls (bpm) · letzte ${pts.length} Spiele</div>` + resultLine(pts, x => x.m.avgHr, { lo, hi, step: (hi - lo) / 10 > 4 ? 20 : 10, aria:'Durchschnittspuls im Verlauf',
+          tip: x => `${fmtDay(x.m.date)} · ${RES_LABEL[x.res]} ${scoreText(x.m)} · Ø ${x.m.avgHr} bpm${x.m.maxHr ? ' · max ' + x.m.maxHr : ''}${x.m.kcal ? ' · ' + x.m.kcal + ' kcal' : ''}` }); }
+    } else {
+      const pts = perfPts.slice(0, 20).reverse();
+      if (pts.length < 2) chart = `<p class="viz-sub">Bewerte deine Leistung bei mindestens 2 Spielen, dann erscheint hier dein Verlauf.</p>`;
+      else chart = `<div class="viz-sub">Leistung (1–5) · letzte ${pts.length} bewertete Spiele · Ø ${fmt1(avgOf(pts.map(x => x.m.perf)))}</div>` + resultLine(pts, x => x.m.perf, { lo:1, hi:5, step:1, aria:'Leistung im Verlauf',
+          tip: x => `${fmtDay(x.m.date)} · ${RES_LABEL[x.res]} ${scoreText(x.m)} · Leistung ${x.m.perf}/5${x.m.partner ? ' · mit ' + esc(x.m.partner) : ''}` });
+    }
+    const wins = hs.filter(x => x.res === 'W'), losses = hs.filter(x => x.res === 'L');
+    return `${stats.length ? `<div class="card viz-card"><div class="viz-head"><h3>Verlauf</h3>
+        <div class="mini-seg">${[['perf','Leistung'],['hr','Puls']].map(([k, n]) => `<button class="${line === k ? 'on' : ''}" data-act="stline" data-v="${k}">${n}</button>`).join('')}</div></div>${chart}</div>` : ''}
+      ${hs.length ? `<div class="card viz-card"><h3>Uhr-Daten</h3><div class="viz-sub">${hs.length} ${hs.length === 1 ? 'Spiel' : 'Spiele'} mit Puls</div>
+        <div class="stats" style="margin-top:10px">${[[avgK(hs, 'avgHr'), 'bpm', 'Ø Puls pro Spiel'], [avgK(stats, 'maxHr'), 'bpm', 'Ø Max Puls'], [avgK(stats, 'kcal'), 'kcal', 'Ø Kalorien'], [avgK(stats, 'hiz'), 'Min.', 'Ø in Zone 4–5']].filter(x => x[0] != null).map(([v, u, k]) => tile(unitV(v, u), k)).join('')}</div>
+        ${wins.length && losses.length ? `<div class="stats" style="margin-top:10px">${tile(unitV(avgK(wins, 'avgHr'), 'bpm'), `Ø Puls bei Siegen (${wins.length})`)}${tile(unitV(avgK(losses, 'avgHr'), 'bpm'), `Ø Puls bei Niederlagen (${losses.length})`)}</div>` : ''}</div>` : ''}
+      ${painList.length ? `<div class="card viz-card"><h3>Beschwerden</h3><div class="viz-sub">Wie oft nach dem Padel eingetragen</div>
+        <div class="chips wrap" style="margin-top:10px">${painList.map(([p, c]) => `<span class="chip">${p} · ${c}×</span>`).join('')}</div></div>` : ''}`;
+  });
 
-  return head + filters + `
+  return `
+  <div class="section court-line"><b>${fmt1(mins / 60)} h</b> Platzzeit · <b>${fmt1(mins / 60 / (days / 7))} h</b> pro Woche · ${es.length} Einheiten <span class="muted">(${kinds[0]} Match · ${kinds[1]} Training · ${kinds[2]} Frei)</span></div>
+  ${typeChips}
+  <div class="secs">${sResults}${!stats.length ? `<div class="card empty" style="padding:20px">Keine Matches${type !== 'all' ? ' dieser Art' : ''} im Zeitraum.</div>` : ''}${sStrokes}${sPeople}${sBody}</div>`;
+}
+
+/* ---------- Athletik ---------- */
+function weightRows(hs){
+  const map = {};
+  hs.slice().sort((a, b) => a.date - b.date).forEach(h => Object.entries(h.logs || {}).forEach(([id, sets]) => {
+    if (LOGTYPE[id] !== 'kg' || !EX[id] || !Array.isArray(sets)) return;
+    const top = Math.max(0, ...sets.map(v => v.kg || 0)); if (!top) return;
+    (map[id] = map[id] || []).push({ d:h.date, kg:top, reps:(sets.find(v => v.kg === top) || {}).reps });
+  }));
+  return Object.entries(map).sort((a, b) => b[1].length - a[1].length);
+}
+function sparkline(pts){
+  const W = 96, H = 28, P = 4;
+  if (pts.length < 2) return `<svg class="spark" viewBox="0 0 ${W} ${H}"><circle cx="${W / 2}" cy="${H / 2}" r="3" fill="#d7ff3f"/></svg>`;
+  const lo = Math.min(...pts.map(p => p.kg)), hi = Math.max(...pts.map(p => p.kg)), r = hi - lo || 1;
+  const xy = pts.map((p, i) => [P + i / (pts.length - 1) * (W - 2 * P), H - P - (p.kg - lo) / r * (H - 2 * P) * (hi === lo ? 0 : 1) - (hi === lo ? (H - 2 * P) / 2 : 0)]);
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${xy.map(p => p.join(',')).join(' ')}" fill="none" stroke="#d7ff3f" stroke-width="2" stroke-linejoin="round"/><circle cx="${xy[xy.length - 1][0]}" cy="${xy[xy.length - 1][1]}" r="3" fill="#d7ff3f"/></svg>`;
+}
+
+function statsAthletics(since){
+  const all = S.history, hs = all.filter(h => h.date >= since);
+  const ws = weekStart(Date.now());
+  let streak = 0;
+  for (let i = all.some(x => x.date >= ws) ? 0 : 1; i < 520; i++){ const s0 = ws - i * 7 * DAY; if (all.some(x => x.date >= s0 && x.date < s0 + 7 * DAY)) streak++; else break; }
+  if (!all.length) return `<div class="section card empty">Noch keine Sessions gespeichert.<br>Starte dein erstes Training! 🎾</div>`;
+  const mins = Math.round(hs.reduce((a, x) => a + x.duration, 0) / 60);
+  const rates = ['easy', 'ok', 'hard'].map(k => hs.filter(h => h.rating === k).length);
+  const tb = timeBuckets(since, Math.min(...all.map(h => h.date)));
+  tb.bs.forEach(b => b.n = 0); hs.forEach(h => { const b = tb.at(h.date); if (b) b.n++; });
+  const chart = stackBars({ tb, order:['n'], col: () => '#d7ff3f', axis:{ min:3, steps:[1, 2, 5, 10, 20], fmt: v => v },
+    aria:`Sessions pro ${tb.weekly ? 'Woche' : 'Monat'}`, tip: b => `${tb.tipLabel(b)}: ${b.n} ${b.n === 1 ? 'Session' : 'Sessions'}` });
+  const wr = weightRows(hs);
+  const list = S.st.allSessions ? hs : hs.slice(0, 15);
+  return `
   <div class="section stats four">
-    <div class="stat"><div class="v">${fmt1(mins / 60)}<small>h</small></div><div class="k">Platzzeit</div></div>
-    <div class="stat"><div class="v">${es.length}</div><div class="k">Einheiten</div></div>
-    <div class="stat"><div class="v">${fmt1(mins / 60 / (spanDays / 7))}<small>h</small></div><div class="k">Ø pro Woche</div></div>
-    <div class="stat"><div class="v">${byKind('match').length}·${trs.length}·${byKind('free').length}</div><div class="k">Match · Training · Frei</div></div>
+    ${tile(hs.length, `Sessions im Zeitraum<br>${all.filter(x => x.date >= ws).length} diese Woche`)}
+    ${tile(streak, 'Wochen in Folge')}
+    ${tile(mins, `Minuten${hs.length ? ` · Ø ${Math.round(mins / hs.length)}` : ''}`)}
+    ${tile(rates.some(Boolean) ? rates.join(' · ') : '–', '😌 leicht · 💪 passend · 🔥 hart')}
   </div>
-  ${courtBars(es, since)}
-  ${loadSection()}
+  <div class="card viz-card"><h3>Sessions pro ${tb.weekly ? 'Woche' : 'Monat'}</h3>${chart}</div>
+  ${wr.length ? `<div class="card viz-card"><h3>Gewichte</h3><div class="viz-sub">Schwerstes Gewicht je Session, erstes → letztes im Zeitraum</div>
+    <div class="wrows">${wr.map(([id, pts]) => { const a = pts[0], z = pts[pts.length - 1], d = z.kg - a.kg;
+      return `<div class="wrow" data-tip="${esc(EX[id].name + ': ' + pts.map(p => fmtKg(p.kg) + ' kg').join(' → '))}"><span class="wn">${EX[id].name}</span>${sparkline(pts)}
+        <span class="wv">${pts.length > 1 ? fmtKg(a.kg) + ' → ' : ''}<b>${fmtKg(z.kg)} kg</b>${pts.length > 1 && d ? ` <small class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${fmtKg(Math.abs(d))}</small>` : ''}</span></div>`; }).join('')}</div></div>` : ''}
+  <div class="section"><span class="label">Sessions im Zeitraum</span>
+    ${hs.length ? `<div class="hist">${list.map(histItem).join('')}</div>
+      ${hs.length > list.length ? `<button class="btn btn-ghost btn-sm" style="margin:12px auto 0" data-act="stall">Alle ${hs.length} anzeigen</button>` : ''}` : `<div class="card empty">Keine Sessions in diesem Zeitraum.</div>`}
+  </div>`;
+}
 
-  <div class="section"><span class="label">🎓 Training</span></div>
-  ${tip ? `<div class="card tip-card"><span>💡</span><div><b>Letzter Trainer-Tipp · ${fmtDay(tip.date)}</b><p>${esc(tip.tip)}</p></div></div>` : ''}
-  ${topicProgress(trs, ms)}
+function histItem(x){
+  const d = new Date(x.date);
+  const rate = { easy:'😌 leicht', ok:'💪 passend', hard:'🔥 hart' }[x.rating] || '';
+  const ctx = x.context && x.context !== 'normal' && CONTEXTS[x.context] ? CONTEXTS[x.context].name : '';
+  return `<div class="h-item">
+    <div class="h-date"><div class="d">${d.getDate()}</div><div class="m">${MONTHS[d.getMonth()]}</div></div>
+    <div class="grow"><h3>${MODES[x.mode].ico} ${MODES[x.mode].name}</h3>
+      <div class="sub">${DAYS[d.getDay()]}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · ${fmt(x.duration)} Min. · ${x.setsDone ?? '–'}/${x.setsTotal ?? '–'} Sätze</div>
+      ${ctx || rate ? `<div class="sub">${[ctx, rate].filter(Boolean).join(' · ')}</div>` : ''}
+      ${x.logs && Object.keys(x.logs).length ? `<details class="h-log"><summary>Gewichte & Wdh. ▾</summary><ul>${Object.entries(x.logs).filter(([id]) => EX[id]).map(([id, sets]) =>
+        `<li><b>${EX[id].name}:</b> ${sets.map(v => (LOGTYPE[id] === 'kg' ? fmtKg(v.kg) + '×' : '') + v.reps).join(' · ')}${LOGTYPE[id] === 'kg' ? ' (kg×Wdh.)' : ' Wdh.'}</li>`).join('')}</ul></details>` : ''}</div>
+    <button class="del" data-act="delhist" data-v="${x.id}" aria-label="Session löschen">${ICON.trash}</button>
+  </div>`;
+}
 
-  <div class="section"><span class="label">🏆 Matches</span>
-    <div class="chips" style="margin-top:8px">${[['all','Alle Arten'], ...Object.entries(MATCH_TYPES)].map(([k, n]) => `<button class="chip ${type === k ? 'on' : ''}" data-act="mtypef" data-v="${k}">${n}</button>`).join('')}</div></div>
-  ${ms.length ? matchDashboard(ms, since) : `<div class="card empty">Keine Matches in diesem Zeitraum.</div>`}
+function viewStats(){
+  const since = stSince(), tab = S.st.tab;
+  return `
+  <h1 style="font-size:1.6rem;font-weight:900">Statistik</h1>
+  <div class="st-bar">
+    <div class="seg">${[['overview','Überblick'],['padel','Padel'],['ath','Athletik']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-act="sttab" data-v="${k}">${n}</button>`).join('')}</div>
+    <div class="chips" style="margin-top:8px">${RANGES.map(([k, n]) => `<button class="chip ${S.st.range === k ? 'on' : ''}" data-act="strange" data-v="${k}">${n}</button>`).join('')}</div>
+  </div>
+  ${tab === 'padel' ? statsPadel(since) : tab === 'ath' ? statsAthletics(since) : statsOverview(since)}`;
+}
 
-  ${painList.length ? `<div class="card viz-card"><h3>Beschwerden</h3><div class="viz-sub">Wie oft nach dem Padel eingetragen</div>
-    <div class="chips wrap" style="margin-top:10px">${painList.map(([p, c]) => `<span class="chip">${p} · ${c}×</span>`).join('')}</div></div>` : ''}
-
-  <div class="section"><span class="label">Alle Einträge im Zeitraum</span><div class="hist">
-    ${es.map(entryItem).join('')}
-  </div></div>`;
+/* ---------- Padel-Tab: Tagebuch nach Monaten ---------- */
+function viewMatches(){
+  const all = S.matches, kind = S.mf.kind;
+  const head = `<div class="m-top"><div class="grow"><h1 style="font-size:1.6rem;font-weight:900">Padel</h1><p class="muted" style="margin:2px 0 0">Tagebuch: Matches, Training & freies Spiel</p></div>
+      ${all.length ? `<button class="btn btn-ghost btn-sm" data-act="stgo" data-v="padel">📊 Auswertung</button>` : ''}</div>
+    <div class="section quick-add">${Object.entries(KINDS).map(([k, x]) => `<button class="qa" data-act="mnew" data-v="${k}" style="--kc:${x.col}"><span>${x.ico}</span>${x.name}</button>`).join('')}</div>`;
+  if (!all.length) return head + `<div class="section card empty">Noch nichts eingetragen.<br>Nach dem nächsten Match, Training oder freien Spiel dauert es unter einer Minute. 🎾</div>`;
+  const tip = lastTip();
+  const es = all.filter(m => kind === 'all' || kindOf(m) === kind);
+  const groups = [];
+  es.forEach(m => { const d = new Date(m.date), k = d.getFullYear() * 12 + d.getMonth(); let g = groups[groups.length - 1]; if (!g || g.k !== k){ g = { k, y:d.getFullYear(), mo:d.getMonth(), items:[] }; groups.push(g); } g.items.push(m); });
+  const MONTHS_L = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  return head + `
+  ${tip ? `<div class="section card tip-card" style="margin-top:14px"><span>💡</span><div><b>Letzter Trainer-Tipp · ${fmtDay(tip.date)}</b><p>${esc(tip.tip)}</p></div></div>` : ''}
+  <div class="section chips">${[['all','Alle'], ...Object.entries(KINDS).map(([k, x]) => [k, x.ico + ' ' + x.name])].map(([k, n]) => `<button class="chip ${kind === k ? 'on' : ''}" data-act="mkindf" data-v="${k}">${n}</button>`).join('')}</div>
+  ${groups.length ? groups.map((g, i) => {
+    const open = S.mf.openM[g.k] ?? i < 2;
+    const h = g.items.reduce((a, m) => a + (m.duration || 0), 0) / 60;
+    return `<div class="month ${open ? 'open' : ''}"><button class="month-h" data-act="mmonth" data-v="${g.k}" data-o="${open ? 1 : 0}" aria-expanded="${open}">
+        <span class="grow"><b>${MONTHS_L[g.mo]} ${g.y}</b><small>${g.items.length} ${g.items.length === 1 ? 'Eintrag' : 'Einträge'}${h ? ' · ' + fmt1(h) + ' h' : ''}</small></span><span class="chev">${ICON.chev}</span></button>
+      ${open ? `<div class="hist">${g.items.map(entryItem).join('')}</div>` : ''}</div>`;
+  }).join('') : `<div class="section card empty">Keine Einträge dieser Art.</div>`}`;
 }
 
 /* =========================================================
@@ -2995,7 +3138,7 @@ function render(){
   } else {
     if (S.view === 'player') S.view = 'home';
     if (S.view === 'matchForm' && !S.form) S.view = 'matches';
-    const body = { home:viewHome, matches:viewMatches, matchForm:viewMatchForm, library:viewLibrary, history:viewHistory, settings:viewSettings, finish:viewFinish, account:viewAccount }[S.view]();
+    const body = { home:viewHome, matches:viewMatches, matchForm:viewMatchForm, library:viewLibrary, history:viewStats, settings:viewSettings, finish:viewFinish, account:viewAccount }[S.view]();
     html = `${viewNav()}<main class="app">${body}</main>`;
   }
   // Player: Scrollposition halten – außer bei neuer Phase/Übung, dann Timer wieder nach oben holen
@@ -3005,6 +3148,7 @@ function render(){
   root.innerHTML = html + viewSheet();
   if (keepScroll !== null){ const p = document.querySelector('.player'); if (p) p.scrollTop = keepScroll; }
   if (S.view === 'player') updateTimer();
+  const nav = document.querySelector('.nav'); if (nav) document.documentElement.style.setProperty('--navh', nav.offsetHeight + 'px');
   bindInputs();
   syncHistory();
 }
@@ -3156,8 +3300,16 @@ root.addEventListener('click', e => {
     }
     case 'mdelete': S.sheet = 'mdel'; render(); break;
     case 'mdelyes': S.matches = S.matches.filter(m => m.id !== S.form.id); persistMatches(); S.sheet = null; S.form = null; S.view = 'matches'; render(); toast('Eintrag gelöscht'); break;
-    case 'mrange': S.mf.range = v; render(); break;
     case 'mtypef': S.mf.type = v; render(); break;
+    case 'mkindf': S.mf.kind = v; render(); break;
+    case 'mmonth': S.mf.openM[v] = el.dataset.o !== '1'; render(); break;
+    case 'sttab': S.st.tab = v; S.st.allSessions = false; render(); window.scrollTo(0,0); break;
+    case 'strange': S.st.range = v; S.st.allSessions = false; render(); break;
+    case 'stunit': S.st.unit = v; render(); break;
+    case 'stline': S.st.line = v; render(); break;
+    case 'stopen': S.st.open[v] = !S.st.open[v]; render(); break;
+    case 'stall': S.st.allSessions = true; render(); break;
+    case 'stgo': S.st.tab = v; S.view = 'history'; S.sheet = null; render(); window.scrollTo(0,0); break;
     case 'wipeyes': S.history = []; persistHistory(); S.sheet = null; render(); toast('Verlauf gelöscht'); break;
   }
 });

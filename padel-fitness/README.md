@@ -22,9 +22,13 @@ Sie braucht keine Installation, keine Internetverbindung und kein Konto. Der For
 - 3D-animierte Bewegungsabläufe zu jeder Übung (eigene Strichfiguren, offline, per Wischen drehbar), Tipp zum Vergrößern, plus Link zu Video-Beispielen auf YouTube
 - Übungen mit Suche und Filtern (Bereich, Gym/Zuhause/Leise, Schlag); Schwachstellen aus dem Match-Tagebuch als Schnellfilter
 - Padel-Tagebuch mit drei Arten – Match, Training (Trainer, Themen, Sicherheit, Trainer-Tipp) und Freies Spiel (Format, Fokus). Match: Ergebnis (Games pro Satz), Partner, Gegner, Seite, Ort, Art, Leistung, optionale Uhr-Daten (Ø/Max Puls, Kalorien, Zeit in Zone 4–5), Schlag-Bewertungen, Beschwerden, Notizen
-- Padel-Dashboard: Platzzeit pro Woche/Monat nach Art, Themen-Fortschritt im Vergleich zu Match-Bewertungen, Siegquote, Form, Ergebnisse pro Woche/Monat, Leistungsverlauf, Stärken & Schwächen, Partner, Seite, Effekt des Athletik-Trainings
-- Belastung: Wochenbelastung aller Aktivitäten (Minuten × Intensität) mit Vergleich zum 4-Wochen-Schnitt und Ampel, Aktivitäts-Kalender (Heatmap, 18 Wochen); bei hoher Belastung schlägt die Startseite „Nach Padel“ vor
-- Verlauf mit Wochenstatistik, Serie, Bewertung pro Session (Dauer = aktive Zeit im Player)
+- Padel-Tab als Tagebuch: nach Monaten gruppiert (ältere eingeklappt), Filter nach Art, letzter Trainer-Tipp
+- Statistik mit Zeitraum (30 Tage / 3 / 12 Monate / alle) und drei Bereichen:
+  - Überblick: Belastungs-Ampel, 4 Kennzahlen mit Trend zum vorigen Zeitraum, ein Wochen-/Monatsdiagramm nach Art (Minuten oder Belastung), Aktivitäts-Kalender, automatische Erkenntnisse
+  - Padel: aufklappbare Abschnitte Ergebnisse (Siegquote, Form, Sätze, Ergebnisse pro Woche, Athletik-Effekt), Schläge (Match-Bewertung + Trainings-Sicherheit in einer Tabelle), Mit wem & wo (Partner, Seite), Körper (Leistungs-/Pulsverlauf, Uhr-Daten, Beschwerden)
+  - Athletik: Sessions, Serie, Bewertungen, Sessions pro Woche, Gewichtsentwicklung je Übung, Liste der Sessions
+- Belastung = Minuten × Intensität; bei hoher Belastung schlägt die Startseite „Nach Padel“ vor
+- Dauer einer Session = aktive Zeit im Player
 - Daten: Export/Import (inkl. Einstellungen), Alles zurücksetzen, Backup-Erinnerung ohne Konto; beschädigte Speicherdaten werden als `…defekt` gesichert statt überschrieben
 
 ## Als App installieren (PWA)
