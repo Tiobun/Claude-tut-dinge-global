@@ -396,6 +396,35 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .flash{animation:flash .6s}
 @keyframes flash{0%{background:rgba(215,255,63,.25)}100%{background:var(--bg)}}
 .toast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:88vw;text-align:center;bottom:calc(24px + var(--badge) + var(--safe-b));background:var(--text);color:var(--bg);font-weight:800;padding:12px 18px;border-radius:12px;z-index:60;font-size:.92rem;animation:up .2s}
+/* ---- Player: Phasenfarben, Fokus-Timer, Seitenführung, Daumen-Dock ---- */
+.player{--pc:var(--ready);background:radial-gradient(140% 60% at 50% -5%,color-mix(in srgb,var(--pc) 16%,transparent),transparent 70%),var(--bg);transition:background .4s}
+.player.ph-work{--pc:var(--work)}
+.player.ph-rest{--pc:var(--rest)}
+.timer .prog{stroke:var(--pc)}
+.player.focus .stage{display:block}
+.player.focus .timer{width:min(82vw,330px,44vh);max-width:none;margin:12px auto 0}
+.player.focus .time{font-size:clamp(3.6rem,min(23vw,11.5vh),6.6rem);margin-top:6px}
+.player.focus .phase{font-size:.9rem;padding:6px 14px}
+.player.focus .ex-head h1{font-size:clamp(1.5rem,6vw,2rem)}
+.ex-head .nx{color:var(--rest)}
+.wake{display:inline-grid;place-items:center;width:30px;height:30px;margin:-8px -6px -8px 2px;vertical-align:middle;color:var(--dim)}
+.wake svg{width:15px;height:15px}
+.wake.lock,.wake.video{color:var(--accent)}
+.wake.off svg{opacity:.55}
+.sides{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px}
+.sides span{min-width:96px;padding:9px 14px;border-radius:12px;text-align:center;font-weight:900;font-size:1rem;background:var(--surface);border:2px solid var(--line);color:var(--muted)}
+.sides span.on{background:var(--pc);border-color:var(--pc);color:#0b1220}
+.sides span.done{color:var(--text);border-color:color-mix(in srgb,var(--pc) 50%,var(--line))}
+.sides i{font-style:normal;color:var(--dim);font-weight:900}
+.side-flash{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;pointer-events:none;background:color-mix(in srgb,var(--work) 88%,transparent);color:#0b1220;font-size:2.2rem;font-weight:900;letter-spacing:-.01em;animation:sideflash 1.6s ease-out forwards}
+.side-flash b{font-size:4.5rem;line-height:1}
+@keyframes sideflash{0%{opacity:0}10%{opacity:1}70%{opacity:1}100%{opacity:0;visibility:hidden}}
+.dock{position:sticky;bottom:0;z-index:6;margin:14px -16px 0;padding:10px 16px calc(10px + var(--badge) + var(--safe-b));background:linear-gradient(to top,var(--bg) calc(100% - 16px),transparent)}
+.dock .ctrl-main{margin-top:0}
+.big{min-height:64px}
+.ctrl-sub button{min-height:48px}
+.dot{width:52px;height:52px}
+@media (prefers-reduced-motion:reduce){.side-flash{animation-duration:2.2s}.player{transition:none}}
 @media(min-width:700px){html,body{font-size:18px}}
 </style>
 </head>
@@ -1028,7 +1057,7 @@ const LS = { settings:'padelfit.settings.v1', history:'padelfit.history.v1', ses
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch(e){ return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
 
-const DEFAULT_SETTINGS = { mode:'gym', context:'normal', sound:true, vibrate:true, autoStart:true, shortRest:false, workSec:40, useExerciseWork:true, showAnim:true, voice:true, countdown:true, sides:true, quiet:false, mobility:false, customTopics:[] };
+const DEFAULT_SETTINGS = { mode:'gym', context:'normal', sound:true, vibrate:true, autoStart:true, shortRest:false, workSec:40, useExerciseWork:true, showAnim:true, voice:true, countdown:true, sides:true, quiet:false, mobility:false, keepAwake:true, customTopics:[] };
 const S = {
   view:'home',
   settings: Object.assign({}, DEFAULT_SETTINGS, load(LS.settings, {})),
@@ -1129,12 +1158,15 @@ function newSession(){
     done: items.map(it => Array(it.sets).fill(false)),
     log: items.map(it => Array(it.sets).fill(null)),
     lastDone: null,
-    startedAt: Date.now(),
+    startedAt: Date.now(), activeMs: 0, lastTick: Date.now(),
   };
   persistSession();
 }
 
 const curItem = () => S.session.items[S.session.idx];
+// Trainingsdauer = Zeit im Player (nicht die Uhrzeit seit Start – sonst zählt eine über Nacht offene Session mit)
+const activeSec = s => Math.round((s.activeMs || 0) / 1000);
+let phaseAt = 0, flashSide = false;   // Doppeltipp-Schutz · Seitenwechsel-Einblendung
 const sidesOn = it => S.settings.sides && isPerSide(it.id);
 function workSecFor(it){
   const base = S.settings.useExerciseWork ? EX[it.id].work : S.settings.workSec;
@@ -1147,8 +1179,21 @@ function startPhase(phase, secs){
   s.phase = phase; s.total = secs; s.paused = false; s.remaining = null;
   s.endAt = Date.now() + secs * 1000;
   s.sideDone = false; s.said10 = false;
-  lastBeep = null;
+  lastBeep = null; phaseAt = Date.now();
   persistSession();
+}
+
+// Seitenwechsel bei „pro Seite“-Übungen: automatisch zur Hälfte oder per Knopf, wenn links früher fertig ist
+function switchSide(manual){
+  const s = S.session;
+  if (s.phase !== 'work' || s.sideDone) return;
+  s.sideDone = true; phaseAt = Date.now(); flashSide = true;
+  if (manual){
+    const half = Math.ceil(s.total / 2) * 1000;
+    if (s.paused) s.remaining = half; else s.endAt = Date.now() + half;
+    s.said10 = false; lastBeep = null;
+  }
+  persistSession(); cue('side'); say('Seite wechseln. Rechte Seite.'); render();
 }
 
 // Start per Knopf: optional 3-2-1-Countdown
@@ -1157,7 +1202,7 @@ function startWork(){
   const s = S.session, it = curItem();
   if (S.settings.countdown){
     startPhase('prep', 3);
-    say(`${spoken(EX[it.id].name)}. Satz ${s.set + 1}.`);
+    say(`${spoken(EX[it.id].name)}. Satz ${s.set + 1}.${sidesOn(it) ? ' Links beginnen.' : ''}`);
     render();
   } else beginWork();
 }
@@ -1204,13 +1249,14 @@ function nextOpen(idx, set){
 function endRest(){
   const s = S.session;
   if (S.settings.autoStart) return beginWork();
-  s.phase = 'ready'; s.endAt = null; s.paused = false; persistSession(); cue('ready');
+  s.phase = 'ready'; s.endAt = null; s.paused = false; phaseAt = Date.now(); persistSession(); cue('ready');
   say(`Bereit für ${spoken(EX[curItem().id].name)}.`);
   render();
 }
 
 function endWork(){ cue('done'); completeSet(); }
 
+const PLAYER_ACTS = new Set(['main','pause','log','time','prev','next','dot','jump','minimize','discard','wake','finish']);
 const timedPhase = p => p === 'work' || p === 'rest' || p === 'prep';
 function togglePause(){
   const s = S.session;
@@ -1278,7 +1324,7 @@ function finishSession(){
   persistLast();
   const entry = {
     id: 's' + Date.now(), date: s.startedAt, end: Date.now(),
-    duration: Math.round((Date.now() - s.startedAt) / 1000),
+    duration: Math.max(1, activeSec(s)),
     mode: s.mode, context: s.context, setsDone: done, setsTotal: total,
     exercises: s.items.filter((it,i) => s.done[i].some(Boolean)).length, rating: null, logs,
   };
@@ -1346,17 +1392,60 @@ function cue(type){
     case 'finish':tone(523,.15); tone(659,.15,.16); tone(784,.15,.32); tone(1047,.4,.48); vib([100,50,100,50,300]); break;
   }
 }
-async function requestWake(){
-  try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => wakeLock = null); } } catch(e){}
+/* Bildschirm wach halten: Screen Wake Lock API; Fallback: unsichtbares, stummes Video (hält viele Browser wach) */
+let wakeVideo = null, wakeState = 'off';
+function setWake(st){
+  wakeState = st;
+  const el = document.querySelector('[data-wake]');
+  if (el){ el.className = 'wake ' + st; el.setAttribute('aria-label', WAKE_LABEL[st]); el.title = WAKE_LABEL[st]; }
 }
-function releaseWake(){ try { wakeLock && wakeLock.release(); } catch(e){} wakeLock = null; }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.view === 'player' && S.session) requestWake(); });
+const WAKE_LABEL = { lock:'Bildschirm bleibt an', video:'Bildschirm bleibt an (Ersatzmodus)', off:'Bildschirm kann ausgehen – tippen zum Wachhalten' };
+async function requestWake(){
+  if (!S.settings.keepAwake || document.visibilityState !== 'visible') return;
+  if ('wakeLock' in navigator){
+    try {
+      if (!wakeLock){
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; setWake(wakeVideo ? 'video' : 'off'); });
+      }
+      return setWake('lock');
+    } catch(e){ wakeLock = null; }
+  }
+  try {
+    if (!wakeVideo){
+      const c = document.createElement('canvas'); c.width = c.height = 2;
+      const g = c.getContext('2d'), v = document.createElement('video');
+      v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+      v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+      v.srcObject = c.captureStream(1);
+      document.body.appendChild(v);
+      let n = 0; wakeVideo = { v, t: setInterval(() => { g.fillStyle = (n++ % 2) ? '#000' : '#010101'; g.fillRect(0, 0, 2, 2); }, 1000) };
+    }
+    await wakeVideo.v.play();
+    setWake('video');
+  } catch(e){ setWake('off'); }
+}
+function releaseWake(){
+  try { wakeLock && wakeLock.release(); } catch(e){}
+  wakeLock = null;
+  if (wakeVideo){ clearInterval(wakeVideo.t); try { wakeVideo.v.pause(); wakeVideo.v.remove(); } catch(e){} wakeVideo = null; }
+  setWake('off');
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && S.view === 'player' && S.session) requestWake();
+  if (document.visibilityState === 'hidden' && S.session) persistSession();   // aktive Zeit sichern
+});
 
 /* =========================================================
    TICK
    ========================================================= */
 setInterval(() => {
   const s = S.session;
+  if (S.view === 'player' && s){
+    const now = Date.now(), d = now - (s.lastTick || now);
+    if (d > 0 && d < 60000) s.activeMs = (s.activeMs || 0) + d;   // Lücken > 1 Min. (App im Hintergrund) zählen nicht
+    s.lastTick = now;
+  }
   if (S.view !== 'player' || !s || s.paused || !s.endAt || !timedPhase(s.phase)) return;
   const rem = s.endAt - Date.now();
   if (rem <= 0){ s.phase === 'work' ? endWork() : s.phase === 'prep' ? beginWork() : endRest(); return; }
@@ -1364,7 +1453,7 @@ setInterval(() => {
   if (sec <= 3 && sec !== lastBeep){ lastBeep = sec; cue('tick'); if (sec === 3) vib(60); }
   if (s.phase === 'work'){
     const it = curItem();
-    if (sidesOn(it) && !s.sideDone && rem <= s.total * 500){ s.sideDone = true; persistSession(); cue('side'); say('Seite wechseln. Rechte Seite.'); render(); return; }
+    if (sidesOn(it) && !s.sideDone && rem <= s.total * 500){ switchSide(false); return; }
     if (s.total >= 25 && sec === 10 && !s.said10){ s.said10 = true; say('Noch 10 Sekunden.'); }
   }
   updateTimer();
@@ -1393,6 +1482,7 @@ const ICON = {
   chev:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>',
   trash:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   ball:'<svg class="brand-ball" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#d7ff3f"/><path d="M10 22c14 2 21 12 21 32M54 42c-14-2-21-12-21-32" stroke="#0b1220" stroke-width="4" fill="none" stroke-linecap="round"/></svg>',
 };
 
@@ -1559,6 +1649,7 @@ function viewSettings(){
     <div class="set-row"><div><div class="t">Seitenwechsel</div><div class="d">Bei „pro Seite“-Übungen: Satz in links/rechts teilen, Signal zur Hälfte</div></div>${sw('sides')}</div>
     <div class="set-row"><div><div class="t">Signalton</div><div class="d">Töne bei Start, Pause und letzten 3 Sekunden</div></div>${sw('sound')}</div>
     <div class="set-row"><div><div class="t">Vibration</div><div class="d">Haptisches Signal (Android)</div></div>${sw('vibrate')}</div>
+    <div class="set-row"><div><div class="t">Bildschirm anlassen</div><div class="d">Während des Trainings geht das Display nicht aus</div></div>${sw('keepAwake')}</div>
     <div class="set-row"><div><div class="t">Auto-Start nach Pause</div><div class="d">Nächster Satz startet automatisch</div></div>${sw('autoStart')}</div>
     <div class="set-row"><div><div class="t">Übungsspezifische Belastung</div><div class="d">Timer-Dauer je Übung (z. B. Seil 75 s). Aus = feste Dauer unten.</div></div>${sw('useExerciseWork')}</div>
     <div class="set-row" style="${st.useExerciseWork?'opacity:.45':''}"><div><div class="t">Feste Belastungszeit</div><div class="d">Pro Satz</div></div>
@@ -1606,7 +1697,6 @@ function viewPlayer(){
   const s = S.session, it = curItem(), ex = EX[it.id], B = BLOCKS[it.block];
   const blks = BLOCK_ORDER.filter(bk => s.items.some(x => x.block === bk));
   const blockIdx = blks.indexOf(it.block);
-  const elapsed = Math.round((Date.now() - s.startedAt) / 1000);
   const nextIt = s.items[s.idx + 1];
 
   const blockProg = blks.map(bk => {
@@ -1615,10 +1705,11 @@ function viewPlayer(){
     return t ? d / t : 0;
   });
 
-  const phase = s.phase;
-  const sideName = phase === 'work' && sidesOn(it) ? (s.sideDone ? ' · Rechts' : ' · Links') : '';
-  const phaseName = { ready:'Bereit', prep:'Gleich geht’s los', work:'Belastung' + sideName, rest:'Pause' }[phase];
-  const mainLabel = { ready:'▶  Satz starten', prep:'⏭  Sofort los', work:'✓  Satz fertig', rest:'⏭  Überspringen' }[phase];
+  const phase = s.phase, sides = sidesOn(it);
+  const focus = phase === 'work' || phase === 'prep';            // Während der Belastung: großer Timer
+  const phaseName = { ready:'Bereit', prep:'Gleich geht’s los', work:'Belastung', rest:'Pause' }[phase];
+  const mainLabel = phase === 'work' && sides && !s.sideDone ? '⇄  Rechte Seite'
+    : { ready:'▶  Satz starten', prep:'⏭  Sofort los', work:'✓  Satz fertig', rest:'⏭  Überspringen' }[phase];
   const lt = lastText(it.id), sug = suggestion(it.id, s.context);
   let logHtml = '';
   const tg = logTarget(), tIt = s.items[tg.idx], ltype = LOGTYPE[tIt.id];
@@ -1630,53 +1721,62 @@ function viewPlayer(){
       <div class="stp"><button data-act="log" data-v="reps:-1" aria-label="Wiederholungen minus">−</button><span><b>${v.reps}</b> Wdh.</span><button data-act="log" data-v="reps:1" aria-label="Wiederholungen plus">+</button></div>
     </div></div>`;
   }
-  const restSet = phase === 'rest';
+  // Links/Rechts-Führung
+  const sideNow = phase === 'work' ? (s.sideDone ? 'R' : 'L') : (phase === 'prep' ? 'L' : '');
+  const sideHtml = sides ? `<div class="sides" aria-label="Seitenführung">
+      <span class="${sideNow === 'L' ? 'on' : sideNow === 'R' ? 'done' : ''}">${sideNow === 'R' ? '✓ ' : ''}Links</span><i>→</i><span class="${sideNow === 'R' ? 'on' : ''}">Rechts</span></div>` : '';
+  const flash = flashSide && phase === 'work' ? `<div class="side-flash" aria-hidden="true"><b>⇄</b>Rechte Seite</div>` : '';
+  flashSide = false;
+  const anim = S.settings.showAnim ? animSvg(it.id) : '';
 
-  return `<div class="player ${S.settings.showAnim ? 'with-anim' : ''}" style="--bc:${B.color}"><div class="player-in">
+  return `<div class="player ph-${phase} ${focus ? 'focus' : ''} ${anim && !focus ? 'with-anim' : ''}" style="--bc:${B.color}"><div class="player-in">
     <div class="p-top">
       <button class="icon-btn" data-act="exit" aria-label="Beenden">${ICON.x}</button>
-      <div class="p-title"><div class="a">${MODES[s.mode].name} · <span id="elapsed">${fmt(elapsed)}</span></div><div class="b">Block ${blockIdx+1}/${blks.length} · ${B.name}</div></div>
+      <div class="p-title"><div class="a">${MODES[s.mode].short} · <span id="elapsed">${fmt(activeSec(s))}</span>
+        <button class="wake ${wakeState}" data-wake data-act="wake" aria-label="${WAKE_LABEL[wakeState]}" title="${WAKE_LABEL[wakeState]}">${ICON.sun}</button></div>
+        <div class="b">Block ${blockIdx+1}/${blks.length} · ${B.name}</div></div>
       <button class="icon-btn" data-act="sheet" data-v="list" aria-label="Übersicht">${ICON.list}</button>
     </div>
     <div class="blockbar" style="--nb:${blks.length}">${blks.map((bk,i) => `<div class="seg-b" style="--c:${BLOCKS[bk].color}"><i style="width:${Math.round(blockProg[i]*100)}%"></i></div>`).join('')}</div>
     <div class="blockbar-l" style="--nb:${blks.length}">${blks.map(bk => `<span class="${bk===it.block?'cur':''}">${BLOCKS[bk].short}</span>`).join('')}</div>
 
     <section class="ex-head">
-      <div class="cnt">${restSet ? 'Als Nächstes · ' : ''}Übung ${s.idx+1} / ${s.items.length}</div>
+      <div class="cnt">${phase === 'rest' ? '<b class="nx">Als Nächstes</b> · ' : ''}Übung ${s.idx+1} / ${s.items.length}</div>
       <h1>${ex.name}</h1>
-      <div class="pills"><span class="pill hl">${it.setsLabel}</span><span class="pill">${ex.reps}</span><span class="pill">Pause ${it.restLabel}</span></div>
-      ${lt ? `<div class="lastline">↺ ${lt}</div>` : ''}${sug ? `<div class="sugg">📈 ${sug.text}</div>` : ''}
-      ${it.replacedFrom ? `<div class="swapnote">↻ Ersetzt heute „${esc(it.replacedFrom)}“ </div>` : ''}
+      <div class="pills"><span class="pill hl">${it.setsLabel}</span><span class="pill">${ex.reps}</span>${focus ? '' : `<span class="pill">Pause ${it.restLabel}</span>`}</div>
+      ${focus ? '' : `${lt ? `<div class="lastline">↺ ${lt}</div>` : ''}${sug ? `<div class="sugg">📈 ${sug.text}</div>` : ''}`}
+      ${it.replacedFrom && !focus ? `<div class="swapnote">↻ Ersetzt heute „${esc(it.replacedFrom)}“ </div>` : ''}
     </section>
     <div class="stage">
-    ${S.settings.showAnim ? `<div class="anim-box" data-act="sheet" data-v="anim" role="button" aria-label="Animation vergrößern">${animSvg(it.id)}<button class="hide" data-act="anim" data-v="0" aria-label="Animation ausblenden">✕</button></div>` : ''}
-
-    <section class="timer">
-      <svg viewBox="0 0 280 280"><circle class="track" cx="140" cy="140" r="${R}" fill="none" stroke-width="16"/>
-        <circle id="ring" class="prog" cx="140" cy="140" r="${R}" fill="none" stroke-width="16" stroke-linecap="round"
-          stroke="${phase==='rest'?'var(--rest)':phase==='work'?'var(--bc)':'var(--ready)'}" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/></svg>
-      <div class="center">
-        <span class="phase ${phase}">${phaseName}</span>
-        <div class="time" id="time">${phase==='ready' ? fmt(workSecFor(it)) : '–'}</div>
-        <div class="time-sub">Satz ${Math.min(s.set+1, it.sets)} von ${it.sets}</div>
-        ${s.paused ? '<div class="paused-badge">PAUSIERT</div>' : ''}
-      </div>
-    </section>
+      ${anim && !focus ? `<div class="anim-box" data-act="sheet" data-v="anim" role="button" aria-label="Animation vergrößern">${anim}<button class="hide" data-act="anim" data-v="0" aria-label="Animation ausblenden">✕</button></div>` : ''}
+      <section class="timer" aria-live="polite">
+        <svg viewBox="0 0 280 280"><circle class="track" cx="140" cy="140" r="${R}" fill="none" stroke-width="16"/>
+          <circle id="ring" class="prog" cx="140" cy="140" r="${R}" fill="none" stroke-width="16" stroke-linecap="round" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/></svg>
+        <div class="center">
+          <span class="phase ${phase}">${phaseName}</span>
+          <div class="time" id="time">${phase==='ready' ? fmt(workSecFor(it)) : '–'}</div>
+          <div class="time-sub">Satz ${Math.min(s.set+1, it.sets)} von ${it.sets}</div>
+          ${s.paused ? '<div class="paused-badge">PAUSIERT</div>' : ''}
+        </div>
+      </section>
     </div>
-    ${S.settings.showAnim ? '' : `<button class="anim-show" data-act="anim" data-v="1">▶ Animation zeigen</button>`}
+    ${sideHtml}
+    ${focus ? `<button class="anim-show" data-act="sheet" data-v="anim">👁 Bewegung ansehen</button>` : S.settings.showAnim ? '' : `<button class="anim-show" data-act="anim" data-v="1">▶ Animation zeigen</button>`}
 
-    <div class="setdots">${Array.from({length:it.sets}, (_,j) => `<button class="dot ${s.done[s.idx][j]?'done':''} ${j===s.set && !s.done[s.idx][j]?'cur':''}" data-act="dot" data-v="${j}" aria-label="Satz ${j+1}">${s.done[s.idx][j]?'✓':j+1}</button>`).join('')}</div>
+    <div class="setdots">${Array.from({length:it.sets}, (_,j) => `<button class="dot ${s.done[s.idx][j]?'done':''} ${j===s.set && !s.done[s.idx][j]?'cur':''}" data-act="dot" data-v="${j}" aria-label="Satz ${j+1} ${s.done[s.idx][j]?'erledigt – tippen zum Zurücknehmen':'abhaken'}">${s.done[s.idx][j]?'✓':j+1}</button>`).join('')}</div>
     ${logHtml}
 
-    <div class="ctrl-main">
-      <button class="side" data-act="time" data-v="-15" ${phase==='ready'?'disabled':''}>−15</button>
-      <button class="big ${phase}" data-act="main">${mainLabel}</button>
-      <button class="side" data-act="time" data-v="15" ${phase==='ready'?'disabled':''}>+15</button>
-    </div>
-    <div class="ctrl-sub">
-      <button data-act="prev" ${s.idx===0?'disabled':''}>◀ Zurück</button>
-      <button data-act="pause" ${phase==='ready'?'disabled':''}>${s.paused?'▶ Weiter':'⏸ Pause'}</button>
-      <button data-act="next" ${s.idx===s.items.length-1?'disabled':''}>Weiter ▶</button>
+    <div class="dock">
+      <div class="ctrl-main">
+        <button class="side" data-act="time" data-v="-15" ${phase==='ready'?'disabled':''} aria-label="15 Sekunden weniger">−15</button>
+        <button class="big ${phase}" data-act="main">${mainLabel}</button>
+        <button class="side" data-act="time" data-v="15" ${phase==='ready'?'disabled':''} aria-label="15 Sekunden mehr">+15</button>
+      </div>
+      <div class="ctrl-sub">
+        <button data-act="prev" ${s.idx===0?'disabled':''}>◀ Übung</button>
+        <button data-act="pause" ${phase==='ready'?'disabled':''}>${s.paused?'▶ Weiter':'⏸ Pause'}</button>
+        <button data-act="next" ${s.idx===s.items.length-1?'disabled':''}>Übung ▶</button>
+      </div>
     </div>
 
     <div class="p-card">
@@ -1689,13 +1789,13 @@ function viewPlayer(){
     ${nextIt ? `<div class="next">Danach: <b>${EX[nextIt.id].name}</b>${nextIt.block!==it.block ? ` · neuer Block: ${BLOCKS[nextIt.block].short}`:''}</div>`
              : `<div class="next">🏁 Letzte Übung – gleich geschafft!</div>`}
     <button class="btn btn-ghost" style="margin-top:14px" data-act="finish">Session abschließen & speichern</button>
-  </div></div>`;
+  </div>${flash}</div>`;
 }
 
 function updateTimer(){
   const s = S.session; if (!s) return;
   const el = document.getElementById('time'), ring = document.getElementById('ring'), ela = document.getElementById('elapsed');
-  if (ela) ela.textContent = fmt((Date.now() - s.startedAt)/1000);
+  if (ela) ela.textContent = fmt(activeSec(s));
   if (!el || !ring) return;
   if (s.phase === 'ready'){ ring.style.strokeDashoffset = 0; return; }
   const remMs = s.paused ? s.remaining : Math.max(0, s.endAt - Date.now());
@@ -2661,6 +2761,7 @@ function render(){
   if (keepScroll !== null){ const p = document.querySelector('.player'); if (p) p.scrollTop = keepScroll; }
   if (S.view === 'player') updateTimer();
   bindInputs();
+  syncHistory();
 }
 
 function bindInputs(){
@@ -2711,6 +2812,7 @@ root.addEventListener('click', e => {
   if (stopper && el.dataset.act === 'closesheet' && el.classList.contains('overlay')) return;
   const act = el.dataset.act, v = el.dataset.v;
   const s = S.session;
+  if (!s && PLAYER_ACTS.has(act)) return;     // veraltete Player-Knöpfe nach Sessionende
   switch(act){
     case 'nav': S.view = v; S.sheet = null; if (v === 'account') S.auth.msg = null; render(); window.scrollTo(0,0); break;
     case 'atab': S.auth.tab = v; S.auth.msg = null; render(); break;
@@ -2722,10 +2824,15 @@ root.addEventListener('click', e => {
     case 'resume': unlockAudio(); unlockSpeech(); S.view = 'player'; requestWake(); render(); break;
     case 'main':
       unlockAudio();
+      if (Date.now() - phaseAt < 700) break;   // Doppeltipp/Wechsel genau beim Phasenende: nicht versehentlich die Pause überspringen
       if (s.phase === 'ready') startWork();
       else if (s.phase === 'prep') beginWork();
-      else if (s.phase === 'work') { cue('done'); completeSet(); }
+      else if (s.phase === 'work') { if (sidesOn(curItem()) && !s.sideDone) switchSide(true); else { cue('done'); completeSet(); } }
       else if (s.phase === 'rest') endRest();
+      break;
+    case 'wake':
+      if (wakeState === 'off'){ S.settings.keepAwake = true; persistSettings(); requestWake().then(() => toast(wakeState === 'off' ? 'Wachhalten wird hier nicht unterstützt' : 'Bildschirm bleibt an')); }
+      else { S.settings.keepAwake = false; persistSettings(); releaseWake(); toast('Bildschirm darf ausgehen'); }
       break;
     case 'pause': togglePause(); break;
     case 'log': { const [f, d] = v.split(':'); changeLog(f, +d); break; }
@@ -2748,7 +2855,7 @@ root.addEventListener('click', e => {
     case 'delhist': S.history = S.history.filter(x => x.id !== v); persistHistory(); render(); toast('Session gelöscht'); break;
     case 'lfocus': S.lib.focus = v; render(); break;
     case 'lmode': S.lib.mode = v; render(); break;
-    case 'toggle': S.settings[v] = !S.settings[v]; persistSettings(); if (v==='voice' && S.settings.voice) say('Sprachansagen sind an.'); if (v==='sound' && S.settings.sound){ unlockAudio(); tone(880,.12); } render(); break;
+    case 'toggle': S.settings[v] = !S.settings[v]; persistSettings(); if (v === 'keepAwake' && !S.settings.keepAwake) releaseWake(); if (v==='voice' && S.settings.voice) say('Sprachansagen sind an.'); if (v==='sound' && S.settings.sound){ unlockAudio(); tone(880,.12); } render(); break;
     case 'anim': S.settings.showAnim = v === '1'; persistSettings(); render(); break;
     case 'worksec': S.settings.workSec = +v; persistSettings(); render(); break;
     case 'export': {
@@ -2818,6 +2925,23 @@ root.addEventListener('click', e => {
   }
 });
 
+// Android-Zurück-Taste / Wischgeste: in der App zurück statt die App zu verlassen
+function handleBack(){
+  if (S.sheet){ S.sheet = null; render(); return true; }
+  if (S.view === 'player' && S.session){ S.sheet = 'exit'; render(); return true; }
+  if (S.view === 'matchForm'){ S.form = null; S.view = 'matches'; render(); window.scrollTo(0,0); return true; }
+  if (S.view === 'account'){ S.view = 'settings'; render(); window.scrollTo(0,0); return true; }
+  if (S.view !== 'home'){ S.view = 'home'; render(); window.scrollTo(0,0); return true; }
+  return false;
+}
+window.addEventListener('popstate', () => { handleBack(); syncHistory(); });
+function syncHistory(){
+  const deep = S.view !== 'home' || !!S.sheet;
+  const st = history.state && history.state.pf;
+  if (deep && !st) history.pushState({ pf:1 }, '');
+  else if (!deep && st) history.back();      // per Tab zurück zur Startseite: Zusatz-Eintrag entfernen
+}
+
 // Konto-Formulare (echte <form>, damit Passwort-Manager und Enter-Taste funktionieren)
 root.addEventListener('submit', e => {
   const f = e.target.closest('form[data-form]'); if (!f) return;
@@ -2834,6 +2958,8 @@ document.addEventListener('keydown', e => {
 });
 
 // Laufende Session nach Reload: Timer pausieren, damit nichts "wegläuft"
+if (S.session && S.session.activeMs == null) S.session.activeMs = Math.min(Date.now() - S.session.startedAt, 40 * 60e3);
+if (S.session) S.session.lastTick = 0;
 if (S.session && !S.session.log) S.session.log = S.session.items.map(it => Array(it.sets).fill(null));   // ältere Sessions
 if (S.session && timedPhase(S.session.phase) && !S.session.paused){
   S.session.remaining = Math.max(1000, S.session.endAt - Date.now());
