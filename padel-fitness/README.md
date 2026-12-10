@@ -23,7 +23,9 @@ Sie braucht keine Installation, keine Internetverbindung und kein Konto. Der For
 - 3D-animierte Bewegungsabläufe zu jeder Übung (eigene Strichfiguren, offline, per Wischen drehbar), Tipp zum Vergrößern, plus Link zu Video-Beispielen auf YouTube
 - Übungen mit Suche und Filtern (Bereich, Gym/Zuhause/Leise, Schlag); Schwachstellen aus dem Match-Tagebuch als Schnellfilter
 - Padel-Tagebuch mit drei Arten – Match, Training (Trainer, Themen, Sicherheit, Trainer-Tipp) und Freies Spiel (Format, Fokus). Match: Ergebnis (Games pro Satz), Partner, Gegner, Seite, Ort, Art, Leistung, optionale Uhr-Daten (Ø/Max Puls, Kalorien, Zeit in Zone 4–5), Schlag-Bewertungen, Beschwerden, Notizen
+- Smartes Eintragen: neue Einträge übernehmen Partner, Ort, Dauer, Seite, Art/Format und Trainer vom letzten Eintrag derselben Art; Vorschlags-Chips für häufige Partner, Gegner, Orte und Trainer; Bilanz gegen die eingetragenen Gegner direkt im Formular
 - Padel-Tab als Tagebuch: nach Monaten gruppiert (ältere eingeklappt), Filter nach Art, letzter Trainer-Tipp
+- Statistik → Padel → „Mit wem & wo“: Siegquote nach Partner, Seite und Gegner inkl. „Härtester Gegner“
 - Statistik mit Zeitraum (30 Tage / 3 / 12 Monate / alle) und drei Bereichen:
   - Überblick: Belastungs-Ampel, 4 Kennzahlen mit Trend zum vorigen Zeitraum, ein Wochen-/Monatsdiagramm nach Art (Minuten oder Belastung), Aktivitäts-Kalender, automatische Erkenntnisse
   - Padel: aufklappbare Abschnitte Ergebnisse (Siegquote, Form, Sätze, Ergebnisse pro Woche, Athletik-Effekt), Schläge (Match-Bewertung + Trainings-Sicherheit in einer Tabelle), Mit wem & wo (Partner, Seite), Körper (Leistungs-/Pulsverlauf, Uhr-Daten, Beschwerden)
