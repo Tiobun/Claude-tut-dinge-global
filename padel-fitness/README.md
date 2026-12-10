@@ -11,19 +11,21 @@ Sie braucht keine Installation, keine Internetverbindung und kein Konto. Der For
 > Der Verlauf liegt nur in dem Browser, in dem du trainierst. Unter *Optionen → Verlauf exportieren/importieren* kannst du ihn sichern oder auf ein anderes Gerät übertragen.
 
 ## Funktionen
-- Modus „Fitnessstudio“ oder „Zuhause“ und Padel-Kontext (normal, Tag vor dem Padel, Tag nach dem Padel; am Tag danach werden schwere Übungen automatisch durch Mobilisation ersetzt)
+- Modus „Fitnessstudio“ oder „Zuhause“ und Padel-Kontext: normal, „Vor Padel“ (ein Satz weniger, Gewichte ca. 10 % leichter), „Spieltag“ (10-Minuten-Aktivierung vor dem Match), „Nach Padel“ (schwere Übungen werden durch Mobilisation ersetzt)
 - Leise-Modus für zuhause (mieterfreundlich): Split-Step ohne Abheben, Skater-Steps statt Skater Jumps, Band-Woodchops statt Wandwürfen
 - Optionaler Mobility-Abschnitt (ca. 5 Min.) vor jedem Training: Beinpendel, Sprunggelenk-Mobilisation, World’s Greatest Stretch, Thread the Needle, Schulter-Dislocates
-- Workout-Player mit Belastungs- und Pausen-Timer, Fortschrittsring, Signalton, Vibration, Displaysperre wird verhindert
-- Sprachansagen („Los!“, „Noch 10 Sekunden“, „Seite wechseln“, nächste Übung), 3-2-1-Countdown, automatischer Seitenwechsel bei „pro Seite“-Übungen
+- Workout-Player mit großem Timer in Phasenfarben (Belastung, Pause, Bereit), Signalton, Vibration; Bildschirm bleibt an (Wake Lock, sonst Ersatzmodus), Bedienleiste in Daumenreichweite, Android-Zurück-Taste bleibt in der App
+- Sprachansagen („Los!“, „Noch 10 Sekunden“, „Seite wechseln“, nächste Übung), 3-2-1-Countdown; bei „pro Seite“-Übungen Links→Rechts-Führung mit Wechsel zur Hälfte oder per Knopf
+- Übung tauschen, wenn ein Gerät besetzt ist; jede Übung zeigt, wobei sie auf dem Court hilft
 - Gewicht und Wiederholungen pro Satz protokollieren, „Letztes Mal“-Anzeige und Vorschlag zur Steigerung
 - Sätze abhaken, zwischen Übungen springen, ±15 s, Pause; Leertaste startet bzw. beendet einen Satz
 - 3D-animierte Bewegungsabläufe zu jeder Übung (eigene Strichfiguren, offline, per Wischen drehbar), Tipp zum Vergrößern, plus Link zu Video-Beispielen auf YouTube
-- Technik-Guide mit Suche und Filtern (Beine, Core/Rotation, Schulter, Fußarbeit, Gym/Zuhause)
+- Übungen mit Suche und Filtern (Bereich, Gym/Zuhause/Leise, Schlag); Schwachstellen aus dem Match-Tagebuch als Schnellfilter
 - Padel-Tagebuch mit drei Arten – Match, Training (Trainer, Themen, Sicherheit, Trainer-Tipp) und Freies Spiel (Format, Fokus). Match: Ergebnis (Games pro Satz), Partner, Gegner, Seite, Ort, Art, Leistung, optionale Uhr-Daten (Ø/Max Puls, Kalorien, Zeit in Zone 4–5), Schlag-Bewertungen, Beschwerden, Notizen
 - Padel-Dashboard: Platzzeit pro Woche/Monat nach Art, Themen-Fortschritt im Vergleich zu Match-Bewertungen, Siegquote, Form, Ergebnisse pro Woche/Monat, Leistungsverlauf, Stärken & Schwächen, Partner, Seite, Effekt des Athletik-Trainings
 - Belastung: Wochenbelastung aller Aktivitäten (Minuten × Intensität) mit Vergleich zum 4-Wochen-Schnitt und Ampel, Aktivitäts-Kalender (Heatmap, 18 Wochen); bei hoher Belastung schlägt die Startseite „Nach Padel“ vor
-- Verlauf mit Wochenstatistik, Serie, Bewertung pro Session
+- Verlauf mit Wochenstatistik, Serie, Bewertung pro Session (Dauer = aktive Zeit im Player)
+- Daten: Export/Import (inkl. Einstellungen), Alles zurücksetzen, Backup-Erinnerung ohne Konto; beschädigte Speicherdaten werden als `…defekt` gesichert statt überschrieben
 
 ## Als App installieren (PWA)
 Die App im Browser öffnen (Netlify- oder Cloudflare-Adresse) und dann:
