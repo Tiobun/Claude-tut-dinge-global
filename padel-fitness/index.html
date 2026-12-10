@@ -83,6 +83,8 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .btn-primary:active{transform:scale(.985)}
 .btn-ghost{background:var(--surface2);border:1px solid var(--line)}
 .btn-danger{background:rgba(255,93,108,.14);color:var(--danger);border:1px solid rgba(255,93,108,.35)}
+.btn:disabled{opacity:.4;pointer-events:none}
+.sugg-chip.backup{background:rgba(51,140,237,.12);border-color:rgba(51,140,237,.4);color:#9cc8f7}
 .btn-sm{padding:10px 14px;font-size:.9rem;border-radius:12px;width:auto}
 .sticky-cta{position:sticky;bottom:calc(14px + var(--badge) + var(--safe-b));margin-top:22px;z-index:5}
 
@@ -183,7 +185,7 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .pills{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:10px}
 .pill{padding:7px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-weight:800;font-size:.9rem}
 .pill.hl{background:var(--surface2);color:var(--bc);border-color:transparent}
-.swap-btn{margin-top:10px;padding:8px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-weight:800;font-size:.84rem;color:var(--muted)}
+.pill.swap-btn{color:var(--muted);border-style:dashed}
 .ctxline{margin-top:8px;font-size:.84rem;color:var(--ready);font-weight:700}
 .padel-line{margin-top:12px;font-size:.9rem;color:var(--muted)}
 .padel-line b{color:var(--text)}
@@ -434,6 +436,8 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .big{min-height:64px}
 .ctrl-sub button{min-height:48px}
 .dot{width:52px;height:52px}
+@media (max-height:720px){.dock{position:static;margin-top:12px;background:none}.player .timer{margin-top:8px}.ex-head{margin-top:12px}.ex-head h1{font-size:1.5rem}}
+@media (max-width:360px){.big{font-size:1rem;padding:16px 6px}.ctrl-main{grid-template-columns:52px 1fr 52px;gap:8px}.sides span{min-width:84px}.player.with-anim .time-sub{font-size:.7rem}.pills .pill{font-size:.82rem;padding:6px 10px}}
 @media (prefers-reduced-motion:reduce){.side-flash{animation-duration:2.2s}.player{transition:none}}
 @media(min-width:700px){html,body{font-size:18px}}
 </style>
@@ -1103,23 +1107,73 @@ requestAnimationFrame(animLoop);
    STORAGE
    ========================================================= */
 const LS = { settings:'padelfit.settings.v1', history:'padelfit.history.v1', session:'padelfit.session.v1', last:'padelfit.last.v1', matches:'padelfit.matches.v1' };
-const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch(e){ return d; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+/* Defekte Einträge werden nicht stillschweigend überschrieben: Rohdaten wandern nach „<key>.defekt“ */
+let storageWarned = false;
+function backupRaw(k, raw){ try { if (raw && !localStorage.getItem(k + '.defekt')) localStorage.setItem(k + '.defekt', raw); } catch(e){} }
+const load = (k, d) => {
+  let raw = null;
+  try { raw = localStorage.getItem(k); } catch(e){ return d; }
+  if (raw == null) return d;
+  try { const v = JSON.parse(raw); return v ?? d; } catch(e){ backupRaw(k, raw); return d; }
+};
+const save = (k, v) => {
+  try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+  catch(e){
+    if (!storageWarned){ storageWarned = true; setTimeout(() => toast('⚠ Speichern fehlgeschlagen – Speicher voll? Bitte Daten exportieren.'), 0); }
+    return false;
+  }
+};
+// Geladene Daten prüfen: kaputte Einträge würden sonst ganze Ansichten abstürzen lassen
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+function cleanList(k, v, ok){
+  if (!Array.isArray(v)){ if (v != null) backupRaw(k, JSON.stringify(v)); return []; }
+  const good = v.filter(x => { try { return isObj(x) && ok(x); } catch(e){ return false; } });
+  if (good.length !== v.length) backupRaw(k, JSON.stringify(v));
+  return good;
+}
+const okWorkout = x => typeof x.id === 'string' && Number.isFinite(x.date) && MODES[x.mode] && Number.isFinite(x.duration);
+const okMatch = x => typeof x.id === 'string' && Number.isFinite(x.date) && (x.sets == null || Array.isArray(x.sets));
+function cleanSettings(v){
+  const st = Object.assign({}, DEFAULT_SETTINGS, isObj(v) ? v : {});
+  if (!MODES[st.mode]) st.mode = 'gym';
+  if (!CONTEXTS[st.context]) st.context = 'normal';
+  if (![30, 40, 45].includes(st.workSec)) st.workSec = 40;
+  if (!Array.isArray(st.customTopics)) st.customTopics = [];
+  st.customTopics = st.customTopics.filter(t => typeof t === 'string').slice(0, 50);
+  return st;
+}
+function cleanLast(v){
+  if (!isObj(v)) return {};
+  return Object.fromEntries(Object.entries(v).filter(([id, L]) => isObj(L) && Array.isArray(L.sets)));
+}
+// Laufende Session reparieren statt verwerfen (z. B. nach App-Update mit geänderten Satzzahlen)
+function repairSession(s){
+  if (!isObj(s) || !Array.isArray(s.items) || !s.items.length || s.items.some(it => !isObj(it) || !EX[it.id] || !(it.sets > 0))) return null;
+  s.done = s.items.map((it, i) => Array.from({ length: it.sets }, (_, j) => !!(Array.isArray(s.done) && Array.isArray(s.done[i]) && s.done[i][j])));
+  s.log = s.items.map((it, i) => Array.from({ length: it.sets }, (_, j) => (Array.isArray(s.log) && Array.isArray(s.log[i]) && s.log[i][j]) || null));
+  if (!(s.idx >= 0 && s.idx < s.items.length)) s.idx = 0;
+  if (!(s.set >= 0 && s.set < s.items[s.idx].sets)) s.set = Math.max(0, s.done[s.idx].indexOf(false));
+  if (!['ready','prep','work','rest'].includes(s.phase)) s.phase = 'ready';
+  if (!MODES[s.mode]) s.mode = 'gym';
+  if (!CONTEXTS[s.context]) s.context = 'normal';
+  if (!Number.isFinite(s.startedAt)) s.startedAt = Date.now();
+  if (s.lastDone && !(s.done[s.lastDone.idx] && s.lastDone.set < s.done[s.lastDone.idx].length)) s.lastDone = null;
+  return s;
+}
 
 const DEFAULT_SETTINGS = { mode:'gym', context:'normal', sound:true, vibrate:true, autoStart:true, shortRest:false, workSec:40, useExerciseWork:true, showAnim:true, voice:true, countdown:true, sides:true, quiet:false, mobility:false, keepAwake:true, customTopics:[] };
 const S = {
   view:'home',
-  settings: Object.assign({}, DEFAULT_SETTINGS, load(LS.settings, {})),
-  history: load(LS.history, []),
-  last: load(LS.last, {}),
-  matches: load(LS.matches, []),   // Padel-Spiele
+  settings: cleanSettings(load(LS.settings, {})),
+  history: cleanList(LS.history, load(LS.history, []), okWorkout),
+  last: cleanLast(load(LS.last, {})),
+  matches: cleanList(LS.matches, load(LS.matches, []), okMatch),   // Padel-Spiele
   form: null, mf: { range:'90', type:'all' },        // letzte Gewichte/Wdh. je Übung
-  session: load(LS.session, null),
+  session: repairSession(load(LS.session, null)),
   lib: { q:'', focus:'all', mode:'all', padel:'all' },
   sheet: null,      // 'list' | 'exit'
   lastFinished: null,
 };
-if (S.session && (!Array.isArray(S.session.items) || S.session.items.some(it => !EX[it.id]))) S.session = null;
 const persistSettings = () => { save(LS.settings, S.settings); scheduleSync(); };
 const persistHistory  = () => { save(LS.history, S.history); scheduleSync(); };
 const persistLast     = () => { save(LS.last, S.last); scheduleSync(); };
@@ -1612,6 +1666,8 @@ function viewHome(){
     </div>
   </div>
 
+  ${backupDue() ? `<div class="section"><button class="sugg-chip backup" data-act="export">💾 Deine Daten liegen nur in diesem Browser – jetzt sichern (Export)</button></div>` : ''}
+
   <div class="sticky-cta"><button class="btn btn-primary" data-act="start">▶&nbsp; ${sess ? 'Neue Session starten' : 'Training starten'}</button></div>
 
   <div class="section"><span class="label">Fortschritt</span>
@@ -1752,11 +1808,12 @@ function viewSettings(){
   </div>
   <div class="section card">
     <span class="label">Daten</span>
-    <p class="muted" style="margin:6px 0 12px;font-size:.9rem">Alles wird nur lokal in diesem Browser gespeichert (localStorage). ${S.history.length} Sessions und ${S.matches.length} Padel-Einträge gespeichert.</p>
+    <p class="muted" style="margin:6px 0 12px;font-size:.9rem">${S.auth.user ? 'Gespeichert in deinem Konto und offline auf diesem Gerät.' : 'Gespeichert nur in diesem Browser.'} ${S.history.length} Sessions · ${S.matches.length} Padel-Einträge${lastExport() ? ` · letzter Export ${fmtAgo(lastExport())}` : ''}.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <button class="btn btn-ghost btn-sm" data-act="export">Daten exportieren</button>
       <label class="btn btn-ghost btn-sm" style="cursor:pointer">Importieren<input type="file" id="importfile" accept="application/json" hidden></label>
-      <button class="btn btn-danger btn-sm" data-act="wipe">Verlauf löschen</button>
+      <button class="btn btn-danger btn-sm" data-act="wipe" ${S.history.length ? '' : 'disabled'}>Verlauf löschen</button>
+      <button class="btn btn-danger btn-sm" data-act="reset">Alles zurücksetzen</button>
     </div>
   </div>`;
 }
@@ -1834,11 +1891,10 @@ function viewPlayer(){
     <section class="ex-head">
       <div class="cnt">${phase === 'rest' ? '<b class="nx">Als Nächstes</b> · ' : ''}Übung ${s.idx+1} / ${s.items.length}</div>
       <h1>${ex.name}</h1>
-      <div class="pills"><span class="pill hl">${it.setsLabel}</span><span class="pill">${ex.reps}</span>${focus ? '' : `<span class="pill">Pause ${it.restLabel}</span>`}</div>
+      <div class="pills"><span class="pill hl">${it.setsLabel}</span><span class="pill">${ex.reps}</span>${focus ? '' : `<span class="pill">Pause ${it.restLabel}</span>`}${!focus && swapOptions(s, s.idx).length ? `<button class="pill swap-btn" data-act="sheet" data-v="swap">⇄ Tauschen</button>` : ''}</div>
       ${focus ? '' : `${lt ? `<div class="lastline">↺ ${lt}</div>` : ''}${sug ? `<div class="sugg">📈 ${sug.text}</div>` : ''}`}
       ${it.replacedFrom && !focus ? `<div class="swapnote">↻ Ersetzt heute „${esc(it.replacedFrom)}“ </div>` : ''}
       ${!focus && s.context === 'before' && LOGTYPE[it.id] === 'kg' ? `<div class="ctxline">🎾 Vor Padel: ca. 10 % leichter</div>` : ''}
-      ${!focus && swapOptions(s, s.idx).length ? `<button class="swap-btn" data-act="sheet" data-v="swap">⇄ Übung tauschen</button>` : ''}
     </section>
     <div class="stage">
       ${anim && !focus ? `<div class="anim-box" data-act="sheet" data-v="anim" role="button" aria-label="Animation vergrößern">${anim}<button class="hide" data-act="anim" data-v="0" aria-label="Animation ausblenden">✕</button></div>` : ''}
@@ -1959,6 +2015,16 @@ function viewSheet(){
       <button class="btn btn-ghost" data-act="closesheet">Abbrechen</button></div></div></div>`;
   }
   if (S.sheet === 'migrate') return migrateSheet();
+  if (S.sheet === 'reset'){
+    const acc = S.auth.user;
+    return `<div class="overlay modal" data-act="closesheet"><div class="sheet" data-stop>
+      <h2>Alles zurücksetzen?</h2><p class="muted">${acc
+        ? 'Einstellungen und laufende Session auf diesem Gerät werden zurückgesetzt. Deine Daten im Konto bleiben erhalten und werden neu geladen.'
+        : `Alle ${S.history.length} Sessions, ${S.matches.length} Padel-Einträge, Gewichte und Einstellungen werden gelöscht. Tipp: vorher exportieren.`}</p>
+      <div class="acts">${acc ? '' : `<button class="btn btn-ghost" data-act="export">Erst exportieren</button>`}
+      <button class="btn btn-danger" data-act="resetyes">Zurücksetzen</button>
+      <button class="btn btn-ghost" data-act="closesheet">Abbrechen</button></div></div></div>`;
+  }
   if (S.sheet === 'wipe'){
     return `<div class="overlay modal" data-act="closesheet"><div class="sheet" data-stop>
       <h2>Verlauf löschen?</h2><p class="muted">Alle ${S.history.length} gespeicherten Sessions werden entfernt. Das kann nicht rückgängig gemacht werden.</p>
@@ -2828,6 +2894,74 @@ async function accountAction(act){
   }
 }
 
+/* ---------- Export / Import / Zurücksetzen ---------- */
+const LS_BACKUP = 'padelfit.backup.v1';
+const lastExport = () => load(LS_BACKUP, 0);
+function fmtAgo(ts){ const d = Math.floor((dayStart(Date.now()) - dayStart(ts)) / DAY); return d <= 0 ? 'heute' : d === 1 ? 'gestern' : `vor ${d} Tagen`; }
+function exportData(){
+  const data = { app:'padel-fit', version:3, exportedAt:new Date().toISOString(), history:S.history, matches:S.matches, last:S.last, settings:S.settings };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `padel-fit-daten-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  save(LS_BACKUP, Date.now());
+  if (S.sheet === 'reset') S.sheet = null;
+  render(); toast('Export gespeichert');
+}
+function importData(text){
+  const data = JSON.parse(text);
+  const hist = cleanList('import', Array.isArray(data) ? data : data.history || [], okWorkout);
+  const ids = new Set(S.history.map(x => x.id));
+  const add = hist.filter(x => !ids.has(x.id));
+  S.history = [...S.history, ...add].sort((a, b) => b.date - a.date);
+  let addM = [];
+  if (isObj(data) && Array.isArray(data.matches)){
+    const mids = new Set(S.matches.map(x => x.id));
+    addM = cleanList('import', data.matches, okMatch).filter(x => !mids.has(x.id));
+    S.matches = [...S.matches, ...addM].sort((a, b) => b.date - a.date);
+  }
+  if (isObj(data) && isObj(data.last)) Object.entries(cleanLast(data.last)).forEach(([k, v]) => { if (EX[k] && (!S.last[k] || (S.last[k].date || 0) < (v.date || 0))) S.last[k] = v; });
+  if (isObj(data) && isObj(data.settings)){
+    const topics = [...new Set([...(S.settings.customTopics || []), ...((data.settings.customTopics || []).filter(t => typeof t === 'string'))])];
+    S.settings = cleanSettings(Object.assign({}, data.settings, { customTopics: topics }));
+  }
+  try { localStorage.removeItem('import.defekt'); } catch(e){}
+  persistHistory(); persistMatches(); persistLast(); persistSettings();
+  return { sessions: add.length, matches: addM.length };
+}
+function resetAll(){
+  if (S.session){ S.session = null; persistSession(); releaseWake(); }
+  S.settings = cleanSettings({ customTopics: S.auth.user ? S.settings.customTopics : [] });
+  if (S.auth.user){
+    save(LS_ACC.sync, freshSync());      // Gerät neu aus dem Konto laden – nichts wird im Konto gelöscht
+    S.matches = []; S.history = []; S.last = {}; saveDataRaw();
+    sync(true);
+  } else {
+    S.matches = []; S.history = []; S.last = {}; saveDataRaw();
+    [LS_BACKUP, LS_ACC.guest].forEach(k => localStorage.removeItem(k));
+  }
+  S.sheet = null; S.view = 'home'; render(); window.scrollTo(0, 0); toast('Zurückgesetzt');
+}
+// Backup-Erinnerung für Gäste (ohne Konto liegen die Daten nur in diesem Browser)
+function backupDue(){
+  if (S.auth.user || localCount() < 5) return false;
+  const last = lastExport();
+  return !last || Date.now() - last > 30 * DAY;
+}
+
+// Zweiter Tab: Änderungen übernehmen statt sie beim nächsten Speichern zu überschreiben
+window.addEventListener('storage', e => {
+  if (!e.key || !e.key.startsWith('padelfit.')) return;
+  if (e.key === LS.history) S.history = cleanList(LS.history, load(LS.history, []), okWorkout);
+  else if (e.key === LS.matches) S.matches = cleanList(LS.matches, load(LS.matches, []), okMatch);
+  else if (e.key === LS.last) S.last = cleanLast(load(LS.last, {}));
+  else if (e.key === LS.settings) S.settings = cleanSettings(load(LS.settings, {}));
+  else if (e.key === LS.session){ if (S.view === 'player') return; S.session = repairSession(load(LS.session, null)); }
+  else return;
+  if (S.view !== 'player' && S.view !== 'matchForm' && !document.activeElement?.matches('input,textarea')) render();
+});
+
 /* ---------- Tooltips ---------- */
 const tipEl = document.createElement('div'); tipEl.className = 'tip-pop'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl);
 let tipTimer = null;
@@ -2849,6 +2983,7 @@ window.addEventListener('scroll', () => tipEl.style.display = 'none', { passive:
 const root = document.getElementById('root');
 // Auf Netlify blendet der Host unten rechts ein Abzeichen ein – dafür Platz lassen
 if (/\.netlify\.app$/i.test(location.hostname) || new URLSearchParams(location.search).has('badge')) document.body.classList.add('has-badge');
+let lastPKey = null;
 function render(){
   let html;
   if (S.view === 'player' && S.session){
@@ -2859,7 +2994,10 @@ function render(){
     const body = { home:viewHome, matches:viewMatches, matchForm:viewMatchForm, library:viewLibrary, history:viewHistory, settings:viewSettings, finish:viewFinish, account:viewAccount }[S.view]();
     html = `${viewNav()}<main class="app">${body}</main>`;
   }
-  const keepScroll = S.view === 'player' ? (document.querySelector('.player')?.scrollTop || 0) : null;
+  // Player: Scrollposition halten – außer bei neuer Phase/Übung, dann Timer wieder nach oben holen
+  const pKey = S.view === 'player' && S.session ? S.session.phase + ':' + S.session.idx : null;
+  const keepScroll = pKey ? (pKey === lastPKey ? (document.querySelector('.player')?.scrollTop || 0) : 0) : null;
+  lastPKey = pKey;
   root.innerHTML = html + viewSheet();
   if (keepScroll !== null){ const p = document.querySelector('.player'); if (p) p.scrollTop = keepScroll; }
   if (S.view === 'player') updateTimer();
@@ -2888,21 +3026,9 @@ function bindInputs(){
   if (f) f.addEventListener('change', e => {
     const file = e.target.files[0]; if (!file) return;
     file.text().then(t => {
-      const data = JSON.parse(t);
-      const hist = Array.isArray(data) ? data : data.history || [];
-      if (!Array.isArray(hist)) throw new Error();
-      const ids = new Set(S.history.map(x => x.id));
-      const add = hist.filter(x => x && x.id && x.date && !ids.has(x.id) && MODES[x.mode]);
-      S.history = [...S.history, ...add].sort((a,b) => b.date - a.date);
-      let addM = [];
-      if (!Array.isArray(data) && Array.isArray(data.matches)){
-        const mids = new Set(S.matches.map(x => x.id));
-        addM = data.matches.filter(x => x && x.id && x.date && Array.isArray(x.sets) && !mids.has(x.id));
-        S.matches = [...S.matches, ...addM].sort((a,b) => b.date - a.date); persistMatches();
-      }
-      if (!Array.isArray(data) && data.last) Object.entries(data.last).forEach(([k, v]) => { if (!S.last[k] || S.last[k].date < v.date) S.last[k] = v; });
-      persistHistory(); persistLast(); render(); toast(`${add.length} Sessions, ${addM.length} Spiele importiert`);
-    }).catch(() => toast('Datei konnte nicht gelesen werden'));
+      const r = importData(t);
+      render(); toast(`${r.sessions} Sessions, ${r.matches} Padel-Einträge importiert`);
+    }).catch(() => toast('Datei konnte nicht gelesen werden')).finally(() => { e.target.value = ''; });
   });
 }
 
@@ -2967,12 +3093,11 @@ root.addEventListener('click', e => {
     case 'anim': S.settings.showAnim = v === '1'; persistSettings(); render(); break;
     case 'worksec': S.settings.workSec = +v; persistSettings(); render(); break;
     case 'export': {
-      const blob = new Blob([JSON.stringify({ app:'padel-fit', version:2, history:S.history, matches:S.matches, last:S.last }, null, 2)], { type:'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-      a.download = `padel-fit-daten-${new Date().toISOString().slice(0,10)}.json`; a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000); break;
+      exportData(); break;
     }
     case 'wipe': S.sheet = 'wipe'; render(); break;
+    case 'reset': S.sheet = 'reset'; render(); break;
+    case 'resetyes': resetAll(); break;
     case 'mnew': S.form = newMatchDraft(v || 'match'); S.view = 'matchForm'; render(); window.scrollTo(0,0); break;
     case 'medit': { const m = S.matches.find(x => x.id === v); if (m){ S.form = JSON.parse(JSON.stringify(m)); S.form.skills = S.form.skills || {}; S.form.pains = S.form.pains || []; S.form.topics = S.form.topics || []; S.form.trate = S.form.trate || {}; S.form.format = S.form.format || 'locker'; S.view = 'matchForm'; render(); window.scrollTo(0,0); } break; }
     case 'mcancel': S.form = null; S.view = 'matches'; render(); window.scrollTo(0,0); break;
