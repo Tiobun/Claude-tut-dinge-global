@@ -12,6 +12,7 @@ Sie braucht keine Installation, keine Internetverbindung und kein Konto. Der For
 
 ## Funktionen
 - Modus „Fitnessstudio“ oder „Zuhause“ und Padel-Kontext: normal, „Vor Padel“ (ein Satz weniger, Gewichte ca. 10 % leichter), „Spieltag“ (10-Minuten-Aktivierung vor dem Match), „Nach Padel“ (schwere Übungen werden durch Mobilisation ersetzt)
+- Programm: „Komplett“ (30 Min.), „Express“ (15 Min., je Block die wichtigste Übung) oder „Prävention“ (15 Min. für Ellenbogen/Handgelenk, Wade/Achilles und Knie: exzentrische Handgelenk-Streckung, Unterarm-Rotation, exzentrisches Wadenheben, Tibialis-Heben, Wandsitz – alle mit 3D-Animation)
 - Leise-Modus für zuhause (mieterfreundlich): Split-Step ohne Abheben, Skater-Steps statt Skater Jumps, Band-Woodchops statt Wandwürfen
 - Optionaler Mobility-Abschnitt (ca. 5 Min.) vor jedem Training: Beinpendel, Sprunggelenk-Mobilisation, World’s Greatest Stretch, Thread the Needle, Schulter-Dislocates
 - Workout-Player mit großem Timer in Phasenfarben (Belastung, Pause, Bereit), Signalton, Vibration; Bildschirm bleibt an (Wake Lock, sonst Ersatzmodus), Bedienleiste in Daumenreichweite, Android-Zurück-Taste bleibt in der App

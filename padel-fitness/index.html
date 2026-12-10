@@ -58,6 +58,8 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
 .seg button{padding:11px 6px;border-radius:10px;font-weight:700;font-size:.88rem;color:var(--muted)}
 .seg.four{grid-template-columns:repeat(4,1fr)}
+.seg.prog{margin-top:10px}
+.seg.prog button small{display:block;font-size:.72rem;font-weight:600;opacity:.75;margin-top:1px}
 .seg.four button{padding:11px 2px;font-size:.84rem}
 .ctx-note{margin:8px 2px 0;font-size:.84rem;color:var(--muted)}
 .seg button.on{background:var(--surface2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
@@ -511,9 +513,19 @@ const BLOCKS = {
   legs:     { name:'Beine & Antritt',       short:'Beine',    color:'#d7ff3f', min:10 },
   core:     { name:'Core & Rotation',       short:'Core',     color:'#a78bfa', min:8 },
   shoulder: { name:'Schulter & Rumpf',      short:'Schulter', color:'#22d3ee', min:7 },
+  prev:     { name:'Prävention',            short:'Prävention', color:'#f472b6', min:15 },
 };
-const BLOCK_ORDER = ['mobil','warm','legs','core','shoulder'];
-const FOCUS = { legs:'Beine', core:'Core/Rotation', shoulder:'Schulter', feet:'Fußarbeit', mob:'Mobility' };
+const BLOCK_ORDER = ['mobil','warm','legs','core','shoulder','prev'];
+const FOCUS = { legs:'Beine', core:'Core/Rotation', shoulder:'Schulter', feet:'Fußarbeit', mob:'Mobility', prev:'Prävention' };
+const PROG_NOTE = {
+  express: 'Kurz & knackig: je Block die wichtigste Übung, 2 Sätze.',
+  prev: 'Sehnen & Gelenke, die Padel stark fordert: Ellenbogen, Handgelenk, Wade/Achilles, Knie.',
+};
+const PROGRAMS = {
+  full:    { name:'Komplett',   short:'Komplett' },
+  express: { name:'Express',    short:'Express' },
+  prev:    { name:'Prävention', short:'Prävention' },
+};
 const MODES = {
   gym:  { name:'Fitnessstudio', short:'Gym', ico:'🏋️', desc:'Kabelzug, Kurzhanteln, Medizinball, Seil' },
   home: { name:'Zuhause',       short:'Zuhause', ico:'🏠', desc:'Körpergewicht & Widerstandsband' },
@@ -635,6 +647,28 @@ const EX = {
     goal:'Schultern über Kopf öffnen – Vorbereitung für Überkopfschläge.',
     cues:['Band weit greifen, Arme gestreckt','In einem Bogen über den Kopf nach hinten führen','Und wieder nach vorne zurück','Kein Hohlkreuz – Griff breiter, wenn es zwickt'] },
 
+  /* ---------- PRÄVENTION (Ellenbogen/Handgelenk, Wade/Achilles, Knie) ---------- */
+  'p-wristecc': { name:'Exzentrische Handgelenk-Streckung', modes:['gym','home'], focus:['prev','shoulder'], sets:3, setsLabel:'3 Sätze',
+    reps:'15 / Seite', work:50, equip:'Leichte Kurzhantel (2–5 kg) oder volle Wasserflasche, Bank oder Stuhl',
+    goal:'Sehne am äußeren Ellenbogen belastbar machen – beugt dem „Tennisarm“ vor, der beim Padel häufig ist.',
+    cues:['Sitzen, Unterarm auf dem Oberschenkel, Handgelenk über dem Knie, Handfläche nach unten','Gewicht mit der anderen Hand nach oben helfen','Dann nur mit dem Handgelenk in 3–4 Sek. langsam absenken','Leichter Zug ist okay, stechender Schmerz nicht – dann leichter werden'] },
+  'p-pronsup': { name:'Unterarm-Rotation mit Hammer', modes:['gym','home'], focus:['prev','shoulder'], sets:2, setsLabel:'2 Sätze',
+    reps:'12 / Seite', work:45, equip:'Hammer, Kurzhantel an einem Ende gegriffen oder Flasche',
+    goal:'Unterarm und Handgelenk stabilisieren – für Volley-Kontrolle und saubere Bandejas.',
+    cues:['Sitzen, Unterarm auf dem Oberschenkel, Hammer senkrecht halten','Langsam nach innen drehen, bis der Kopf zur Seite zeigt','Zurück zur Mitte und genauso nach außen','Ellenbogen bleibt liegen – nur der Unterarm dreht; kürzer greifen = leichter'] },
+  'p-calfecc': { name:'Exzentrisches Wadenheben einbeinig', modes:['gym','home'], focus:['prev','legs','feet'], sets:3, setsLabel:'2–3 Sätze', quiet:true,
+    reps:'10–12 / Seite', work:50, equip:'Stufe oder Treppe, Wand zum Abstützen',
+    goal:'Wade und Achillessehne belastbar machen – für Antritte und Sprünge, eine typische Problemzone im Padel.',
+    cues:['Mit den Fußballen auf die Stufenkante, Hände locker an der Wand','Mit beiden Beinen auf die Zehenspitzen hochdrücken','Ein Bein lösen und auf dem anderen in 3 Sek. langsam unter Stufenhöhe absenken','Mit beiden Beinen wieder hoch – erst mit gestrecktem, später mit leicht gebeugtem Knie'] },
+  'p-tib': { name:'Tibialis-Heben an der Wand', modes:['gym','home'], focus:['prev','feet'], sets:2, setsLabel:'2 Sätze', quiet:true,
+    reps:'15–20 Wdh.', work:40, equip:'Wand',
+    goal:'Schienbeinmuskel stärken – entlastet bei vielen Stopps und Richtungswechseln und stabilisiert das Sprunggelenk.',
+    cues:['Rücken an die Wand, Füße ca. 30 cm davor','Beine gestreckt, Gewicht auf den Fersen','Zehen so weit wie möglich Richtung Schienbein ziehen','Kontrolliert absenken, nicht abklatschen lassen'] },
+  'p-wallsit': { name:'Wandsitz', modes:['gym','home'], focus:['prev','legs'], sets:3, setsLabel:'2–3 Sätze', quiet:true,
+    reps:'30–45 Sek.', work:45, equip:'Wand',
+    goal:'Halte-Spannung für Oberschenkel und Patellasehne – kräftigt das Knie, ohne es zu reizen.',
+    cues:['Rücken an der Wand nach unten gleiten, Knie ca. 70–90° gebeugt','Knie über den Füßen, nicht nach innen fallen lassen','Gewicht auf den ganzen Fuß verteilen','Ruhig weiteratmen, Spannung halten'] },
+
   /* ---------- LEISE-VARIANTEN (mieterfreundlich) ---------- */
   'q-splitstep': { name:'Leiser Split-Step', modes:['home'], focus:['feet'], sets:3, setsLabel:'2–3 Runden', quiet:true,
     reps:'ca. 45 Sek.', work:45, equip:'Matte, Socken oder Hallenschuhe',
@@ -659,7 +693,31 @@ const MATCH_PLAN = [
   { block:'mobil', min:4, rest:10, restLabel:'kurz', items:['mob-legswing','mob-ankle','mob-tspine','mob-dislocate'].map(one) },
   { block:'warm',  min:6, rest:15, restLabel:'locker', items:[one('h-lungerot'), { id:'h-splitstep', sets:2, setsLabel:'2 Runden' }, { id:'h-skater', sets:2, setsLabel:'2 Runden' }] },
 ];
-const planFor = (mode, ctx = S.settings.context) => ctx === 'match' ? MATCH_PLAN : S.settings.mobility ? [MOBIL_BLOCK, ...PLANS[mode]] : PLANS[mode];
+/* Express: 15 Minuten, je Block die wichtigste Übung · Prävention: Sehnen & Gelenke, die Padel besonders fordert */
+const two = id => ({ id, sets:2, setsLabel:'2 Sätze' });
+const EXPRESS = {
+  gym: [
+    { block:'warm', min:3, rest:15, restLabel:'locker', items:[{ id:'g-splitstep', sets:2, setsLabel:'2 Runden' }] },
+    { block:'legs', min:5, rest:45, restLabel:'45 Sek.', items:[two('g-bss')] },
+    { block:'core', min:4, rest:40, restLabel:'40 Sek.', items:[two('g-pallof')] },
+    { block:'shoulder', min:3, rest:30, restLabel:'30 Sek.', items:[two('g-facepull')] },
+  ],
+  home: [
+    { block:'warm', min:3, rest:15, restLabel:'locker', items:[{ id:'h-splitstep', sets:2, setsLabel:'2 Runden' }] },
+    { block:'legs', min:5, rest:40, restLabel:'40 Sek.', items:[two('h-splitsquat')] },
+    { block:'core', min:4, rest:35, restLabel:'35 Sek.', items:[two('h-pallof')] },
+    { block:'shoulder', min:3, rest:30, restLabel:'30 Sek.', items:[two('h-facepull')] },
+  ],
+};
+const PREV_PLAN = {
+  gym:  [{ block:'prev', min:15, rest:30, restLabel:'30 Sek.', items:[two('p-calfecc'), two('p-tib'), two('p-wallsit'), two('p-wristecc'), two('p-pronsup'), two('g-er')] }],
+  home: [{ block:'prev', min:15, rest:30, restLabel:'30 Sek.', items:[two('p-calfecc'), two('p-tib'), two('p-wallsit'), two('p-wristecc'), two('p-pronsup'), two('h-scap')] }],
+};
+function planFor(mode, ctx = S.settings.context, prog = S.settings.program){
+  if (ctx === 'match') return MATCH_PLAN;
+  const base = prog === 'express' ? EXPRESS[mode] : prog === 'prev' ? PREV_PLAN[mode] : PLANS[mode];
+  return S.settings.mobility ? [MOBIL_BLOCK, ...base] : base;
+}
 const planMin = plan => plan.reduce((a, b) => a + (b.min || BLOCKS[b.block].min), 0);
 
 /* Leise-Modus: laute Übungen zuhause durch ruhige Varianten ersetzen */
@@ -985,6 +1043,53 @@ const ANIM = (() => {
     [{}, 800],
   ], (q, P, s) => ({ items: [mat(-30, 30, -80, 60), ...box([-30,0,86], [30,150,92], COL.gear)], hint: s.i === 1 && s.hold ? 'FERSE BLEIBT UNTEN' : '', hintCol: COL.soft }));
 
+  /* ---------- Prävention: sitzend auf der Bank, Unterarm auf dem Oberschenkel ---------- */
+  const bench = () => [...box([-24,0,-22], [24,44,22], COL.gear)];
+  const seatB = { p:[0,52,0], lean:12, fl:[12,7,44], fr:[-12,7,44], kl:[.2,1,1], kr:[-.2,1,1],
+    hr:[-13,58,48], er:[-.6,-.6,-1], hl:[13,56,36], el:[.6,-.6,-1], wa:20, ra:0 };
+  def('wristecc', { yaw:-62, amp:16, pitch:14, target:[0,60,10], dist:360, cy:100 }, seatB, [
+    [{ wa:20, hl:[-8,70,52] }, 600, 200],
+    [{ wa:-38, hl:[13,56,36] }, 3200, 300],
+    [{ wa:20, hl:[-8,70,52] }, 900, 200],
+  ], (q, P, s) => {
+    const a = P.wa * Math.PI / 180, fw = [0, Math.sin(a), Math.cos(a)];
+    return { items: [...bench(), ...dumbbell(add(q.haR, mul(fw, 6)), [1,0,0])],
+      hint: s.i === 1 ? 'LANGSAM ABSENKEN – 3–4 SEK.' : 'MIT DER ANDEREN HAND HOCH', hintCol: s.i === 1 ? COL.hint : COL.soft };
+  });
+  def('pronsup', { yaw:-15, amp:16, pitch:14, target:[0,62,12], dist:340, cy:100 }, seatB, [
+    [{ ra:0 }, 500, 200], [{ ra:-75 }, 1200, 300], [{ ra:0 }, 1000, 150], [{ ra:75 }, 1200, 300], [{ ra:0 }, 1000, 150],
+  ], (q, P) => {
+    const a = P.ra * Math.PI / 180, up = [Math.sin(a), Math.cos(a), 0], top = add(q.haR, mul(up, 26));
+    return { items: [...bench(), seg(add(q.haR, mul(up, -3)), top, 2.2, COL.ball),
+      seg(add(top, [0,0,-7]), add(top, [0,0,7]), 4.5, COL.metal)], hint:'ELLENBOGEN BLEIBT LIEGEN', hintCol: COL.soft };
+  });
+
+  /* ---------- Prävention: exzentrisches Wadenheben auf der Stufe ---------- */
+  const stepB = { p:[0,107,-4], fl:[9,22,0], fr:[-9,22,0], hl:[20,132,48], hr:[-20,132,48], el:[1,-.4,0], er:[-1,-.4,0] };
+  def('calfecc', { yaw:-72, amp:14, pitch:10, target:[0,95,10] }, stepB, [
+    [{}, 500, 200],
+    [{ p:[0,118,-2], fl:[9,33,-1], fr:[-9,33,-1], tl:[0,-.7,.7], tr:[0,-.7,.7] }, 700, 200],
+    [{ p:[0,118,-2], fl:[9,44,-22], kl:[0,0,1], tl:[0,-.4,1], fr:[-9,33,-1], tr:[0,-.7,.7] }, 500, 200],
+    [{ p:[0,101,-6], fl:[9,36,-22], kl:[0,0,1], tl:[0,-.4,1], fr:[-9,13,-4], tr:[0,.45,1] }, 3000, 400],
+    [{}, 800, 200],
+  ], (q, P, s) => ({ items: [...box([-26,0,-4], [26,15,20], COL.gear), ...box([-34,0,62], [34,170,68], COL.gear)],
+    hint: s.i === 3 ? 'EINBEINIG LANGSAM AB – 3 SEK.' : s.i === 1 ? 'MIT BEIDEN HOCH' : '', hintCol: s.i === 3 ? COL.hint : COL.soft }));
+
+  /* ---------- Prävention: Tibialis-Heben an der Wand ---------- */
+  const wall = () => [...box([-34,0,-34], [34,180,-28], COL.gear)];
+  def('tibraise', { yaw:-68, amp:16, pitch:10 }, { p:[0,90,-18], lean:-10, fl:[9,7,14], fr:[-9,7,14], hl:[20,84,-14], hr:[-20,84,-14] }, [
+    [{}, 400, 200],
+    [{ tl:[0,.75,.65], tr:[0,.75,.65], fl:[9,9,13], fr:[-9,9,13] }, 600, 400],
+    [{}, 700, 100],
+  ], () => ({ items: wall(), hint:'ZEHEN ZUM SCHIENBEIN', hintCol: COL.soft }));
+
+  /* ---------- Prävention: Wandsitz ---------- */
+  def('wallsit', { yaw:-62, amp:16, pitch:12, target:[0,70,0] }, { p:[0,92,-17], fl:[11,7,4], fr:[-11,7,4], hl:[20,84,-12], hr:[-20,84,-12] }, [
+    [{}, 500, 300],
+    [{ p:[0,52,-17], fl:[11,7,26], fr:[-11,7,26], kl:[.2,0,1], kr:[-.2,0,1], hl:[14,58,14], hr:[-14,58,14], el:[.5,-.5,-.6], er:[-.5,-.5,-.6] }, 1400, 2600],
+    [{}, 1200],
+  ], (q, P, s) => ({ items: wall(), hint: s.i === 1 && s.hold ? 'HALTEN – KNIE ÜBER DEN FÜSSEN' : '', hintCol: COL.soft }));
+
   /* ---------- Mobility: Thread the Needle ---------- */
   const quad = { p:[0,52,-6], lean:88, fl:[10,7,-48], fr:[-10,7,-48], kl:[0,-1,.1], kr:[0,-1,.1], tl:[0,-.3,-1], tr:[0,-.3,-1],
     hl:[18,6,44], hr:[-18,6,44], el:[1,0,0], er:[-1,0,0] };
@@ -1087,6 +1192,7 @@ const ANIM_OF = {
   'mob-9090':'mob-9090', 'mob-wgs':'mob-wgs', 'mob-squat':'mob-squat', 'h-lungerot':'lungerot', 'h-scap':'scap', 'h-plank':'planktap',
   'mob-legswing':'legswing', 'mob-ankle':'ankle', 'mob-tspine':'tspine', 'mob-dislocate':'dislocate',
   'q-splitstep':'splitstep-quiet', 'q-skater':'skater-quiet', 'q-rot':'woodchop-band',
+  'p-wristecc':'wristecc', 'p-pronsup':'pronsup', 'p-calfecc':'calfecc', 'p-tib':'tibraise', 'p-wallsit':'wallsit',
 };
 const YT_OF = {
   'g-rope':'jump rope footwork technique', 'g-splitstep':'padel split step drill', 'h-splitstep':'padel split step drill',
@@ -1098,6 +1204,8 @@ const YT_OF = {
   'h-scap':'scapular push up technique', 'h-plank':'plank shoulder taps technique',
   'mob-legswing':'leg swings hip mobility', 'mob-ankle':'knee to wall ankle mobility', 'mob-tspine':'thread the needle thoracic mobility', 'mob-dislocate':'band shoulder dislocates',
   'q-splitstep':'quiet split step footwork no jump', 'q-skater':'skater step no jump low impact', 'q-rot':'band woodchopper rotation',
+  'p-wristecc':'eccentric wrist extension tennis elbow', 'p-pronsup':'hammer pronation supination exercise', 'p-calfecc':'eccentric single leg calf raise achilles',
+  'p-tib':'tibialis raise wall', 'p-wallsit':'wall sit technique knee',
 };
 /* Padel-Bezug: wobei hilft die Übung auf dem Court (Schlüssel wie SKILLS im Tagebuch) */
 const PADEL_OF = {
@@ -1109,6 +1217,7 @@ const PADEL_OF = {
   'deadbug':['bandeja','volley'], 'h-plank':['volley','bandeja'],
   'mob-9090':['move','wall'], 'mob-wgs':['move','wall'], 'mob-squat':['move','volley'], 'mob-legswing':['move'], 'mob-ankle':['move','return'],
   'mob-tspine':['smash','bandeja','wall'], 'mob-dislocate':['smash','lob','bandeja'],
+  'p-wristecc':['volley','bandeja','smash'], 'p-pronsup':['volley','bandeja'], 'p-calfecc':['move','return'], 'p-tib':['move'], 'p-wallsit':['move','volley'],
 };
 const skillName = k => (SKILLS.find(x => x[0] === k) || [k, k])[1];
 const padelLine = id => (PADEL_OF[id] || []).map(skillName).join(' · ');
@@ -1124,6 +1233,7 @@ const SWAP_ALT = {
   'deadbug':['h-plank','h-pallof'], 'h-plank':['deadbug','h-scap'],
   'mob-9090':['mob-wgs','mob-squat'], 'mob-wgs':['mob-9090','h-lungerot'], 'mob-squat':['mob-9090','mob-ankle'],
   'mob-legswing':['mob-wgs','mob-9090'], 'mob-ankle':['mob-squat'], 'mob-tspine':['mob-wgs'], 'mob-dislocate':['h-facepull','h-scap'],
+  'p-wristecc':['p-pronsup'], 'p-pronsup':['p-wristecc'], 'p-calfecc':['p-tib','mob-ankle'], 'p-tib':['p-calfecc'], 'p-wallsit':['h-splitsquat','mob-squat'],
 };
 function swapOptions(s, idx){
   const it = s.items[idx], base = it.origId || it.id;
@@ -1192,6 +1302,7 @@ function cleanSettings(v){
   const st = Object.assign({}, DEFAULT_SETTINGS, isObj(v) ? v : {});
   if (!MODES[st.mode]) st.mode = 'gym';
   if (!CONTEXTS[st.context]) st.context = 'normal';
+  if (!PROGRAMS[st.program]) st.program = 'full';
   if (![30, 40, 45].includes(st.workSec)) st.workSec = 40;
   if (!Array.isArray(st.customTopics)) st.customTopics = [];
   st.customTopics = st.customTopics.filter(t => typeof t === 'string').slice(0, 50);
@@ -1216,7 +1327,7 @@ function repairSession(s){
   return s;
 }
 
-const DEFAULT_SETTINGS = { mode:'gym', context:'normal', sound:true, vibrate:true, autoStart:true, shortRest:false, workSec:40, useExerciseWork:true, showAnim:true, voice:true, countdown:true, sides:true, quiet:false, mobility:false, keepAwake:true, customTopics:[] };
+const DEFAULT_SETTINGS = { mode:'gym', context:'normal', sound:true, vibrate:true, autoStart:true, shortRest:false, workSec:40, useExerciseWork:true, showAnim:true, voice:true, countdown:true, sides:true, quiet:false, mobility:false, keepAwake:true, program:'full', customTopics:[] };
 const S = {
   view:'home',
   settings: cleanSettings(load(LS.settings, {})),
@@ -1239,9 +1350,9 @@ const persistSession  = () => S.session ? save(LS.session, S.session) : localSto
 /* =========================================================
    SESSION LOGIK
    ========================================================= */
-function buildItems(mode, ctx){
+function buildItems(mode, ctx, prog = S.settings.program){
   const items = [];
-  planFor(mode, ctx).forEach(b => {
+  planFor(mode, ctx, prog).forEach(b => {
     let replaced = false;
     b.items.forEach(raw => {
       let it = typeof raw === 'string' ? { id: raw } : raw;
@@ -1250,7 +1361,7 @@ function buildItems(mode, ctx){
       let rest = b.rest;
       if (mode === 'home' && S.settings.shortRest && b.block !== 'warm') rest = Math.min(rest, 35);
       let entry = { id: it.id, block: b.block, sets: it.sets || ex.sets, setsLabel: it.setsLabel || ex.setsLabel, rest, restLabel: rest !== b.rest ? `${rest} Sek.` : b.restLabel };
-      if (ctx === 'before' && STRENGTH_BLOCKS.includes(b.block) && entry.sets > 2){ entry.sets = 2; entry.setsLabel = '2 Sätze'; }   // Vor Padel: ein Satz weniger
+      if (ctx === 'before' && [...STRENGTH_BLOCKS, 'prev'].includes(b.block) && entry.sets > 2){ entry.sets = 2; entry.setsLabel = '2 Sätze'; }   // Vor Padel: ein Satz weniger
       if (ctx === 'after' && ex.heavy){
         if (replaced) return;               // zweite schwere Übung entfällt
         replaced = true;
@@ -1271,6 +1382,7 @@ const LOGTYPE = {
   'g-latlunge':'kg', 'g-bss':'kg', 'g-pallof':'kg', 'g-mbthrow':'kg', 'g-facepull':'kg', 'g-er':'kg',
   'h-latlunge':'reps', 'h-splitsquat':'reps', 'h-skater':'reps', 'h-pallof':'reps', 'h-rot':'reps', 'q-skater':'reps', 'q-rot':'reps',
   'deadbug':'reps', 'h-facepull':'reps', 'h-scap':'reps', 'h-plank':'reps',
+  'p-wristecc':'kg', 'p-pronsup':'reps', 'p-calfecc':'reps', 'p-tib':'reps',
 };
 const isPerSide = id => /\s\/\s*Seite/.test(EX[id].reps);
 const repRange = id => { const m = EX[id].reps.match(/(\d+)(?:\s*–\s*(\d+))?/); return m ? [+m[1], +(m[2] || m[1])] : [10, 10]; };
@@ -1316,10 +1428,10 @@ function logTarget(){
 }
 
 function newSession(){
-  const { mode, context } = S.settings;
-  const items = buildItems(mode, context);
+  const { mode, context } = S.settings, program = context === 'match' ? 'full' : S.settings.program;
+  const items = buildItems(mode, context, program);
   S.session = {
-    mode, context, items, idx:0, set:0, phase:'ready',
+    mode, context, program, items, idx:0, set:0, phase:'ready',
     endAt:null, total:0, remaining:null, paused:false,
     done: items.map(it => Array(it.sets).fill(false)),
     log: items.map(it => Array(it.sets).fill(null)),
@@ -1504,7 +1616,7 @@ function finishSession(){
   const entry = {
     id: 's' + Date.now(), date: s.startedAt, end: Date.now(),
     duration: Math.max(1, activeSec(s)),
-    mode: s.mode, context: s.context, setsDone: done, setsTotal: total,
+    mode: s.mode, context: s.context, program: s.program || 'full', setsDone: done, setsTotal: total,
     exercises: s.items.filter((it,i) => s.done[i].some(Boolean)).length, rating: null, logs,
   };
   if (done > 0){ S.history.unshift(entry); persistHistory(); }
@@ -1683,7 +1795,7 @@ function viewHome(){
   const sess = S.session;
 
   return `
-  <header class="brand">${ICON.ball}<div class="grow"><h1>Padel <span>Fit</span></h1><p>Athletik in 30 Minuten</p></div>${accountPill()}</header>
+  <header class="brand">${ICON.ball}<div class="grow"><h1>Padel <span>Fit</span></h1><p>Athletik für Padel</p></div>${accountPill()}</header>
 
   ${sess ? `<div class="section"><div class="card resume">
       <div class="grow"><div class="label">Laufende Session</div>
@@ -1697,6 +1809,9 @@ function viewHome(){
           <div class="ico">${m.ico}</div><h3>${m.name}</h3><p>${planMin(planFor(k, st.context))} Min.</p>
         </button>`).join('')}
     </div>
+    ${st.context === 'match' ? '' : `<div class="seg prog" role="group" aria-label="Programm">${Object.entries(PROGRAMS).map(([k,p]) =>
+      `<button class="${st.program===k?'on':''}" data-act="prog" data-v="${k}" aria-pressed="${st.program===k}">${p.name}<small>${planMin(planFor(st.mode, st.context, k))} Min.</small></button>`).join('')}</div>
+    ${PROG_NOTE[st.program] ? `<p class="ctx-note">${PROG_NOTE[st.program]}</p>` : ''}`}
     ${st.context === 'match' ? '' : `<button class="quiet-tgl ${st.mobility?'on':''}" data-act="toggle" data-v="mobility" aria-pressed="${!!st.mobility}">
       <span>🧘</span><span class="grow"><b>Mobility vorab</b><small>${st.mobility ? 'Aktiv – +5 Min. Dehnen & Mobilisieren' : '+5 Min. Dehnen & Mobilisieren vor dem Training'}</small></span><i class="mini-sw"></i></button>`}
     ${st.mode === 'home' ? `<button class="quiet-tgl ${st.quiet?'on':''}" data-act="toggle" data-v="quiet" aria-pressed="${!!st.quiet}">
@@ -3199,6 +3314,7 @@ root.addEventListener('click', e => {
       accountAction(act); break;
     case 'mode': S.settings.mode = v; persistSettings(); render(); break;
     case 'ctx': S.settings.context = v; persistSettings(); render(); break;
+    case 'prog': if (PROGRAMS[v]){ S.settings.program = v; persistSettings(); render(); } break;
     case 'start': unlockAudio(); unlockSpeech(); newSession(); S.view = 'player'; requestWake(); render(); break;
     case 'resume': unlockAudio(); unlockSpeech(); S.view = 'player'; requestWake(); render(); break;
     case 'main':
