@@ -1403,7 +1403,8 @@ function swapItem(idx, id){
   it.replacedFrom = id === it.origId ? null : EX[it.origId].name;
   s.log[idx] = Array(it.sets).fill(null);       // andere Übung: alte Gewichte passen nicht
   S.sheet = null;
-  gotoItem(idx);
+  if (s.phase === 'rest'){ persistSession(); render(); }   // in der Pause: Pause läuft weiter
+  else gotoItem(idx);
   toast(`Getauscht: ${EX[id].name}`);
 }
 
@@ -2673,10 +2674,11 @@ async function sync(pullAlways = false){
     const st = load(LS_ACC.sync, null) || freshSync();
     const dm = diffColl(S.matches, st.known.matches), dw = diffColl(S.history, st.known.workouts);
     const state = { last:S.last, customTopics:S.settings.customTopics || [] }, sh = hashStr(JSON.stringify(state));
-    let sendState = sh !== st.stateHash;
+    // Erster Abgleich eines Geräts: Zustand (letzte Gewichte, Themen) erst laden, nie den leeren lokalen Stand hochschieben
+    let sendState = sh !== st.stateHash && st.lastSync > 0;
     if (!pullAlways && !sendState && !dm.put.length && !dm.del.length && !dw.put.length && !dw.del.length && Date.now() - S.auth.lastSync < 30000) return;
     S.auth.sync = 'syncing'; refreshSyncBadge();
-    let changed = false;
+    let changed = false, stateRej = false;
     do {
       const CH = 150;
       const mp = dm.put.splice(0, CH), md = dm.del.splice(0, CH), wp = dw.put.splice(0, CH), wd = dw.del.splice(0, CH);
@@ -2689,11 +2691,13 @@ async function sync(pullAlways = false){
       wp.forEach(([x, h]) => st.known.workouts[x.id] = h); wd.forEach(id => delete st.known.workouts[id]);
       if (rej.matches.length || rej.workouts.length) console.warn('Vom Server abgelehnt (ungültig):', rej);
       if (sendState && !r.data.stateRejected) st.stateHash = sh;
+      if (r.data.stateRejected) stateRej = true;
       const pushed = { matches: new Set(mp.map(x => x[0].id)), workouts: new Set(wp.map(x => x[0].id)) };
       changed = applyIncoming(r.data, st, pushed, sendState) || changed;
       st.lastSync = r.data.serverTime; sendState = false;
     } while (dm.put.length || dm.del.length || dw.put.length || dw.del.length);
     save(LS_ACC.sync, st);
+    if (hashStr(JSON.stringify({ last:S.last, customTopics:S.settings.customTopics || [] })) !== st.stateHash && !stateRej) syncAgain = true;   // zusammengeführten Stand hochladen
     if (changed){ S.matches.sort((a, b) => b.date - a.date); S.history.sort((a, b) => b.date - a.date); saveDataRaw(); }
     S.auth.sync = 'ok'; S.auth.lastSync = Date.now();
     if (changed && ['home', 'matches', 'history', 'account'].includes(S.view) && !S.sheet) render(); else refreshSyncBadge();
