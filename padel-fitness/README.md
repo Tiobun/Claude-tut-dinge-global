@@ -24,6 +24,7 @@ Sie braucht keine Installation, keine Internetverbindung und kein Konto. Der For
 - Übungen mit Suche und Filtern (Bereich, Gym/Zuhause/Leise, Schlag); Schwachstellen aus dem Match-Tagebuch als Schnellfilter
 - Padel-Tagebuch mit drei Arten – Match, Training (Trainer, Themen, Sicherheit, Trainer-Tipp) und Freies Spiel (Format, Fokus). Match: Ergebnis (Games pro Satz), Partner, Gegner, Seite, Ort, Art, Leistung, optionale Uhr-Daten (Ø/Max Puls, Kalorien, Zeit in Zone 4–5), Schlag-Bewertungen, Beschwerden, Notizen
 - Smartes Eintragen: neue Einträge übernehmen Partner, Ort, Dauer, Seite, Art/Format und Trainer vom letzten Eintrag derselben Art; Vorschlags-Chips für häufige Partner, Gegner, Orte und Trainer; Bilanz gegen die eingetragenen Gegner direkt im Formular
+- Wochenziele (Standard 3× Padel + 2× Athletik) mit Fortschritt und Serie („🔥 3 Wochen Ziel erreicht“) auf der Startseite; geplante Padel-Termine im Padel-Tab: am Vortag Vorschlag „Vor Padel“, am Tag selbst die „Spieltag“-Aktivierung, danach Erinnerung zum Eintragen. Ziele und Termine werden mit dem Konto synchronisiert
 - Padel-Tab als Tagebuch: nach Monaten gruppiert (ältere eingeklappt), Filter nach Art, letzter Trainer-Tipp
 - Statistik → Padel → „Mit wem & wo“: Siegquote nach Partner, Seite und Gegner inkl. „Härtester Gegner“
 - Statistik mit Zeitraum (30 Tage / 3 / 12 Monate / alle) und drei Bereichen:

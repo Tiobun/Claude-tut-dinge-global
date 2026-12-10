@@ -50,6 +50,9 @@ export const Workout = z.object({
 export const State = z.object({
   last: record(z.object({ date: int(0, MAX_TS), sets: z.array(LogSet).max(20) }), 100).default({}),
   customTopics: z.array(str(24)).max(50).default([]),
+  // Wochenziele und geplante Padel-Termine (optional: ältere App-Versionen senden sie nicht)
+  goals: z.object({ padel: int(0, 14), ath: int(0, 14), at: int(0, MAX_TS) }).optional(),
+  plans: z.object({ at: int(0, MAX_TS), items: z.array(z.object({ id: Id, date: int(0, MAX_TS), kind: z.enum(['match', 'training', 'free']) })).max(60) }).optional(),
 });
 
 // Sync: Datensätze werden einzeln geprüft (ungültige werden gemeldet, nicht der ganze Request abgelehnt)

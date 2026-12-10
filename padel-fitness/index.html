@@ -286,6 +286,25 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .fld2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .seg.two{grid-template-columns:1fr 1fr}
 .chips.wrap{flex-wrap:wrap;overflow:visible}
+.goal-card{display:grid;gap:12px;padding:14px 16px}
+.gc-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gc-h b{font-size:1rem}.gc-h .link{margin-left:auto}
+.streak{font-size:.78rem;font-weight:800;color:#ffb86b;background:rgba(255,184,107,.12);padding:3px 8px;border-radius:999px}
+.gm-h{display:flex;justify-content:space-between;font-size:.9rem;font-weight:700;margin-bottom:6px}
+.gm-h b{font-variant-numeric:tabular-nums}.gm-h small{color:var(--muted);font-weight:600}
+.gm-bar{display:flex;gap:4px}.gm-bar i{flex:1;height:10px;border-radius:4px;background:var(--surface2)}
+.gm-bar i.on{background:var(--gc)}.gm-bar i.x{flex:.6}
+.gc-next{text-align:left;font-size:.86rem;color:var(--muted);padding:8px 10px;border-radius:10px;background:var(--surface2)}
+.gc-next b{color:var(--text)}
+.plans-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.plan{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+.plan .ico{font-size:1.2rem}.plan small{display:block;color:var(--muted);font-size:.8rem}.plan b{font-size:.92rem}
+.plan.open{border-color:var(--accent);flex-wrap:wrap}
+.plan.open .grow{flex:1 1 calc(100% - 44px)}
+.plan.open .btn{margin-left:34px;flex:1}
+.plan .grow{min-width:0}
+.plans-empty{font-size:.86rem;margin:0}
+.icon-btn.sm{width:36px;height:36px}.icon-btn.sm svg{width:16px;height:16px}
 .sugg-row{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
 .chip.mini{padding:6px 11px;font-size:.8rem;font-weight:600}
 .h2h-line{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.84rem;color:var(--muted);margin:-2px 0 12px}
@@ -1313,7 +1332,22 @@ function cleanSettings(v){
   if (![30, 40, 45].includes(st.workSec)) st.workSec = 40;
   if (!Array.isArray(st.customTopics)) st.customTopics = [];
   st.customTopics = st.customTopics.filter(t => typeof t === 'string').slice(0, 50);
+  st.goals = cleanGoals(st.goals) || { padel:3, ath:2, at:0 };
+  st.plans = cleanPlans(st.plans) || { at:0, items:[] };
   return st;
+}
+/* Wochenziele & geplante Padel-Termine (werden als Ganzes synchronisiert: neuere Änderung gewinnt) */
+const PLAN_KINDS = ['match','training','free'];
+const gInt = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
+function cleanGoals(g){
+  if (!isObj(g) || !gInt(g.padel, 14) || !gInt(g.ath, 14)) return null;
+  return { padel:g.padel, ath:g.ath, at: Number.isFinite(g.at) ? g.at : 0 };
+}
+function cleanPlans(p){
+  if (!isObj(p) || !Array.isArray(p.items)) return null;
+  const items = p.items.filter(x => isObj(x) && typeof x.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.id) && Number.isFinite(x.date) && PLAN_KINDS.includes(x.kind))
+    .map(x => ({ id:x.id, date:x.date, kind:x.kind })).sort((a, b) => a.date - b.date).slice(-60);
+  return { at: Number.isFinite(p.at) ? p.at : 0, items };
 }
 function cleanLast(v){
   if (!isObj(v)) return {};
@@ -1334,7 +1368,8 @@ function repairSession(s){
   return s;
 }
 
-const DEFAULT_SETTINGS = { mode:'gym', context:'normal', sound:true, vibrate:true, autoStart:true, shortRest:false, workSec:40, useExerciseWork:true, showAnim:true, voice:true, countdown:true, sides:true, quiet:false, mobility:false, keepAwake:true, program:'full', customTopics:[] };
+const DEFAULT_SETTINGS = { mode:'gym', context:'normal', sound:true, vibrate:true, autoStart:true, shortRest:false, workSec:40, useExerciseWork:true, showAnim:true, voice:true, countdown:true, sides:true, quiet:false, mobility:false, keepAwake:true, program:'full', customTopics:[],
+  goals:{ padel:3, ath:2, at:0 }, plans:{ at:0, items:[] } };
 const S = {
   view:'home',
   settings: cleanSettings(load(LS.settings, {})),
@@ -1792,7 +1827,46 @@ const CTX_NOTE = {
   match:'Aktivierung ohne Geräte, ca. 30–60 Min. vor dem Match.',
   after:'Sprünge und schwere Übungen werden durch Mobilisation ersetzt.',
 };
+/* ---------- Wochenziele & Termine ---------- */
+const sameDay = (a, b) => dayStart(a) === dayStart(b);
+function weekCounts(ws){ const we = ws + 7*DAY;
+  return { padel: S.matches.filter(m => m.date >= ws && m.date < we).length, ath: S.history.filter(h => h.date >= ws && h.date < we).length }; }
+const goalMet = c => { const g = S.settings.goals; return (g.padel || g.ath) && c.padel >= g.padel && c.ath >= g.ath; };
+function goalStreak(){
+  const ws = weekStart(Date.now()); let n = goalMet(weekCounts(ws)) ? 1 : 0;
+  for (let w = ws - 7*DAY, i = 0; i < 104; w -= 7*DAY, i++){ if (!goalMet(weekCounts(w))) break; n++; }
+  return n;
+}
+const planList = () => S.settings.plans.items;
+const upcomingPlans = () => planList().filter(p => p.date >= dayStart(Date.now()));
+// Geplant, aber noch nicht eingetragen (gestern oder heute, Termin vorbei)
+const openPlans = () => planList().filter(p => p.date < Date.now() && p.date >= dayStart(Date.now()) - DAY && !S.matches.some(m => kindOf(m) === p.kind && sameDay(m.date, p.date)));
+function setPlans(items){ S.settings.plans = { at: Date.now(), items: items.sort((a, b) => a.date - b.date).slice(-60) }; persistSettings(); }
+const planWhen = ts => { const d = new Date(ts), t0 = dayStart(Date.now()), dd = Math.round((dayStart(ts) - t0) / DAY);
+  const day = dd === 0 ? 'Heute' : dd === 1 ? 'Morgen' : dd === -1 ? 'Gestern' : fmtDay(ts);
+  return day + (d.getHours() || d.getMinutes() ? ` · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}` : ''); };
+const meter = (ico, lbl, v, goal, col) => `<div class="gm"><div class="gm-h"><span>${ico} ${lbl}</span><b>${v}<small> / ${goal}</small>${goal && v >= goal ? ' ✓' : ''}</b></div>
+  <div class="gm-bar" role="img" aria-label="${lbl}: ${v} von ${goal}">${Array.from({ length: Math.max(goal, Math.min(v, 10)) }, (_, i) => `<i class="${i < v ? 'on' : ''} ${i >= goal ? 'x' : ''}" style="--gc:${col}"></i>`).join('')}</div></div>`;
+function goalCard(){
+  const g = S.settings.goals, c = weekCounts(weekStart(Date.now())), streak = goalStreak(), next = upcomingPlans()[0];
+  return `<div class="card goal-card">
+    <div class="gc-h"><b>Diese Woche</b>${streak ? `<span class="streak">🔥 ${streak} ${streak === 1 ? 'Woche' : 'Wochen'} Ziel erreicht</span>` : ''}<button class="link" data-act="nav" data-v="settings" aria-label="Wochenziele ändern">Ziele</button></div>
+    ${g.padel ? meter('🎾', 'Padel', c.padel, g.padel, '#338ced') : ''}${g.ath ? meter('🏋️', 'Athletik', c.ath, g.ath, '#d28e05') : ''}
+    ${next ? `<button class="gc-next" data-act="nav" data-v="matches">📅 Nächster Termin: <b>${planWhen(next.date)}</b> · ${KINDS[next.kind].name}</button>` : ''}
+  </div>`;
+}
 function playedYesterday(){ const t0 = new Date(); t0.setHours(0,0,0,0); const y0 = t0.getTime() - DAY; return S.matches.some(m => m.date >= y0 && m.date < t0.getTime()); }
+function ctxSuggestion(){
+  const ctx = S.settings.context, now = Date.now(), t0 = dayStart(now);
+  const today = planList().find(p => sameDay(p.date, now) && p.date > now - 3*3600e3 && !S.matches.some(m => sameDay(m.date, now)));
+  const tomorrow = planList().find(p => p.date >= t0 + DAY && p.date < t0 + 2*DAY);
+  const chip = (v, s) => ctx === v ? '' : `<button class="sugg-chip" data-act="ctx" data-v="${v}">${s}</button>`;
+  if (today) return chip('match', `🎾 Heute Padel geplant${planWhen(today.date).includes(':') ? ' (' + planWhen(today.date).split('· ')[1] + ')' : ''} – „Spieltag“-Aktivierung`);
+  if (playedYesterday()) return chip('after', '🎾 Gestern Padel gespielt – auf „Nach Padel“ stellen');
+  if (tomorrow) return chip('before', '📅 Morgen Padel geplant – auf „Vor Padel“ stellen');
+  if (loadStatus().ratio > 1.3) return chip('after', '🔥 Hohe Belastung diese Woche – auf „Nach Padel“ stellen');
+  return '';
+}
 function viewHome(){
   const st = S.settings, plan = planFor(st.mode, st.context);
   const items = buildItems(st.mode, st.context);
@@ -1828,8 +1902,7 @@ function viewHome(){
   <div class="section"><span class="label">Padel-Kontext</span>
     <div class="seg four">${Object.entries(CONTEXTS).map(([k,c]) => `<button class="${st.context===k?'on':''}" data-act="ctx" data-v="${k}">${c.name}</button>`).join('')}</div>
     ${CTX_NOTE[st.context] ? `<p class="ctx-note">${CTX_NOTE[st.context]}</p>` : ''}
-    ${st.context !== 'after' ? (playedYesterday() ? `<button class="sugg-chip" data-act="ctx" data-v="after">🎾 Gestern Padel gespielt – auf „Nach Padel“ stellen</button>`
-      : (loadStatus().ratio > 1.3 ? `<button class="sugg-chip" data-act="ctx" data-v="after">🔥 Hohe Belastung diese Woche – auf „Nach Padel“ stellen</button>` : '')) : ''}
+    ${ctxSuggestion()}
   </div>
 
   <div class="section"><span class="label">Dein Plan heute</span>
@@ -1850,8 +1923,9 @@ function viewHome(){
   <div class="sticky-cta"><button class="btn btn-primary" data-act="start">▶&nbsp; ${sess ? 'Neue Session starten' : 'Training starten'}</button></div>
 
   <div class="section"><span class="label">Fortschritt</span>
-    <div class="stats">
-      <div class="stat"><div class="v">${thisWeek}</div><div class="k">Sessions diese Woche</div></div>
+    ${goalCard()}
+    <div class="stats" style="margin-top:10px">
+      <div class="stat"><div class="v">${S.history.length}</div><div class="k">Sessions gesamt</div></div>
       <div class="stat"><div class="v">${last ? `${new Date(last.date).getDate()}. ${MONTHS[new Date(last.date).getMonth()]}` : '–'}</div><div class="k">${last ? `Zuletzt · ${MODES[last.mode].short}, ${fmtMin(last.duration)}` : 'Noch keine Session'}</div></div>
     </div>
   </div>`;
@@ -1934,6 +2008,13 @@ function viewSettings(){
     <div class="set-row"><div><div class="t">Kürzere Pausen zuhause</div><div class="d">Ohne Zusatzgewicht: Pausen auf ca. 35 Sek. verkürzen</div></div>${sw('shortRest')}</div>
     <div class="set-row"><div><div class="t">Leise-Modus zuhause</div><div class="d">Ersetzt Sprünge und Wandwürfe durch ruhige Varianten</div></div>${sw('quiet')}</div>
     <div class="set-row"><div><div class="t">Mobility vorab</div><div class="d">5 Min. Mobility-Abschnitt vor jedem Training</div></div>${sw('mobility')}</div>
+  </div>
+  <div class="section card">
+    <span class="label">Wochenziele</span>
+    <div class="set-row"><div><div class="t">🎾 Padel pro Woche</div><div class="d">Matches, Training & freies Spiel</div></div>
+      <div class="mini-seg">${[1,2,3,4,5].map(v => `<button class="${st.goals.padel===v?'on':''}" data-act="goal" data-v="padel:${v}">${v}</button>`).join('')}</div></div>
+    <div class="set-row"><div><div class="t">🏋️ Athletik pro Woche</div><div class="d">Sessions mit Padel Fit</div></div>
+      <div class="mini-seg">${[0,1,2,3,4].map(v => `<button class="${st.goals.ath===v?'on':''}" data-act="goal" data-v="ath:${v}">${v}</button>`).join('')}</div></div>
   </div>
   <div class="section card">
     <span class="label">Daten</span>
@@ -2144,6 +2225,17 @@ function viewSheet(){
       <button class="btn btn-ghost" data-act="closesheet">Abbrechen</button></div></div></div>`;
   }
   if (S.sheet === 'migrate') return migrateSheet();
+  if (S.sheet === 'plan' && S.planDraft){
+    const d = S.planDraft;
+    return `<div class="overlay modal" data-act="closesheet"><div class="sheet" data-stop>
+      <h2>Padel-Termin planen</h2>
+      <div class="seg" style="margin:12px 0">${PLAN_KINDS.map(k => `<button class="${d.kind === k ? 'on' : ''}" data-act="plankind" data-v="${k}">${KINDS[k].ico} ${KINDS[k].short || KINDS[k].name}</button>`).join('')}</div>
+      <div class="chips wrap" style="margin-bottom:12px">${[0,1,2,3,4,5,6].map(i => { const t = dayStart(Date.now()) + i*DAY;
+        return `<button class="chip mini ${sameDay(d.date, t) ? 'on' : ''}" data-act="planday" data-v="${i}">${i === 0 ? 'Heute' : i === 1 ? 'Morgen' : DAYS[new Date(t).getDay()]}</button>`; }).join('')}</div>
+      <label class="fld"><span>Datum & Uhrzeit</span><input type="datetime-local" id="plandate" value="${toLocalInput(d.date)}"></label>
+      <div class="acts"><button class="btn btn-primary" data-act="plansave">Speichern</button>
+      <button class="btn btn-ghost" data-act="closesheet">Abbrechen</button></div></div></div>`;
+  }
   if (S.sheet === 'reset'){
     const acc = S.auth.user;
     return `<div class="overlay modal" data-act="closesheet"><div class="sheet" data-stop>
@@ -2853,18 +2945,29 @@ function viewStats(){
 }
 
 /* ---------- Padel-Tab: Tagebuch nach Monaten ---------- */
+function plansSection(){
+  const open = openPlans(), up = upcomingPlans().filter(p => !open.includes(p)).slice(0, 6);
+  return `<div class="section plans"><div class="plans-h"><span class="label" style="margin:0">Geplant</span><button class="btn btn-ghost btn-sm" data-act="plannew">+ Termin</button></div>
+    ${open.map(p => `<div class="plan open"><span class="ico">${KINDS[p.kind].ico}</span><span class="grow"><b>${planWhen(p.date)}</b><small>${KINDS[p.kind].name} geplant – noch nicht eingetragen</small></span>
+      <button class="btn btn-primary btn-sm" data-act="planlog" data-v="${p.id}">Eintragen</button><button class="icon-btn sm" data-act="plandel" data-v="${p.id}" aria-label="Termin entfernen">${ICON.x}</button></div>`).join('')}
+    ${up.map(p => `<div class="plan"><span class="ico">${KINDS[p.kind].ico}</span><span class="grow"><b>${planWhen(p.date)}</b><small>${KINDS[p.kind].name}</small></span>
+      <button class="icon-btn sm" data-act="plandel" data-v="${p.id}" aria-label="Termin entfernen">${ICON.x}</button></div>`).join('')}
+    ${!open.length && !up.length ? `<p class="muted plans-empty">Trag deine nächsten Padel-Termine ein – dann schlägt dir die App am Vortag „Vor Padel“ und am Spieltag die Aktivierung vor.</p>` : ''}
+  </div>`;
+}
 function viewMatches(){
   const all = S.matches, kind = S.mf.kind;
   const head = `<div class="m-top"><div class="grow"><h1 style="font-size:1.6rem;font-weight:900">Padel</h1><p class="muted" style="margin:2px 0 0">Tagebuch: Matches, Training & freies Spiel</p></div>
       ${all.length ? `<button class="btn btn-ghost btn-sm" data-act="stgo" data-v="padel">📊 Auswertung</button>` : ''}</div>
     <div class="section quick-add">${Object.entries(KINDS).map(([k, x]) => `<button class="qa" data-act="mnew" data-v="${k}" style="--kc:${x.col}"><span>${x.ico}</span>${x.name}</button>`).join('')}</div>`;
-  if (!all.length) return head + `<div class="section card empty">Noch nichts eingetragen.<br>Nach dem nächsten Match, Training oder freien Spiel dauert es unter einer Minute. 🎾</div>`;
+  const head2 = head + plansSection();
+  if (!all.length) return head2 + `<div class="section card empty">Noch nichts eingetragen.<br>Nach dem nächsten Match, Training oder freien Spiel dauert es unter einer Minute. 🎾</div>`;
   const tip = lastTip();
   const es = all.filter(m => kind === 'all' || kindOf(m) === kind);
   const groups = [];
   es.forEach(m => { const d = new Date(m.date), k = d.getFullYear() * 12 + d.getMonth(); let g = groups[groups.length - 1]; if (!g || g.k !== k){ g = { k, y:d.getFullYear(), mo:d.getMonth(), items:[] }; groups.push(g); } g.items.push(m); });
   const MONTHS_L = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
-  return head + `
+  return head2 + `
   ${tip ? `<div class="section card tip-card" style="margin-top:14px"><span>💡</span><div><b>Letzter Trainer-Tipp · ${fmtDay(tip.date)}</b><p>${esc(tip.tip)}</p></div></div>` : ''}
   <div class="section chips">${[['all','Alle'], ...Object.entries(KINDS).map(([k, x]) => [k, x.ico + ' ' + x.name])].map(([k, n]) => `<button class="chip ${kind === k ? 'on' : ''}" data-act="mkindf" data-v="${k}">${n}</button>`).join('')}</div>
   ${groups.length ? groups.map((g, i) => {
@@ -2964,13 +3067,15 @@ function pendingChanges(){
   return a.put.length + a.del.length + b.put.length + b.del.length;
 }
 
+const stateObj = () => ({ last:S.last, customTopics:S.settings.customTopics || [], goals:S.settings.goals, plans:S.settings.plans });
+const stateHashOf = s => hashStr(JSON.stringify({ last:s.last || {}, customTopics:s.customTopics || [], goals:s.goals || null, plans:s.plans || null }));
 async function sync(pullAlways = false){
   if (!S.auth.user) return;
   if (syncRunning){ syncAgain = true; return syncRunning; }
   syncRunning = (async () => {
     const st = load(LS_ACC.sync, null) || freshSync();
     const dm = diffColl(S.matches, st.known.matches), dw = diffColl(S.history, st.known.workouts);
-    const state = { last:S.last, customTopics:S.settings.customTopics || [] }, sh = hashStr(JSON.stringify(state));
+    const state = stateObj(), sh = stateHashOf(state);
     // Erster Abgleich eines Geräts: Zustand (letzte Gewichte, Themen) erst laden, nie den leeren lokalen Stand hochschieben
     let sendState = sh !== st.stateHash && st.lastSync > 0;
     if (!pullAlways && !sendState && !dm.put.length && !dm.del.length && !dw.put.length && !dw.del.length && Date.now() - S.auth.lastSync < 30000) return;
@@ -2994,7 +3099,7 @@ async function sync(pullAlways = false){
       st.lastSync = r.data.serverTime; sendState = false;
     } while (dm.put.length || dm.del.length || dw.put.length || dw.del.length);
     save(LS_ACC.sync, st);
-    if (hashStr(JSON.stringify({ last:S.last, customTopics:S.settings.customTopics || [] })) !== st.stateHash && !stateRej) syncAgain = true;   // zusammengeführten Stand hochladen
+    if (stateHashOf(stateObj()) !== st.stateHash && !stateRej) syncAgain = true;   // zusammengeführten Stand hochladen
     if (changed){ S.matches.sort((a, b) => b.date - a.date); S.history.sort((a, b) => b.date - a.date); saveDataRaw(); }
     S.auth.sync = 'ok'; S.auth.lastSync = Date.now();
     if (changed && ['home', 'matches', 'history', 'account'].includes(S.view) && !S.sheet) render(); else refreshSyncBadge();
@@ -3021,10 +3126,14 @@ function applyIncoming(d, st, pushed, sentState){
   apply(d.matches || [], S.matches, st.known.matches, pushed.matches);
   apply(d.workouts || [], S.history, st.known.workouts, pushed.workouts);
   if (d.state && !sentState){
-    st.stateHash = hashStr(JSON.stringify({ last:d.state.last || {}, customTopics:d.state.customTopics || [] }));
+    st.stateHash = stateHashOf(d.state);
     Object.entries(d.state.last || {}).forEach(([k, v]) => { if (!S.last[k] || S.last[k].date < v.date){ S.last[k] = v; changed = true; } });
     const topics = [...new Set([...(S.settings.customTopics || []), ...(d.state.customTopics || [])])];
     if (topics.length !== (S.settings.customTopics || []).length){ S.settings.customTopics = topics; changed = true; }
+    const g = cleanGoals(d.state.goals), pl = cleanPlans(d.state.plans);
+    if (g && g.at > (S.settings.goals.at || 0)){ S.settings.goals = g; changed = true; }
+    if (pl && pl.at > (S.settings.plans.at || 0)){ S.settings.plans = pl; changed = true; }
+    if (changed) save(LS.settings, S.settings);
   }
   return changed;
 }
@@ -3353,6 +3462,21 @@ root.addEventListener('click', e => {
       accountAction(act); break;
     case 'mode': S.settings.mode = v; persistSettings(); render(); break;
     case 'ctx': S.settings.context = v; persistSettings(); render(); break;
+    case 'goal': { const [k, n] = v.split(':'); if (['padel','ath'].includes(k)){ S.settings.goals = Object.assign({}, S.settings.goals, { [k]: +n, at: Date.now() }); persistSettings(); render(); } break; }
+    case 'plannew': { const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(19, 0, 0, 0);
+      const last = S.matches[0]; S.planDraft = { kind: last ? kindOf(last) : 'match', date: t.getTime() }; S.sheet = 'plan'; render(); break; }
+    case 'plankind': S.planDraft.kind = v; render(); break;
+    case 'planday': { const old = new Date(S.planDraft.date), t = new Date(dayStart(Date.now()) + (+v)*DAY); t.setHours(old.getHours(), old.getMinutes(), 0, 0); S.planDraft.date = t.getTime(); render(); break; }
+    case 'plansave': {
+      const el = document.getElementById('plandate'), t = el ? new Date(el.value).getTime() : S.planDraft.date;
+      if (!Number.isFinite(t)){ toast('Bitte Datum und Uhrzeit wählen'); break; }
+      if (t < dayStart(Date.now())){ toast('Der Termin liegt in der Vergangenheit'); break; }
+      setPlans([...planList(), { id:'p' + Date.now().toString(36), date:t, kind:S.planDraft.kind }]);
+      S.sheet = null; S.planDraft = null; render(); toast('Termin gespeichert 📅'); break;
+    }
+    case 'plandel': setPlans(planList().filter(p => p.id !== v)); render(); break;
+    case 'planlog': { const pl = planList().find(p => p.id === v); if (!pl) break;
+      S.form = newMatchDraft(pl.kind); S.form.date = pl.date; S.form._plan = pl.id; S.view = 'matchForm'; render(); window.scrollTo(0,0); break; }
     case 'prog': if (PROGRAMS[v]){ S.settings.program = v; persistSettings(); render(); } break;
     case 'start': unlockAudio(); unlockSpeech(); newSession(); S.view = 'player'; requestWake(); render(); break;
     case 'resume': unlockAudio(); unlockSpeech(); S.view = 'player'; requestWake(); render(); break;
@@ -3452,6 +3576,7 @@ root.addEventListener('click', e => {
       if (kind === 'match' && !fullSets(f).length){ toast('Bitte mindestens einen Satz eintragen'); break; }
       f.sets = kind === 'match' ? f.sets.filter(x => x[0] != null || x[1] != null) : [];
       delete f._newTopic;
+      if (f._plan){ const pid = f._plan; delete f._plan; if (planList().some(p => p.id === pid)) setPlans(planList().filter(p => p.id !== pid)); }
       if (kind === 'training') Object.keys(f.trate).forEach(k => { if (!f.topics.includes(k)) delete f.trate[k]; });
       ['partner','opp1','opp2','venue','good','improve','coach','tip','focus'].forEach(k => f[k] = (f[k] || '').trim());
       if (f.avgHr && (f.avgHr < 40 || f.avgHr > 230)) { toast('Ø Puls bitte zwischen 40 und 230'); break; }
