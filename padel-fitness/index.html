@@ -304,6 +304,11 @@ h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
 .plan.open .btn{margin-left:34px;flex:1}
 .plan .grow{min-width:0}
 .plans-empty{font-size:.86rem;margin:0}
+.pause-card{border-color:#6b7a99;border-style:dashed}.pause-card p{margin:0;font-size:.9rem}.pause-card .muted{font-size:.82rem}
+.gc-note{margin:-4px 0 0;font-size:.82rem}
+.gc-h .link + .link{margin-left:10px}
+.pause-note{margin-top:10px}
+.legend i.pz,.hm-legend i.pz{background:transparent;border:1px dashed #6b7a99}
 .icon-btn.sm{width:36px;height:36px}.icon-btn.sm svg{width:16px;height:16px}
 .sugg-row{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
 .chip.mini{padding:6px 11px;font-size:.8rem;font-weight:600}
@@ -1334,6 +1339,7 @@ function cleanSettings(v){
   st.customTopics = st.customTopics.filter(t => typeof t === 'string').slice(0, 50);
   st.goals = cleanGoals(st.goals) || { padel:3, ath:2, at:0 };
   st.plans = cleanPlans(st.plans) || { at:0, items:[] };
+  st.pauses = cleanPauses(st.pauses) || { at:0, items:[] };
   return st;
 }
 /* Wochenziele & geplante Padel-Termine (werden als Ganzes synchronisiert: neuere Änderung gewinnt) */
@@ -1347,6 +1353,15 @@ function cleanPlans(p){
   if (!isObj(p) || !Array.isArray(p.items)) return null;
   const items = p.items.filter(x => isObj(x) && typeof x.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.id) && Number.isFinite(x.date) && PLAN_KINDS.includes(x.kind))
     .map(x => ({ id:x.id, date:x.date, kind:x.kind })).sort((a, b) => a.date - b.date).slice(-60);
+  return { at: Number.isFinite(p.at) ? p.at : 0, items };
+}
+/* Pausen (krank, verletzt, Urlaub): Tage zählen nicht für Ziele, Serie, Ampel und Wochen-Durchschnitte */
+const PAUSE_REASONS = { ill:{ ico:'🤒', name:'Krank' }, injury:{ ico:'🩹', name:'Verletzt' }, vacation:{ ico:'🏖️', name:'Urlaub' }, other:{ ico:'⏸️', name:'Pause' } };
+function cleanPauses(p){
+  if (!isObj(p) || !Array.isArray(p.items)) return null;
+  const items = p.items.filter(x => isObj(x) && typeof x.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.id) && Number.isFinite(x.from)
+      && (x.to === null || (Number.isFinite(x.to) && x.to >= x.from)) && PAUSE_REASONS[x.reason])
+    .map(x => ({ id:x.id, from:x.from, to:x.to, reason:x.reason })).sort((a, b) => a.from - b.from).slice(-100);
   return { at: Number.isFinite(p.at) ? p.at : 0, items };
 }
 function cleanLast(v){
@@ -1369,7 +1384,7 @@ function repairSession(s){
 }
 
 const DEFAULT_SETTINGS = { mode:'gym', context:'normal', sound:true, vibrate:true, autoStart:true, shortRest:false, workSec:40, useExerciseWork:true, showAnim:true, voice:true, countdown:true, sides:true, quiet:false, mobility:false, keepAwake:true, program:'full', customTopics:[],
-  goals:{ padel:3, ath:2, at:0 }, plans:{ at:0, items:[] } };
+  goals:{ padel:3, ath:2, at:0 }, plans:{ at:0, items:[] }, pauses:{ at:0, items:[] } };
 const S = {
   view:'home',
   settings: cleanSettings(load(LS.settings, {})),
@@ -1832,9 +1847,26 @@ const sameDay = (a, b) => dayStart(a) === dayStart(b);
 function weekCounts(ws){ const we = ws + 7*DAY;
   return { padel: S.matches.filter(m => m.date >= ws && m.date < we).length, ath: S.history.filter(h => h.date >= ws && h.date < we).length }; }
 const goalMet = c => { const g = S.settings.goals; return (g.padel || g.ath) && c.padel >= g.padel && c.ath >= g.ath; };
+/* Pausen */
+const pauseList = () => S.settings.pauses.items;
+const pauseEnd = p => p.to == null ? dayStart(Date.now()) : p.to;          // letzter Pausentag (offen = heute)
+const pauseOn = ts => { const d = dayStart(ts); return pauseList().find(p => d >= p.from && d <= pauseEnd(p)) || null; };
+const activePause = () => { const t = dayStart(Date.now()); return pauseList().find(p => p.from <= t && (p.to == null || p.to >= t)) || null; };
+function pausedDaysIn(from, to){                                             // Pausentage in [from, to)
+  let n = 0; if (!pauseList().length) return 0;
+  for (let d = dayStart(from); d < to && d <= dayStart(Date.now()); d = dayStart(d + DAY + 3600e3)) if (pauseOn(d)) n++;
+  return n;
+}
+const weekPaused = ws => pausedDaysIn(ws, ws + 7*DAY) >= 3;
+function setPauses(items){ S.settings.pauses = { at: Date.now(), items: items.sort((a, b) => a.from - b.from).slice(-100) }; persistSettings(); }
+const pauseLabel = p => { const R = PAUSE_REASONS[p.reason]; const f = fmtDay(p.from);
+  return `${R.ico} ${R.name} ${p.to == null ? 'seit ' + f : p.to === p.from ? 'am ' + f : f + ' – ' + fmtDay(p.to)}`; };
 function goalStreak(){
   const ws = weekStart(Date.now()); let n = goalMet(weekCounts(ws)) ? 1 : 0;
-  for (let w = ws - 7*DAY, i = 0; i < 104; w -= 7*DAY, i++){ if (!goalMet(weekCounts(w))) break; n++; }
+  for (let w = ws - 7*DAY, i = 0; i < 104; w -= 7*DAY, i++){
+    if (goalMet(weekCounts(w))) n++;
+    else if (!weekPaused(w)) break;            // Pausenwochen unterbrechen die Serie nicht
+  }
   return n;
 }
 const planList = () => S.settings.plans.items;
@@ -1848,9 +1880,16 @@ const planWhen = ts => { const d = new Date(ts), t0 = dayStart(Date.now()), dd =
 const meter = (ico, lbl, v, goal, col) => `<div class="gm"><div class="gm-h"><span>${ico} ${lbl}</span><b>${v}<small> / ${goal}</small>${goal && v >= goal ? ' ✓' : ''}</b></div>
   <div class="gm-bar" role="img" aria-label="${lbl}: ${v} von ${goal}">${Array.from({ length: Math.max(goal, Math.min(v, 10)) }, (_, i) => `<i class="${i < v ? 'on' : ''} ${i >= goal ? 'x' : ''}" style="--gc:${col}"></i>`).join('')}</div></div>`;
 function goalCard(){
-  const g = S.settings.goals, c = weekCounts(weekStart(Date.now())), streak = goalStreak(), next = upcomingPlans()[0];
+  const g = S.settings.goals, c = weekCounts(weekStart(Date.now())), streak = goalStreak(), next = upcomingPlans()[0], ap = activePause();
+  if (ap) return `<div class="card goal-card pause-card">
+    <div class="gc-h"><b>${pauseLabel(ap)}</b></div>
+    <p>Gute Besserung! Wochenziele, Serie${streak ? ` (🔥 ${streak})` : ''} und Belastungs-Ampel ruhen, bis du wieder fit bist.</p>
+    ${ap.reason === 'ill' ? '<p class="muted">Faustregel: Bei Fieber, Gliederschmerzen oder Husten kein Sport. Danach 2–3 Tage locker einsteigen.</p>' : ''}
+    <button class="btn btn-primary btn-sm" data-act="pauseend">💪 Wieder fit – Pause beenden</button>
+  </div>`;
   return `<div class="card goal-card">
-    <div class="gc-h"><b>Diese Woche</b>${streak ? `<span class="streak">🔥 ${streak} ${streak === 1 ? 'Woche' : 'Wochen'} Ziel erreicht</span>` : ''}<button class="link" data-act="nav" data-v="settings" aria-label="Wochenziele ändern">Ziele</button></div>
+    <div class="gc-h"><b>Diese Woche</b>${streak ? `<span class="streak">🔥 ${streak} ${streak === 1 ? 'Woche' : 'Wochen'} Ziel erreicht</span>` : ''}<button class="link" data-act="pausenew">Pause</button><button class="link" data-act="nav" data-v="settings" aria-label="Wochenziele ändern">Ziele</button></div>
+    ${weekPaused(weekStart(Date.now())) ? '<p class="muted gc-note">⏸ Pause in dieser Woche – zählt nicht gegen deine Serie.</p>' : ''}
     ${g.padel ? meter('🎾', 'Padel', c.padel, g.padel, '#338ced') : ''}${g.ath ? meter('🏋️', 'Athletik', c.ath, g.ath, '#d28e05') : ''}
     ${next ? `<button class="gc-next" data-act="nav" data-v="matches">📅 Nächster Termin: <b>${planWhen(next.date)}</b> · ${KINDS[next.kind].name}</button>` : ''}
   </div>`;
@@ -1862,6 +1901,8 @@ function ctxSuggestion(){
   const tomorrow = planList().find(p => p.date >= t0 + DAY && p.date < t0 + 2*DAY);
   const chip = (v, s) => ctx === v ? '' : `<button class="sugg-chip" data-act="ctx" data-v="${v}">${s}</button>`;
   if (today) return chip('match', `🎾 Heute Padel geplant${planWhen(today.date).includes(':') ? ' (' + planWhen(today.date).split('· ')[1] + ')' : ''} – „Spieltag“-Aktivierung`);
+  const back = !activePause() && pauseList().find(p => p.to != null && p.to < t0 && p.to >= t0 - 7*DAY && p.reason !== 'vacation');
+  if (back && S.settings.program !== 'express' && ctx !== 'match') return `<button class="sugg-chip" data-act="prog" data-v="express">🌱 Zurück nach der Pause – sanft mit „Express“ (15 Min.) einsteigen</button>`;
   if (playedYesterday()) return chip('after', '🎾 Gestern Padel gespielt – auf „Nach Padel“ stellen');
   if (tomorrow) return chip('before', '📅 Morgen Padel geplant – auf „Vor Padel“ stellen');
   if (loadStatus().ratio > 1.3) return chip('after', '🔥 Hohe Belastung diese Woche – auf „Nach Padel“ stellen');
@@ -1877,6 +1918,7 @@ function viewHome(){
 
   return `
   <header class="brand">${ICON.ball}<div class="grow"><h1>Padel <span>Fit</span></h1><p>Athletik für Padel</p></div>${accountPill()}</header>
+  ${activePause() ? `<div class="section">${goalCard()}</div>` : ''}
 
   ${sess ? `<div class="section"><div class="card resume">
       <div class="grow"><div class="label">Laufende Session</div>
@@ -1923,7 +1965,7 @@ function viewHome(){
   <div class="sticky-cta"><button class="btn btn-primary" data-act="start">▶&nbsp; ${sess ? 'Neue Session starten' : 'Training starten'}</button></div>
 
   <div class="section"><span class="label">Fortschritt</span>
-    ${goalCard()}
+    ${activePause() ? '' : goalCard()}
     <div class="stats" style="margin-top:10px">
       <div class="stat"><div class="v">${S.history.length}</div><div class="k">Sessions gesamt</div></div>
       <div class="stat"><div class="v">${last ? `${new Date(last.date).getDate()}. ${MONTHS[new Date(last.date).getMonth()]}` : '–'}</div><div class="k">${last ? `Zuletzt · ${MODES[last.mode].short}, ${fmtMin(last.duration)}` : 'Noch keine Session'}</div></div>
@@ -2017,8 +2059,15 @@ function viewSettings(){
       <div class="mini-seg">${[0,1,2,3,4].map(v => `<button class="${st.goals.ath===v?'on':''}" data-act="goal" data-v="ath:${v}">${v}</button>`).join('')}</div></div>
   </div>
   <div class="section card">
+    <span class="label">Pausen</span>
+    <p class="muted" style="margin:6px 0 10px;font-size:.88rem">Krank, verletzt oder im Urlaub? Pausentage zählen nicht für Wochenziele, Serie, Belastungs-Ampel und Wochen-Durchschnitte.</p>
+    ${pauseList().slice().reverse().slice(0, 6).map(p => `<div class="plan"><span class="grow"><b>${pauseLabel(p)}</b><small>${p.to == null ? 'läuft noch' : (pauseEnd(p) - p.from) / DAY + 1 + ' Tage'}</small></span>
+      ${p.to == null ? `<button class="btn btn-ghost btn-sm" data-act="pauseend">Beenden</button>` : ''}<button class="icon-btn sm" data-act="pausedel" data-v="${p.id}" aria-label="Pause löschen">${ICON.x}</button></div>`).join('')}
+    ${activePause() ? '' : '<button class="btn btn-ghost btn-sm" data-act="pausenew">+ Pause eintragen</button>'}
+  </div>
+  <div class="section card">
     <span class="label">Daten</span>
-    <p class="muted" style="margin:6px 0 12px;font-size:.9rem">${S.auth.user ? 'Gespeichert in deinem Konto und offline auf diesem Gerät.' : 'Gespeichert nur in diesem Browser.'} ${S.history.length} Sessions · ${S.matches.length} Padel-Einträge${lastExport() ? ` · letzter Export ${fmtAgo(lastExport())}` : ''}.</p>
+    <p class="muted data-info" style="margin:6px 0 12px;font-size:.9rem">${S.auth.user ? 'Gespeichert in deinem Konto und offline auf diesem Gerät.' : 'Gespeichert nur in diesem Browser.'} ${S.history.length} Sessions · ${S.matches.length} Padel-Einträge${lastExport() ? ` · letzter Export ${fmtAgo(lastExport())}` : ''}.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <button class="btn btn-ghost btn-sm" data-act="export">Daten exportieren</button>
       <label class="btn btn-ghost btn-sm" style="cursor:pointer">Importieren<input type="file" id="importfile" accept="application/json" hidden></label>
@@ -2225,6 +2274,17 @@ function viewSheet(){
       <button class="btn btn-ghost" data-act="closesheet">Abbrechen</button></div></div></div>`;
   }
   if (S.sheet === 'migrate') return migrateSheet();
+  if (S.sheet === 'pause' && S.pauseDraft){
+    const d = S.pauseDraft, ds = ts => toLocalInput(ts).slice(0, 10);
+    return `<div class="overlay modal" data-act="closesheet"><div class="sheet" data-stop>
+      <h2>Pause eintragen</h2>
+      <div class="chips wrap" style="margin:12px 0">${Object.entries(PAUSE_REASONS).map(([k, r]) => `<button class="chip ${d.reason === k ? 'on' : ''}" data-act="pausereason" data-v="${k}">${r.ico} ${r.name}</button>`).join('')}</div>
+      <div class="fld2"><label class="fld"><span>Seit</span><input type="date" id="pausefrom" value="${ds(d.from)}" max="${ds(Date.now() + 365*DAY)}"></label>
+      <label class="fld"><span>Bis (optional)</span><input type="date" id="pauseto" value="${d.to ? ds(d.to) : ''}"></label></div>
+      <p class="muted" style="font-size:.84rem;margin:8px 0 0">Ohne Enddatum läuft die Pause, bis du auf „Wieder fit“ tippst.</p>
+      <div class="acts"><button class="btn btn-primary" data-act="pausesave">Speichern</button>
+      <button class="btn btn-ghost" data-act="closesheet">Abbrechen</button></div></div></div>`;
+  }
   if (S.sheet === 'plan' && S.planDraft){
     const d = S.planDraft;
     return `<div class="overlay modal" data-act="closesheet"><div class="sheet" data-stop>
@@ -2527,9 +2587,14 @@ function loadEvents(){
   return ev;
 }
 function loadStatus(ev = loadEvents()){
-  const now = Date.now(), sum = (a, b) => ev.filter(e => e.date > now - a * DAY && e.date <= now - b * DAY).reduce((s, e) => s + e.load, 0);
-  const acute = sum(7, 0), chronic = sum(28, 0) / 4;
-  const enough = ev.some(e => e.date < now - 14 * DAY) && chronic > 0;
+  // Vergleich über die letzten 7 bzw. 28 Tage OHNE Pausentage – nach einer Krankheit sieht die Rückkehr sonst wie eine Überlastung aus
+  const keys = [], t0 = dayStart(Date.now());
+  for (let d = t0, i = 0; keys.length < 28 && i < 200; d = dayStart(d - DAY + 3600e3), i++) if (!pauseOn(d)) keys.push(d);
+  const byDay = new Map(); ev.forEach(e => { const k = dayStart(e.date); byDay.set(k, (byDay.get(k) || 0) + e.load); });
+  const sumK = ks => ks.reduce((s, k) => s + (byDay.get(k) || 0), 0);
+  const acute = sumK(keys.slice(0, 7)), chronic = sumK(keys) / 4;
+  const pause = activePause();
+  const enough = !pause && keys.length === 28 && ev.some(e => dayStart(e.date) <= keys[13]) && chronic > 0;
   const ratio = enough ? acute / chronic : null;
   let st = null;
   if (ratio != null){
@@ -2538,7 +2603,7 @@ function loadStatus(ev = loadEvents()){
     else if (ratio >= .8) st = { k:'good', t:'Im grünen Bereich', d:'Deine Belastung passt zu dem, was du gewohnt bist.' };
     else st = { k:'neutral', t:'Weniger als sonst', d:'Etwas ruhigere Woche – Luft nach oben.' };
   }
-  return { acute, chronic, ratio, st };
+  return { acute, chronic, ratio, st, pause };
 }
 
 /* Kalender-Heatmap: letzte 18 Wochen, Mo–So */
@@ -2549,7 +2614,7 @@ function heatmap(ev){
   const lvl = l => !l ? 0 : l < 300 ? 1 : l < 600 ? 2 : l < 900 ? 3 : 4;
   const FILL = ['var(--surface2)', 'rgba(51,140,237,.3)', 'rgba(51,140,237,.55)', 'rgba(51,140,237,.8)', '#5aa6f5'];
   const W = 320, L = 22, T = 16, gap = 2.5, cs = (W - L - (NW - 1) * gap) / NW, H = T + 7 * cs + 6 * gap + 2;
-  let g = '', lastMonth = -1, active = 0;
+  let g = '', lastMonth = -1, active = 0, pauseSeen = false;
   ['Mo','','Mi','','Fr','','So'].forEach((n, r) => { if (n) g += svgTxt(L - 5, T + r * (cs + gap) + cs * .72, n, 'end'); });
   for (let c = 0; c < NW; c++){
     const wk = start + c * 7 * DAY, mo = new Date(wk + 3 * DAY).getMonth();
@@ -2558,13 +2623,15 @@ function heatmap(ev){
       const k = dayStart(wk + r * DAY + 12 * 36e5); if (k > today) continue;
       const d = days.get(k), lv = lvl(d && d.load); if (lv) active++;
       const x = L + c * (cs + gap), y = T + r * (cs + gap);
-      const tip = `${fmtDay(k)}: ${d ? Object.entries(d.items).map(([kk, m]) => `${LOAD_KINDS[kk].name} ${m}′`).join(', ') + ' · Belastung ' + fmtInt(d.load) : 'Ruhetag'}`;
-      g += `<rect x="${x}" y="${y}" width="${cs}" height="${cs}" rx="3" fill="${FILL[lv]}"${k === today ? ' stroke="#eef3ff" stroke-width="1.5"' : ''} data-tip="${tip}"/>`;
+      const pz = !lv && pauseOn(k);
+      const tip = `${fmtDay(k)}: ${d ? Object.entries(d.items).map(([kk, m]) => `${LOAD_KINDS[kk].name} ${m}′`).join(', ') + ' · Belastung ' + fmtInt(d.load) : pz ? PAUSE_REASONS[pz.reason].name : 'Ruhetag'}`;
+      if (pz) pauseSeen = true;
+      g += `<rect x="${x}" y="${y}" width="${cs}" height="${cs}" rx="3" fill="${pz ? 'transparent' : FILL[lv]}"${k === today ? ' stroke="#eef3ff" stroke-width="1.5"' : pz ? ' stroke="#6b7a99" stroke-width="1" stroke-dasharray="2 2"' : ''} data-tip="${tip}"/>`;
     }
   }
   return `<div class="card viz-card"><h3>Aktivitäts-Kalender</h3><div class="viz-sub">Letzte ${NW} Wochen · ${active} aktive Tage · Athletik, Matches, Training & freies Spiel</div>
     <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Kalender der Belastung pro Tag, letzte ${NW} Wochen">${g}</svg>
-    <div class="hm-legend"><span>Ruhetag</span>${FILL.map(f => `<i style="background:${f}"></i>`).join('')}<span>hohe Belastung</span></div></div>`;
+    <div class="hm-legend"><span>Ruhetag</span>${FILL.map(f => `<i style="background:${f}"></i>`).join('')}<span>hohe Belastung</span>${pauseSeen ? '<i class="pz"></i><span>Pause</span>' : ''}</div></div>`;
 }
 
 /* =========================================================
@@ -2604,6 +2671,7 @@ function stackBars({ tb, order, col, axis, tip, ref, aria }){
   for (let v = 0; v <= max + 1e-9; v += step) g += `<line x1="${L}" x2="${W - 4}" y1="${yv(v)}" y2="${yv(v)}" class="grid"/>` + svgTxt(L - 6, yv(v) + 3.5, axis.fmt(v), 'end');
   bs.forEach((b, i) => {
     const x = L + i * slot + (slot - bw) / 2; let y0 = T + ph; const segs = order.filter(o => b[o] > 0);
+    if (b.pause) g += `<rect x="${L + i * slot + 1}" y="${T}" width="${slot - 2}" height="${ph}" rx="4" fill="rgba(147,163,194,.1)" stroke="#6b7a99" stroke-width="1" stroke-dasharray="3 3"/>`;
     segs.forEach((o, j) => {
       const full = b[o] / max * ph, h = full - (j < segs.length - 1 ? 2 : 0), y = y0 - full;
       g += j === segs.length - 1 ? `<path d="${topRounded(x, y, bw, h, 4)}" fill="${col(o)}"/>` : `<rect x="${x}" y="${y + 2}" width="${bw}" height="${Math.max(0, h)}" fill="${col(o)}"/>`;
@@ -2645,7 +2713,7 @@ function trendTag(cur, prev, fmtD){
 
 /* Kennzahlen eines Zeitraums [from, to) */
 function periodKpis(from, to, days){
-  const wk = Math.max(1, days / 7);
+  const wk = Math.max(1, (days - pausedDaysIn(from, to)) / 7);
   const inP = x => x.date >= from && x.date < to;
   const es = S.matches.filter(inP), hs = S.history.filter(inP);
   const ev = loadEvents().filter(inP);
@@ -2690,7 +2758,8 @@ function statsOverview(since){
 
   // Wochen-/Monatsdiagramm: Minuten oder Belastung, gestapelt nach Art
   const unit = S.st.unit, tb = timeBuckets(since, Math.min(...ev.map(e => e.date)));
-  tb.bs.forEach(b => Object.keys(LOAD_KINDS).forEach(o => b[o] = 0));
+  tb.bs.forEach(b => { Object.keys(LOAD_KINDS).forEach(o => b[o] = 0);
+    b.pause = tb.weekly ? weekPaused(b.k) : pausedDaysIn(b.k, new Date(new Date(b.k).getFullYear(), new Date(b.k).getMonth() + 1, 1).getTime()) >= 10; });
   ev.forEach(e => { const b = tb.at(e.date); if (b) b[e.kind] += unit === 'load' ? e.load : e.min / 60; });
   let ref = 0;
   if (unit === 'load' && tb.weekly){       // Ø der 4 abgeschlossenen Wochen vor dieser
@@ -2705,16 +2774,19 @@ function statsOverview(since){
     ref, aria: `${unit === 'load' ? 'Belastung' : 'Stunden'} pro ${tb.weekly ? 'Woche' : 'Monat'} nach Art`,
     tip: (b, segs) => {
       const t = order.reduce((a, o) => a + b[o], 0);
-      if (!t) return `${tb.tipLabel(b)}: keine Aktivität`;
+      if (!t) return `${tb.tipLabel(b)}: ${b.pause ? 'Pause' : 'keine Aktivität'}`;
       const court = ['match', 'training', 'free'].reduce((a, o) => a + b[o], 0);
       return `${tb.tipLabel(b)}: ${fmtVal(t)}${unit === 'min' && court ? ` · Platzzeit ${fmt1(court)} h` : ''} – ${segs.map(o => `${LOAD_KINDS[o].name} ${fmtVal(b[o])}`).join(', ')}`;
     } });
   const ins = insights(since);
+  const pd = pausedDaysIn(since || Date.now() - days * DAY, Date.now() + 1);
+  const pauseNote = pd ? `<div class="section viz-sub pause-note">⏸ ${pd} Pausetag${pd === 1 ? '' : 'e'} im Zeitraum (${[...new Set(pauseList().filter(p => pauseEnd(p) >= (since || 0)).map(p => PAUSE_REASONS[p.reason].name))].join(', ')}) – bei den Werten pro Woche herausgerechnet.</div>` : '';
 
   return `
   ${SS ? `<div class="section load-status big" style="--sc:${SS.c}"><span class="ls-ico">${SS.ico}</span><div><b>${ls.st.t}</b><p>${ls.st.d}</p>
       <p class="ls-num">Letzte 7 Tage ${fmtInt(ls.acute)} · Ø pro Woche ${fmtInt(ls.chronic)} Punkte</p></div>
       <span class="ls-r" data-tip="Belastung der letzten 7 Tage im Verhältnis zum Wochenschnitt der letzten 4 Wochen. 0,8–1,3 gilt als sicherer Bereich.">${fmt1(ls.ratio)}×</span></div>`
+    : ls.pause ? `<div class="section card viz-sub">⏸ ${pauseLabel(ls.pause)} – die Belastungs-Ampel ruht während der Pause. Gute Besserung!</div>`
     : `<div class="section card viz-sub">Belastungs-Ampel: nach zwei Wochen mit Einträgen vergleiche ich deine aktuelle Woche mit deinem Durchschnitt. Letzte 7 Tage: ${fmtInt(ls.acute)} Punkte.</div>`}
 
   <div class="section stats">
@@ -2723,12 +2795,13 @@ function statsOverview(since){
     ${tile(fmt1(cur.athPerW), `Athletik-Sessions / Woche<br>${cur.hs.length} im Zeitraum`, trendTag(cur.athPerW, pv(p => p.athPerW), fmt1))}
     ${tile(cur.q.n ? pct(cur.q.w, cur.q.n) + ' %' : '–', `Siegquote<br>${cur.q.n} Matches · ${cur.q.w} S / ${cur.q.l} N`, cur.q.n ? trendTag(pct(cur.q.w, cur.q.n), pv(p => p.q.n ? pct(p.q.w, p.q.n) : null), v => Math.round(v) + ' Pkt.') : '')}
   </div>
+  ${pauseNote}
 
   <div class="card viz-card">
     <div class="viz-head"><h3>${unit === 'load' ? 'Belastung' : 'Zeit'} pro ${tb.weekly ? 'Woche' : 'Monat'}</h3>
       <div class="mini-seg">${[['min','Minuten'],['load','Belastung']].map(([k, n]) => `<button class="${unit === k ? 'on' : ''}" data-act="stunit" data-v="${k}">${n}</button>`).join('')}</div></div>
     <div class="viz-sub">${unit === 'load' ? 'Belastung = Minuten × Intensität (1–10)' : 'Stunden je Art – Padel-Anteil = Platzzeit'}</div>
-    <div class="legend">${order.map(o => `<span><i style="background:${LOAD_KINDS[o].col}"></i>${LOAD_KINDS[o].name}</span>`).join('')}${ref > 0 ? '<span><i class="dash"></i>Ø 4 Wochen</span>' : ''}</div>
+    <div class="legend">${order.map(o => `<span><i style="background:${LOAD_KINDS[o].col}"></i>${LOAD_KINDS[o].name}</span>`).join('')}${ref > 0 ? '<span><i class="dash"></i>Ø 4 Wochen</span>' : ''}${tb.bs.some(b => b.pause) ? '<span><i class="pz"></i>Pause</span>' : ''}</div>
     ${chart}
   </div>
 
@@ -2863,7 +2936,7 @@ function statsPadel(since){
   });
 
   return `
-  <div class="section court-line"><b>${fmt1(mins / 60)} h</b> Platzzeit · <b>${fmt1(mins / 60 / (days / 7))} h</b> pro Woche · ${es.length} Einheiten <span class="muted">(${kinds[0]} Match · ${kinds[1]} Training · ${kinds[2]} Frei)</span></div>
+  <div class="section court-line"><b>${fmt1(mins / 60)} h</b> Platzzeit · <b>${fmt1(mins / 60 / Math.max(1, (days - pausedDaysIn(since || Date.now() - days * DAY, Date.now() + 1)) / 7))} h</b> pro Woche · ${es.length} Einheiten <span class="muted">(${kinds[0]} Match · ${kinds[1]} Training · ${kinds[2]} Frei)</span></div>
   ${typeChips}
   <div class="secs">${sResults}${!stats.length ? `<div class="card empty" style="padding:20px">Keine Matches${type !== 'all' ? ' dieser Art' : ''} im Zeitraum.</div>` : ''}${sStrokes}${sPeople}${sBody}</div>`;
 }
@@ -3023,11 +3096,11 @@ async function signedIn(user, fresh){
   const owner = load(LS_ACC.owner, null);
   if (!owner || owner.id !== user.id){
     if (!owner && localCount() + Object.keys(S.last).length > 0){
-      save(LS_ACC.guest, { matches:S.matches, history:S.history, last:S.last, customTopics:S.settings.customTopics || [], goals:S.settings.goals, plans:S.settings.plans, savedAt:Date.now() });
+      save(LS_ACC.guest, { matches:S.matches, history:S.history, last:S.last, customTopics:S.settings.customTopics || [], goals:S.settings.goals, plans:S.settings.plans, pauses:S.settings.pauses, savedAt:Date.now() });
       if (fresh && !S.auth.recovery) S.sheet = 'migrate';
     }
     S.matches = []; S.history = []; S.last = {};
-    if (owner){ S.settings.goals = { padel:3, ath:2, at:0 }; S.settings.plans = { at:0, items:[] }; save(LS.settings, S.settings); }   // Reste eines anderen Kontos
+    if (owner){ S.settings.goals = { padel:3, ath:2, at:0 }; S.settings.plans = { at:0, items:[] }; S.settings.pauses = { at:0, items:[] }; save(LS.settings, S.settings); }   // Reste eines anderen Kontos
     saveDataRaw();
     save(LS_ACC.sync, freshSync());
   }
@@ -3044,6 +3117,7 @@ function clearAccountData(){
   // Ziele & Termine des Kontos nicht auf dem Gerät lassen (sonst landen sie beim nächsten Konto)
   S.settings.goals = (guest && cleanGoals(guest.goals)) || { padel:3, ath:2, at:0 };
   S.settings.plans = (guest && cleanPlans(guest.plans)) || { at:0, items:[] };
+  S.settings.pauses = (guest && cleanPauses(guest.pauses)) || { at:0, items:[] };
   save(LS.settings, S.settings);
   saveDataRaw();
   localStorage.removeItem(LS_ACC.guest); localStorage.removeItem(LS_ACC.owner); localStorage.removeItem(LS_ACC.sync);
@@ -3072,8 +3146,8 @@ function pendingChanges(){
   return a.put.length + a.del.length + b.put.length + b.del.length;
 }
 
-const stateObj = () => ({ last:S.last, customTopics:S.settings.customTopics || [], goals:S.settings.goals, plans:S.settings.plans });
-const stateHashOf = s => hashStr(JSON.stringify({ last:s.last || {}, customTopics:s.customTopics || [], goals:s.goals || null, plans:s.plans || null }));
+const stateObj = () => ({ last:S.last, customTopics:S.settings.customTopics || [], goals:S.settings.goals, plans:S.settings.plans, pauses:S.settings.pauses });
+const stateHashOf = s => hashStr(JSON.stringify({ last:s.last || {}, customTopics:s.customTopics || [], goals:s.goals || null, plans:s.plans || null, pauses:s.pauses || null }));
 async function sync(pullAlways = false){
   if (!S.auth.user) return;
   if (syncRunning){ syncAgain = true; return syncRunning; }
@@ -3138,6 +3212,8 @@ function applyIncoming(d, st, pushed, sentState){
     const g = cleanGoals(d.state.goals), pl = cleanPlans(d.state.plans);
     if (g && g.at > (S.settings.goals.at || 0)){ S.settings.goals = g; changed = true; }
     if (pl && pl.at > (S.settings.plans.at || 0)){ S.settings.plans = pl; changed = true; }
+    const pz = cleanPauses(d.state.pauses);
+    if (pz && pz.at > (S.settings.pauses.at || 0)){ S.settings.pauses = pz; changed = true; }
     if (changed) save(LS.settings, S.settings);
   }
   return changed;
@@ -3479,6 +3555,23 @@ root.addEventListener('click', e => {
       setPlans([...planList(), { id:'p' + Date.now().toString(36), date:t, kind:S.planDraft.kind }]);
       S.sheet = null; S.planDraft = null; render(); toast('Termin gespeichert 📅'); break;
     }
+    case 'pausenew': S.pauseDraft = { reason:'ill', from: dayStart(Date.now()), to:null }; S.sheet = 'pause'; render(); break;
+    case 'pausereason': S.pauseDraft.reason = v; render(); break;
+    case 'pausesave': {
+      const day = id => { const el = document.getElementById(id); if (!el || !el.value) return null; const [y, m, dd] = el.value.split('-').map(Number); return new Date(y, m - 1, dd).getTime(); };
+      const from = day('pausefrom'), to = day('pauseto');
+      if (!Number.isFinite(from)){ toast('Bitte ein Startdatum wählen'); break; }
+      if (to != null && to < from){ toast('„Bis“ liegt vor „Seit“'); break; }
+      if (to == null && from > dayStart(Date.now())){ toast('Für künftige Pausen bitte ein Enddatum angeben'); break; }
+      setPauses([...pauseList(), { id:'z' + Date.now().toString(36), from, to, reason:S.pauseDraft.reason }]);
+      S.sheet = null; S.pauseDraft = null; render(); toast(S.settings.pauses.items.some(p => p.to == null) ? 'Pause gestartet – gute Besserung!' : 'Pause gespeichert'); break;
+    }
+    case 'pauseend': {
+      const t0 = dayStart(Date.now());
+      setPauses(pauseList().flatMap(p => p.to == null || p.to >= t0 ? (p.from >= t0 ? [] : [Object.assign({}, p, { to: dayStart(t0 - 12*3600e3) })]) : [p]));
+      render(); toast('Willkommen zurück! 💪'); break;
+    }
+    case 'pausedel': setPauses(pauseList().filter(p => p.id !== v)); render(); break;
     case 'plandel': setPlans(planList().filter(p => p.id !== v)); render(); break;
     case 'planlog': { const pl = planList().find(p => p.id === v); if (!pl) break;
       S.form = newMatchDraft(pl.kind); S.form.date = pl.date; S.form._plan = pl.id; S.view = 'matchForm'; render(); window.scrollTo(0,0); break; }
