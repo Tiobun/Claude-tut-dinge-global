@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { unpack } from '../engine/savefile.js'
 import { act, newGame } from '../engine/index.js'
 import { Lang, load, save } from './kit.jsx'
 import Home, { Players, Review, Reveal } from './Setup.jsx'
@@ -33,20 +34,35 @@ export default function App() {
   const phase = screen === 'home' || screen === 'players' ? 'home' : game && ['day', 'dawn', 'over'].includes(game.phase) ? game.phase : 'night'
   useEffect(() => { document.documentElement.dataset.phase = phase; document.querySelector('meta[name=theme-color]')?.setAttribute('content', phase === 'day' ? '#bcd3de' : phase === 'dawn' ? '#e3c3c4' : '#191c3a') }, [phase])
 
+  // The record follows the game: taking back the ending also takes back the entry.
+  const [stats, setStats] = useState(() => load('stats', []))
+  useEffect(() => { save('stats', stats) }, [stats])
+  useEffect(() => {
+    if (!game || game.practice) return
+    const row = game.phase === 'over' ? { id: game.id, script: game.script, n: game.players.filter(p => !p.traveller).length, side: game.over.side, days: game.n, style: game.style } : null
+    setStats(l => row ? [...l.filter(x => x.id !== game.id), row].slice(-200) : l.some(x => x.id === game.id) ? l.filter(x => x.id !== game.id) : l)
+  }, [game?.id, game?.phase])
+
   const run = action => {
     const cur = latest.current, next = act(cur, action)
     if (!['clearToast', 'clearShow'].includes(action.type)) setPast(p => [...p.slice(-59), cur])
     latest.current = next; setGame(next)
-    if (action.type === 'finish') save('recent', [next.players.filter(p => !p.traveller).map(p => p.role), ...load('recent', [])].slice(0, 5))
+    if (action.type === 'finish' && !next.practice) save('recent', [next.players.filter(p => !p.traveller).map(p => p.role), ...load('recent', [])].slice(0, 5))
   }
   const undo = () => { if (past.length) { setGame({ ...past[past.length - 1], show: null, toast: null }); setPast(past.slice(0, -1)) } }
   const start = (entries, style) => {
     save('names', entries.map(e => e.name)); setPast([])
     const g = newGame({ script, entries, style, recent: load('recent', []) }); latest.current = g; setGame(g); setScreen('game')
   }
+  const practice = () => {
+    setPast([]); setScript('tb')
+    const g = { ...newGame({ script: 'tb', entries: ['Anna', 'Ben', 'Clara', 'David', 'Emre', 'Fiona', 'Greta'].map(name => ({ name })), style: 'easy', recent: [] }), practice: true }
+    latest.current = g; setGame(g); setScreen('game')
+  }
+  const bring = text => { const g = unpack(text); setPast([]); latest.current = g; setGame(g); setScreen('game') }
   const home = () => setScreen('home')
   return <Lang.Provider value={lang}><Rescue lang={lang} undo={undo} home={home}>
-    {screen === 'home' && <Home lang={lang} setLang={setLang} game={game && game.phase !== 'over' ? game : null} onResume={() => setScreen('game')} onPick={id => { setScript(id); setScreen('players') }} />}
+    {screen === 'home' && <Home lang={lang} setLang={setLang} game={game && game.phase !== 'over' ? game : null} onResume={() => setScreen('game')} onPractice={practice} onImport={bring} stats={stats} clearStats={() => setStats([])} onPick={id => { setScript(id); setScreen('players') }} />}
     {screen === 'players' && <Players script={script} onBack={home} onStart={start} />}
     {screen === 'game' && game && (game.phase === 'setup' ? <Review s={game} run={run} onBack={() => setScreen('players')} undo={past.length ? undo : null} />
       : game.phase === 'reveal' ? <Reveal s={game} run={run} />

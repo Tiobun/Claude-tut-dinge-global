@@ -1,21 +1,24 @@
 // All sounds are synthesised here: no files, no licences, works offline.
 import { load, save } from './kit.jsx'
 
-export const DEFAULTS = { volume: 'mid', bells: true, lines: true, scenes: true }
+export const DEFAULTS = { volume: 'mid', bells: true, lines: true, scenes: true, playlist: '' }
 let fx = { ...DEFAULTS, ...load('fx', {}) }, ctx = null, master = null
 const LEVEL = { off: 0, low: 0.35, mid: 0.75, high: 1.3 }
 const subs = new Set()
 export const getFx = () => fx
 export const subscribe = f => { subs.add(f); return () => subs.delete(f) }
 export function setFx(patch) {
-  fx = { ...fx, ...patch }; save('fx', fx); subs.forEach(f => f())
+  fx = { ...fx, ...patch }; if ('playlist' in patch) claim(); save('fx', fx); subs.forEach(f => f())
   if (master) master.gain.setTargetAtTime(LEVEL[fx.volume], ctx.currentTime, 0.1)
 }
-function audio() {
+/** Bells play over music from another app when the group uses its own playlist; otherwise we own the speaker. */
+const claim = () => { try { if (navigator.audioSession) navigator.audioSession.type = fx.playlist ? 'transient' : 'playback' } catch { /* older Safari */ } }
+export const output = () => master
+export function audio() {
   if (!ctx) {
     const C = window.AudioContext || window.webkitAudioContext
     if (!C) return null
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch { /* older Safari */ }
+    claim()
     ctx = new C()
     const limiter = ctx.createDynamicsCompressor(); master = ctx.createGain(); master.gain.value = LEVEL[fx.volume]
     master.connect(limiter); limiter.connect(ctx.destination)

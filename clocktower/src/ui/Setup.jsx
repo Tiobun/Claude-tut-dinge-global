@@ -8,8 +8,8 @@ import { Confirm, RoleChip, RoleIcon, RolePicker, Seg, Sheet, load, useT } from 
 import Dial from './Dial.jsx'
 import { Mood } from './Scene.jsx'
 
-export default function Home({ lang, setLang, game, onResume, onPick }) {
-  const t = useT(), [info, setInfo] = useState(null), [mood, setMood] = useState(false)
+export default function Home({ lang, setLang, game, onResume, onPick, onPractice, onImport, stats, clearStats }) {
+  const t = useT(), [info, setInfo] = useState(null), [mood, setMood] = useState(false), [guide, setGuide] = useState(false), [bad, setBad] = useState(false)
   const list = (title, base) => <section><h2>{title}</h2><ul className="scripts">{SCRIPTS.filter(x => !!x.base === base).map(x => <li key={x.id}>
     <button className="script" onClick={() => setInfo(x)}>
       <span className="faces">{[...x.roles].filter(r => R[r].team === 'demon').slice(0, 4).map(r => <RoleIcon key={r} role={r} size={20} />)}</span>
@@ -20,9 +20,25 @@ export default function Home({ lang, setLang, game, onResume, onPick }) {
     <header className="hero"><div><h1>{t('Glockenturm', 'Glockenturm')}</h1><p>{t('Du leitest die Runde. Die App kennt die Regeln.', 'You run the game. The app knows the rules.')}</p></div>
       <Seg label={t('Sprache', 'Language')} options={[{ v: 'de', text: 'DE' }, { v: 'en', text: 'EN' }]} value={lang} onChange={setLang} /></header>
     {game && <button className="primary resume" onClick={onResume}><Play size={20} />{t('Weiterspielen', 'Resume')}: {S[game.script].name}, {game.phase === 'setup' ? t('Aufbau', 'setup') : (game.phase === 'day' ? t('Tag', 'day') : t('Nacht', 'night')) + ' ' + game.n}</button>}
+    <button className="second wide" onClick={() => setGuide(true)}>{t('Neu hier? So leitest du deine erste Runde', 'New here? How to run your first game')}</button>
     {list(t('Grundspiel', 'Base game'), true)}{list(t('Beliebt in der Community', 'Community favourites'), false)}
+    {stats.length > 0 && <section><h2>{t('Eure Bilanz', 'Your record')}</h2><p className="score"><b>{stats.filter(x => x.side === 'good').length}</b> {t('Gut', 'Good')} <b>{stats.filter(x => x.side === 'evil').length}</b> {t('Böse', 'Evil')}</p>
+      <details><summary>{t('Letzte Spiele', 'Recent games')}</summary><ul className="votes">{stats.slice(-8).reverse().map(x => <li key={x.id}><span>{S[x.script].name}</span><small>{x.n} {t('Spieler', 'players')}, {x.days} {t(x.days === 1 ? 'Tag' : 'Tage', x.days === 1 ? 'day' : 'days')}</small><b>{x.side === 'good' ? t('Gut', 'Good') : t('Böse', 'Evil')}</b></li>)}</ul><Confirm className="link" ask={t('Wirklich löschen?', 'Really delete?')} onYes={clearStats}>{t('Bilanz löschen', 'Delete record')}</Confirm></details></section>}
+    <div className="links"><label className="link">{t('Spielstand aus Datei laden', 'Load a game from a file')}<input type="file" accept=".json,application/json" onChange={async e => { const f = e.target.files[0]; e.target.value = ''; if (f) { try { onImport(await f.text()); setBad(false) } catch { setBad(true) } } }} /></label></div>
+    {bad && <p className="broken">{t('Diese Datei ist kein Spielstand vom Glockenturm. Dein laufendes Spiel ist unverändert.', 'This file is not a Glockenturm game. Your current game is unchanged.')}</p>}
     <button className="link" onClick={() => setMood(true)}>{t('Klang und Stimmung einstellen', 'Sound and atmosphere settings')}</button>{mood && <Mood onClose={() => setMood(false)} />}
     <footer className="legal">{t('Inoffizielles, kostenloses Fanprojekt. Blood on the Clocktower gehört Steven Medway und The Pandemonium Institute. Community-Skripte stammen von den genannten Autoren.', 'Unofficial, free fan project. Blood on the Clocktower belongs to Steven Medway and The Pandemonium Institute. Community scripts are by the authors named.')}</footer>
+    {guide && <Sheet tall title={t('Deine erste Runde', 'Your first game')} onClose={() => setGuide(false)}>
+      <ol className="guide">{[
+        [t('Alle setzen sich in einen Kreis', 'Everyone sits in a circle'), t('Du stehst außerhalb und behältst das Gerät. Niemand sonst darf darauf schauen.', 'You stay outside and keep the device. Nobody else may look at it.')],
+        [t('Namen eintragen, Rollen verteilen', 'Enter names, deal characters'), t('Die App stellt eine faire Mischung zusammen. Gib das Gerät einmal herum, jeder sieht nur seine Rolle.', 'The app builds a fair mix. Pass the device around once, everyone sees only their own character.')],
+        [t('Nachts dem Zeiger folgen', 'Follow the hand at night'), t('Er zeigt, wen du weckst. Tippe an, worauf die Person zeigt. Muss sie etwas erfahren, drückst du „Spieler zeigen“.', 'It shows whom to wake. Tap whoever they point at. If they learn something, press “Show player”.')],
+        [t('Tagsüber reden lassen', 'Let them talk by day'), t('Nach ein paar Minuten rufst du Nominierungen auf. Tippe alle an, die die Hand heben, die App zählt.', 'After a few minutes, call for nominations. Tap every raised hand, the app counts.')],
+        [t('Vertippt? Kein Problem', 'Wrong tap? No problem'), t('Der Pfeil oben links nimmt jeden Schritt zurück. Mit dem Stift änderst du Rollen und Zustände.', 'The arrow at the top left takes back any step. The pencil changes characters and conditions.')],
+      ].map(([a, b], i) => <li key={i}><b>{a}</b><p>{b}</p></li>)}</ol>
+      <p>{t('Im Übungsspiel leitest du allein sieben erfundene Leute durch Trouble Brewing. Es zählt nicht für eure Bilanz.', 'In the practice game you guide seven made-up people through Trouble Brewing on your own. It does not count towards your record.')}</p>
+      {game ? <Confirm className="primary" ask={t('Laufendes Spiel ersetzen?', 'Replace the current game?')} onYes={onPractice}>{t('Übungsspiel starten', 'Start a practice game')}</Confirm> : <button className="primary" onClick={onPractice}>{t('Übungsspiel starten', 'Start a practice game')}</button>}
+    </Sheet>}
     {info && <Sheet tall title={info.name} onClose={() => setInfo(null)}>
       <p>{t(info.about)} {t('Von', 'By')} {info.author}.</p>
       <button className="primary" onClick={() => onPick(info.id)}>{t('Dieses Skript spielen', 'Play this script')}</button>

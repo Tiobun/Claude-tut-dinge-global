@@ -21,6 +21,8 @@ export const core = s => s.players.filter(p => !p.traveller)
 export const alive = s => s.players.filter(p => p.alive)
 /** Alive as the table sees it: a Zombuul that "died" once counts as dead for votes. */
 export const seemsAlive = p => p.alive && !p.fakeDead
+/** Who the village believed dead when night fell. Dawn may only announce differences to that. */
+export const deadAtDusk = s => s.eve?.dead ?? s.players.filter(p => !seemsAlive(p) && !s.deaths.includes(p.id) || s.revived.includes(p.id)).map(p => p.id)
 export const inPlay = (s, role) => s.players.some(p => p.role === role)
 export const notInPlay = (s, ...teams) => ofTeam(s.script, ...teams).filter(r => !inPlay(s, r))
 export const log = (s, text, secret = true) => { s.log.push({ n: s.n, phase: s.phase, text, secret }) }

@@ -1,7 +1,7 @@
 // Public engine API: newGame(), act(state, action), step(state).
 import { R, isEvilRole } from './roles.js'
 import { S } from './scripts.js'
-import { L, P, addEffect, alive, changeRole, core, die, gain, log, note, roleName, settle, team, tell, winner } from './core.js'
+import { L, P, addEffect, alive, changeRole, core, die, gain, log, note, roleName, seemsAlive, settle, team, tell, winner } from './core.js'
 import { lean } from './balance.js'
 import { followStep, nightStep, revive, tidy } from './night.js'
 import { DAY, dusk, execute, newDay, nominate, vote } from './day.js'
@@ -119,7 +119,7 @@ function startDay(s) {
 }
 function toNight(s) {
   s.effects = s.effects.filter(e => !(e.dusk <= s.n))
-  s.n++; s.phase = 'night'; s.night = freshNight(); s.deaths = []; s.revived = []
+  s.n++; s.phase = 'night'; s.eve = { dead: s.players.filter(p => !seemsAlive(p)).map(p => p.id), ghost: s.players.filter(p => p.ghostVote).map(p => p.id) }; s.night = freshNight(); s.deaths = []; s.revived = []
   mark(s)
 }
 

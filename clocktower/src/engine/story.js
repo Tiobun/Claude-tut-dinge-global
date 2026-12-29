@@ -1,6 +1,6 @@
 // Read-aloud lines and the retelling after the game. Lines meant for the table use names only:
 // they must never hint at a character, a team or a cause of death.
-import { L, P, core, rnd, roleName, seemsAlive } from './core.js'
+import { L, P, core, deadAtDusk, rnd, roleName, seemsAlive } from './core.js'
 
 const own = n => /[sßxz]$/i.test(n) ? n + '’' : n + 's'
 const ownEn = n => n + '’s'
@@ -50,10 +50,11 @@ const at = (s, key, list, step) => list[(Math.floor(rnd(s, 'story' + key) * list
 
 /** What the table may see when the night ends. */
 export function dawnScene(s) {
-  const dead = s.players.filter(p => s.deaths.includes(p.id) && !seemsAlive(p)), before = s.players.filter(p => !seemsAlive(p)).length - dead.length
-  return { kind: 'dawn', title: dead.length ? L('Der Morgen graut', 'Dawn breaks') : L('Niemand ist gestorben', 'Nobody died'), tolls: dead.length,
+  const eve = deadAtDusk(s), dead = s.players.filter(p => s.deaths.includes(p.id) && !seemsAlive(p) && !eve.includes(p.id)), before = s.players.filter(p => !seemsAlive(p)).length - dead.length
+  const last = s.n > 1 && core(s).filter(seemsAlive).length === 3
+  return { kind: 'dawn', call: last ? L('Nur noch drei leben. Das könnte der letzte Tag sein.', 'Only three are left alive. This could be the last day.') : null, title: dead.length ? L('Der Morgen graut', 'Dawn breaks') : L('Niemand ist gestorben', 'Nobody died'), tolls: dead.length,
     lines: [...dead.map((p, i) => ({ name: p.name, text: at(s, 'death', DEATHS, before + i)(p.name) })), ...(dead.length ? [] : [{ text: at(s, 'quiet', QUIET, s.n) }]),
-      ...s.players.filter(p => s.revived.includes(p.id) && seemsAlive(p)).map(p => ({ name: p.name, alive: true, text: BACK(p.name) }))] }
+      ...s.players.filter(p => s.revived.includes(p.id) && seemsAlive(p) && eve.includes(p.id)).map(p => ({ name: p.name, alive: true, text: BACK(p.name) }))] }
 }
 export function nightScene(s) {
   const last = core(s).filter(seemsAlive).length <= 3
@@ -96,6 +97,24 @@ function sentence(s, e) {
     default: return null
   }
 }
+/** Small prizes, worked out from what really happened. Nobody gets two while others go without. */
+export function awards(s) {
+  const ev = s.story ?? [], start = s.cast ?? [], evil = new Set(start.filter(c => c.align === 'evil').map(c => c.pid)), out = [], won = new Set()
+  const give = (scores, title, why, ties) => {
+    const list = Object.entries(scores).filter(([id, v]) => v > 0 && P(s, id) && !won.has(id)).sort((a, b) => b[1] - a[1])
+    if (list.length && (ties || list.length < 2 || list[0][1] > list[1][1])) { const [id, v] = list[0], n = P(s, id).name; won.add(id); out.push({ pid: id, text: L(`${title.de}: ${n}. ${why(v).de}`, `${title.en}: ${n}. ${why(v).en}`) }) }
+  }
+  const count = (list, key) => list.reduce((o, e) => (o[e[key]] = (o[e[key]] ?? 0) + 1, o), {}), votes = ev.filter(e => e.k === 'vote')
+  const nose = {}; for (const v of votes) for (const id of v.votes) if (!evil.has(id)) nose[id] = (nose[id] ?? 0) + (evil.has(v.pid) ? 1 : -1)
+  give(nose, L('Beste Spürnase', 'Sharpest nose'), () => L('Stimmte am häufigsten gegen die Richtigen.', 'Voted against the right people most often.'))
+  give(count(ev.filter(e => e.k === 'die' && e.src && e.src !== e.pid && e.by !== 'execution'), 'src'), L('Tödlichste Hand', 'Deadliest hand'), v => L(v > 1 ? `${v} Opfer.` : 'Ein Opfer.', v > 1 ? `${v} victims.` : 'One victim.'))
+  give(count(ev.filter(e => e.k === 'lie'), 'pid'), L('Am gründlichsten getäuscht', 'Most thoroughly fooled'), v => L(v > 1 ? `Bekam ${v} falsche Infos.` : 'Bekam eine falsche Info.', v > 1 ? `Got ${v} pieces of false info.` : 'Got one piece of false info.'))
+  const calm = Object.fromEntries([...evil].filter(id => P(s, id)?.alive).map(id => [id, 100 - votes.filter(v => v.pid === id).reduce((n, v) => n + v.votes.length, 0)]))
+  if (votes.length) give(calm, L('Unter dem Radar', 'Under the radar'), v => v === 100 ? L('Böse, am Leben und nie zur Abstimmung gestellt.', 'Evil, alive and never put to a vote.') : L('Böse und trotzdem am Leben.', 'Evil and still alive.'), true)
+  const first = ev.find(e => e.k === 'die' && !evil.has(e.pid))
+  if (first) give({ [first.pid]: 1 }, L('Tragischster Tod', 'Most tragic death'), () => L('Starb als Erstes von den Guten.', 'Was the first of the good players to die.'))
+  return out
+}
 /** Pages for the reveal after the game: who was who, then round by round, then the turning point. */
 export function recap(s) {
   const pages = [], ev = s.story ?? [], start = s.cast ?? s.players.map(p => ({ pid: p.id, role: p.role, believed: p.believed, align: p.align }))
@@ -117,6 +136,8 @@ export function recap(s) {
       ...(fell.length ? [L(`Da starb${fell.length > 1 ? 'en' : ''} ${list(fell, 'de')}.`, `That is when ${list(fell, 'en')} died.`)] : []),
       ...((best.d > 0) !== (s.over?.side === 'good') ? [L(`Gewonnen hat trotzdem ${s.over?.side === 'good' ? 'Gut' : 'Böse'}.`, `${s.over?.side === 'good' ? 'Good' : 'Evil'} won all the same.`)] : [])] })
   } else pages.push({ title: L('Knapp bis zum Schluss', 'Close until the end'), items: [L('Kein einzelner Moment hat dieses Spiel entschieden.', 'No single moment decided this game.')] })
+  const prizes = awards(s)
+  if (prizes.length) pages.push({ title: L('Auszeichnungen', 'Awards'), prizes: true, items: prizes.map(p => p.text) })
   pages.push({ end: true, title: s.over?.side === 'evil' ? L('Böse gewinnt', 'Evil wins') : L('Gut gewinnt', 'Good wins'), people: s.players.map(p => ({ pid: p.id, role: p.role })), items: s.over?.text ? [s.over.text] : [] })
   return pages
 }

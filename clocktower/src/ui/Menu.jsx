@@ -6,6 +6,8 @@ import { S } from '../engine/scripts.js'
 import { sheet } from '../engine/night.js'
 import { baseCounts } from '../engine/setup.js'
 import { Confirm, RoleChip, RoleIcon, RolePicker, Seg, Sheet, useT } from './kit.jsx'
+import { canShow } from './channel.js'
+import { pack } from '../engine/savefile.js'
 import { Mood } from './Scene.jsx'
 import { Log } from './Game.jsx'
 
@@ -13,6 +15,11 @@ export function NightList({ s, run, onClose }) {
   const t = useT()
   return <Sheet tall title={t(`Nacht ${s.n}: Reihenfolge`, `Night ${s.n}: order`)} onClose={onClose}><p>{t('Tippe auf einen Eintrag, um diesen Spieler jetzt (noch einmal) aufzuwecken.', 'Tap an entry to wake that player now, even again.')}</p>
     <ol className="order">{sheet(s).map((x, i) => <li key={i}><button className={'row role' + (x.done ? ' faded' : '')} disabled={!x.pid} onClick={() => { run({ type: 'wake', pid: x.pid, key: x.key }); onClose() }}><span className={'disc team-' + (R[x.key]?.team ?? (x.key === 'demoninfo' ? 'demon' : 'minion'))}>{x.done ? <Check size={20} /> : <RoleIcon role={{ minioninfo: 'eviltwin', demoninfo: 'imp' }[x.key] ?? x.key} />}</span><span><b>{R[x.key]?.name ?? (x.key === 'minioninfo' ? t('Schergen-Info', 'Minion info') : t('Dämonen-Info', 'Demon info'))}</b><small>{x.pid ? nameOf(s, x.pid) : ''}</small></span></button></li>)}</ol></Sheet>
+}
+async function saveFile(s) {
+  const file = new File([pack(s)], `glockenturm-${s.n}.json`, { type: 'application/json' })
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return } catch (e) { if (e.name === 'AbortError') return } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000)
 }
 export default function Menu({ s, run, onClose, home, lang, setLang }) {
   const t = useT(), [view, setView] = useState(null), [name, setName] = useState(''), [role, setRole] = useState(S[s.script].travellers[0]), [align, setAlign] = useState('good'), [pick, setPick] = useState(false)
@@ -31,6 +38,8 @@ export default function Menu({ s, run, onClose, home, lang, setLang }) {
     <p>{S[s.script].name}. {t(`Üblich: ${c[0]} Dorfbewohner, ${c[1]} Außenseiter, ${c[2]} Schergen, 1 Dämon.`, `Usual: ${c[0]} Townsfolk, ${c[1]} Outsiders, ${c[2]} Minions, 1 Demon.`)}</p>
     {s.bluffs?.length > 0 && <div className="chips">{s.bluffs.map(r => <RoleChip key={r} role={r} />)}<small>{t('Tarnungen des Dämons', 'Demon bluffs')}</small></div>}
     <button className="row" onClick={() => setView('mood')}>{t('Stimmung: Klang, Bilder, Vorlesetexte', 'Atmosphere: sound, pictures, read-aloud lines')}</button>
+    {canShow && <button className="row" onClick={() => window.open('/?dorf', 'dorf', 'popup,width=1280,height=720')}><span><b>{t('Dorfansicht öffnen', 'Open the village screen')}</b><small>{t('Zweites Fenster für Fernseher oder Monitor, zeigt nur Öffentliches', 'Second window for a TV or monitor, shows only public facts')}</small></span></button>}
+    <button className="row" onClick={() => saveFile(s)}><span><b>{t('Spielstand als Datei sichern', 'Save the game as a file')}</b><small>{t('Zum Weiterspielen auf einem anderen Gerät. Enthält alle Rollen.', 'To continue on another device. Contains every character.')}</small></span></button>
     <button className="row" onClick={() => setView('log')}>{t('Spielverlauf', 'Game log')}</button><button className="row" onClick={() => setView('roles')}>{t('Alle Charaktere nachschlagen', 'Look up characters')}</button>
     <button className="row" onClick={() => setView('trav')}>{t('Reisenden dazusetzen', 'Add a Traveller')}</button><button className="row" onClick={() => setView('seats')}>{t('Sitzordnung ändern', 'Change seating')}</button>
     <Seg label={t('Sprache', 'Language')} options={[{ v: 'de', text: 'Deutsch' }, { v: 'en', text: 'English' }]} value={lang} onChange={setLang} />

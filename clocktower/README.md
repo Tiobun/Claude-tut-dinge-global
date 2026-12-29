@@ -36,3 +36,10 @@ Inoffizielles, nicht kommerzielles Fanprojekt. Blood on the Clocktower gehört S
 - `src/engine/story.js` holds the read-aloud lines and the retelling after a game. Scenes are shown to the whole table, so they may only use names. The random-game test checks that no character, team or cause of death slips in.
 - `src/ui/sound.js` synthesises every sound with Web Audio, so there are no audio files and it works offline.
 - `src/ui/Scene.jsx` draws the big moments, the retelling and the settings. Everything can be switched off under "Stimmung / Atmosphere".
+
+## Village screen, music, save files
+
+- `/?dorf` is a second window for a TV or monitor on the same device. It receives only `publicState()` from `src/engine/public.js`; the random-game test checks that no secret passes and that nothing changes overnight.
+- `src/ui/music.js` plays the group's own audio files, kept in IndexedDB. Spotify's developer policy forbids games, so a playlist is only stored as a link.
+- `src/engine/savefile.js` packs a game into a file to continue on another device.
+- The practice game and the win record live in `App.jsx`; practice games are not counted.

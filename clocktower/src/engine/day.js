@@ -52,6 +52,7 @@ export function vote(s, { votes }) {
   if (result === 'block') { d.block = who; d.top = n; d.tie = false }
   if (result === 'tie') { d.block = null; d.tie = true }
   d.votes.push({ by, who, votes, n, need, result })
+  note(s, 'vote', { pid: who, by, votes: [...votes] })
   d.current = null
   log(s, L(`${nameOf(s, who)}: ${n} Stimmen (nötig: ${need}).`, `${nameOf(s, who)}: ${n} votes (needed: ${need}).`), false)
 }

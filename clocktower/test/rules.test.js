@@ -3,7 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { act, newGame, presets, step } from '../src/engine/index.js'
 import { P, impaired, addEffect } from '../src/engine/core.js'
-import { dawnScene, recap } from '../src/engine/story.js'
+import { awards, dawnScene, recap } from '../src/engine/story.js'
+import { pack, unpack } from '../src/engine/savefile.js'
 import { lean } from '../src/engine/balance.js'
 import { generate, problems, seat } from '../src/engine/setup.js'
 import { SCRIPTS } from '../src/engine/scripts.js'
@@ -306,5 +307,21 @@ test('scenes and retelling: one toll per death, nothing secret, causes only afte
   const txt = recap(s).flatMap(p => p.items.map(i => i.de)).join(' ')
   assert.match(txt, /S0 \(Imp\) hat S4 \(Chef\) getötet/); assert.match(txt, /S1 \(Poisoner\) hat S2 \(Monk\) vergiftet/); assert.match(txt, /hat S0 hingerichtet: Imp, böse/)
   const old = structuredClone(s); delete old.story; delete old.curve; delete old.cast; assert.ok(recap(old).length >= 3, 'games saved before this update still work')
+})
+test('awards, last day and save files', () => {
+  let s = day(night(game('tb', 'imp', 'poisoner', 'monk', 'soldier', 'chef', 'empath', 'mayor')))
+  s = act(act(s, { type: 'nominate', by: id(2), who: id(1) }), { type: 'vote', votes: [id(2), id(3), id(4), id(5)] })
+  s = act(act(s, { type: 'nominate', by: id(3), who: id(6) }), { type: 'vote', votes: [id(3), id(4), id(5)] })
+  s = act(s, { type: 'finish', side: 'good' })
+  assert.match(awards(s).map(x => x.text.de).join(' '), /Beste Spürnase: S2/); assert.match(awards(s).map(x => x.text.de).join(' '), /Unter dem Radar: S0/)
+  for (const bad of ['', '{}', 'null', '[]', '{"app":"glockenturm","v":1,"game":{"script":"tb","players":[]}}', JSON.stringify({ app: 'glockenturm', v: 1, game: { ...s, players: s.players.map(p => ({ ...p, role: 'nope' })) } })]) assert.throws(() => unpack(bad))
+  assert.equal(unpack(pack(s)).over.side, 'good')
+  assert.ok(dawnScene({ ...s, n: 3, phase: 'dawn', deaths: [], revived: [], players: s.players.map((p, i) => ({ ...p, alive: i < 3 })) }).call)
+})
+test('a Zombuul already believed dead is not announced again', () => {
+  const g = day(night(game('tb', 'imp', 'poisoner', 'monk', 'soldier', 'chef', 'empath', 'mayor')))
+  g.players[0].fakeDead = true
+  const s = structuredClone(act(g, { type: 'dusk' })); s.phase = 'dawn'; s.players[0].alive = false; s.deaths = ['p0']; s.revived = []
+  assert.equal(dawnScene(s).tolls, 0); assert.doesNotMatch(JSON.stringify(dawnScene(s)), /S0/)
 })
 void addEffect; void seat; void none

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { send } from './channel.js'
 import { Gavel, Hand, MoonStar, Timer } from 'lucide-react'
 import { L, P, core, impaired, roleName, seemsAlive, vortex } from '../engine/core.js'
 import { R } from '../engine/roles.js'
@@ -56,7 +57,9 @@ export default function DayPanel({ s, run, task, setTask, f, local }) {
 function Clock({ s }) {
   const t = useT(), alive = s.players.filter(p => p.alive).length, base = Math.max(3, Math.min(8, Math.round(alive * 0.6))) * 60, [left, setLeft] = useState(base), [on, setOn] = useState(false)
   useEffect(() => { if (!on) return; const end = Date.now() + left * 1000, k = setInterval(() => { const x = Math.max(0, Math.round((end - Date.now()) / 1000)); setLeft(x); if (!x) { setOn(false); navigator.vibrate?.([200, 100, 200]) } }, 250); return () => clearInterval(k) }, [on])
-  return <div className="clock"><Timer size={20} /><b>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</b><button className="second" onClick={() => left ? setOn(!on) : setLeft(base)}>{!left ? t('Neu stellen', 'Reset') : on ? t('Pause', 'Pause') : t('Start', 'Start')}</button><button className="second" onClick={() => { setOn(false); setLeft(left + 60) }}>{t('+1 Min.', '+1 min')}</button></div>
+  useEffect(() => { send('timer', on ? { end: Date.now() + left * 1000 } : { left }) }, [on, on ? 0 : left])
+  useEffect(() => () => send('timer', null), [])
+  return <div className="clock"><Timer size={20} /><b>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</b><button className="second" onClick={() => left ? setOn(!on) : setLeft(base)}>{!left ? t('Neu stellen', 'Reset') : on ? t('Pause', 'Pause') : t('Start', 'Start')}</button><button className="second" onClick={() => { setOn(false); setLeft(left + 60); if (on) setTimeout(() => setOn(true)) }}>{t('+1 Min.', '+1 min')}</button></div>
 }
 function Task({ s, run, task, close, f, local }) {
   const t = useT(), p = task.by && P(s, task.by), { kind } = task, [text, setText] = useState(''), [flag, setFlag] = useState(null), [pick, setPick] = useState(null)

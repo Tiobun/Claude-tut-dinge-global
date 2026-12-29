@@ -14,6 +14,9 @@ import PlayerSheet from './PlayerSheet.jsx'
 import { dawnScene, endScene, executionScene, nightScene } from '../engine/story.js'
 import { Recap, Scene, useFx } from './Scene.jsx'
 import { SCENE_SOUND } from './sound.js'
+import { play } from './music.js'
+import { send } from './channel.js'
+import { publicState } from '../engine/public.js'
 import Menu, { NightList } from './Menu.jsx'
 
 export const stepTitle = (st, t) => ({ minioninfo: t('Die Schergen', 'The Minions'), demoninfo: t('Der Dämon', 'The Demon'), tell: t('Nachricht', 'Message'), starpass: 'Imp', vigorpoison: 'Vigormortis', chaos: 'Pit-Hag', countdown: 'Boomdandy', recluseshot: 'Slayer', spyvirgin: 'Virgin' })[st.key] ?? R[st.key]?.name
@@ -38,6 +41,10 @@ export default function Game({ s, run, undo, home, lang, setLang, again }) {
     open(moment === 'over' ? endScene(s) : s.phase === 'night' ? nightScene(s) : executionScene(s))
   }, [moment])
   const goBack = undo && (() => { undone.current = true; setScene(null); undo(); setTimeout(() => { undone.current = false }) })
+  const slot = ['night', 'dawn'].includes(s.phase) ? 'night' : s.phase === 'day' ? 'day' : null
+  useEffect(() => { play(slot, !!scene) }, [slot, scene])
+  useEffect(() => () => { play(null); send('state', null) }, [])
+  useEffect(() => { send('state', publicState(s, { scene, votes, lang })) }, [s, scene, votes, lang])
   const closeScene = () => { const k = scene.kind; setScene(null); if (k === 'dawn') run({ type: 'startDay' }) }
   const overlay = scene && <Scene key={scene.kind + s.n} scene={scene} onClose={closeScene} label={scene.kind === 'dawn' ? t(`Tag ${s.n} beginnen`, `Begin day ${s.n}`) : scene.kind === 'night' ? t('Alle schlafen', 'Everyone is asleep') : t('Weiter', 'Next')} />
 
@@ -116,11 +123,10 @@ function StepPanel({ s, st, f, run, setCard }) {
   </>
 }
 function Dawn({ s, run, announce, fx }) {
-  const t = useT(), lines = dawnScene(s).lines, dead = s.deaths.filter(id => !seemsAlive(P(s, id)))
-  const order = [...dead].sort((a, b) => s.players.findIndex(p => p.id === a) - s.players.findIndex(p => p.id === b))
-  return <><div className="panel-body"><h2>{order.length ? t('In der Nacht starb', 'Last night claimed') : t('Niemand ist gestorben', 'Nobody died')}</h2>
-    {order.length > 0 && <p className="announce">{order.map(id => P(s, id).name).join(', ')}</p>}
-    {s.revived.length > 0 && <p className="announce alive">{t('Wieder am Leben', 'Alive again')}: {s.revived.map(id => P(s, id).name).join(', ')}</p>}
+  const t = useT(), lines = dawnScene(s).lines, news = lines.filter(l => l.name), dead = news.filter(l => !l.alive), back = news.filter(l => l.alive)
+  return <><div className="panel-body"><h2>{dead.length ? t('In der Nacht starb', 'Last night claimed') : t('Niemand ist gestorben', 'Nobody died')}</h2>
+    {dead.length > 0 && <p className="announce">{dead.map(l => l.name).join(', ')}</p>}
+    {back.length > 0 && <p className="announce alive">{t('Wieder am Leben', 'Alive again')}: {back.map(l => l.name).join(', ')}</p>}
     {fx.lines && !fx.scenes && lines.map((l, i) => <p key={i} className="say">{t(l.text)}</p>)}
     <p>{fx.scenes ? t('Lass alle die Augen öffnen. Dann zeigst du das Bild in die Runde.', 'Let everyone open their eyes. Then hold the picture up to the group.') : t('Lies es vor, sobald alle die Augen geöffnet haben.', 'Read this out once everyone has opened their eyes.')}</p>
     <details><summary>{t('Tode dieser Nacht ändern', 'Change tonight’s deaths')}</summary><div className="chips">{s.players.filter(p => p.alive || s.deaths.includes(p.id)).map(p => <button key={p.id} className={'pill' + (s.deaths.includes(p.id) ? ' on' : '')} aria-pressed={s.deaths.includes(p.id)} onClick={() => run({ type: 'toggleDeath', pid: p.id })}>{p.name}</button>)}</div></details></div>

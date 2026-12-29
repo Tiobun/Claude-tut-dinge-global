@@ -1,16 +1,17 @@
 // Full-screen moments for the whole table, the retelling, and the mood settings.
 import React, { useEffect, useState, useSyncExternalStore } from 'react'
-import { ArrowLeft, Volume2 } from 'lucide-react'
+import { ArrowLeft, Volume2, X } from 'lucide-react'
 import { recap } from '../engine/story.js'
 import { nameOf } from '../engine/core.js'
 import { R } from '../engine/roles.js'
 import { RoleIcon, Seg, Sheet, useT } from './kit.jsx'
+import { getTrack, setTrack } from './music.js'
 import { SCENE_SOUND, TOLL, bells, getFx, setFx, subscribe } from './sound.js'
 
 export const useFx = () => useSyncExternalStore(subscribe, getFx)
 
 /** The village: one drawing, lit differently for every moment. */
-function Village() {
+export function Village() {
   return <svg className="village" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax meet" aria-hidden>
     <g className="rays">{Array.from({ length: 12 }, (_, i) => <path key={i} d="M236 118 L206 -780 L266 -780 Z" transform={`rotate(${i * 30} 236 118)`} />)}</g>
     <circle className="orb" cx="236" cy="118" r="44" /><circle className="shade" cx="236" cy="118" r="44" />
@@ -23,15 +24,15 @@ function Village() {
     <g className="lights">{[[86, 252], [100, 252], [22, 264], [290, 250], [310, 250], [362, 264], [194, 196], [194, 232]].map(([x, y], i) => <rect key={i} x={x} y={y} width="9" height="12" style={{ '--i': i }} />)}</g>
   </svg>
 }
-export function Scene({ scene, onClose, label }) {
+export function Scene({ scene, onClose, label, silent }) {
   const t = useT(), fx = useFx(), step = scene.kind === 'dawn' && scene.tolls ? TOLL : 0.5
-  useEffect(() => { SCENE_SOUND[scene.kind]?.(scene) }, [])
-  return <div className={'scene ' + scene.kind + (scene.lines.length > 1 ? ' many' : '')} role="dialog" aria-modal="true" aria-label={t(scene.title)}>
+  useEffect(() => { if (!silent) SCENE_SOUND[scene.kind]?.(scene) }, [])
+  return <div className={'scene ' + scene.kind + (scene.lines.length > 1 ? ' many' : '') + (silent ? ' tv' : '')} role="dialog" aria-modal="true" aria-label={t(scene.title)}>
     <Village />
     <div className="scene-in"><h1>{t(scene.title)}</h1>
       {scene.lines.map((l, i) => <div key={i} className="beat" style={{ animationDelay: 0.7 + i * step + 's' }}>{l.name && <b className={l.alive ? 'alive' : ''}>{l.name}</b>}{fx.lines && <p>{t(l.text)}</p>}</div>)}
       {scene.call && <p className="call">{t(scene.call)}</p>}</div>
-    <button className="primary" onClick={onClose}>{label}</button>
+    {onClose && <button className="primary" onClick={onClose}>{label}</button>}
   </div>
 }
 export function Recap({ s, onClose }) {
@@ -45,6 +46,21 @@ export function Recap({ s, onClose }) {
     <div className="foot">{i > 0 && <button className="icon" onClick={() => setI(i - 1)} aria-label={t('Zurück', 'Back')}><ArrowLeft /></button>}<button className="primary" onClick={() => last ? onClose() : setI(i + 1)}>{last ? t('Fertig', 'Done') : t('Weiter', 'Next')}</button></div>
   </div>
 }
+/** Files stay on the device. Streaming services cannot be controlled from a game, so a playlist is only a link. */
+function Music() {
+  const t = useT(), fx = useFx(), [names, setNames] = useState({}), [err, setErr] = useState(false), slots = [['night', t('Musik für die Nacht', 'Music for the night')], ['day', t('Musik für den Tag', 'Music for the day')]]
+  const look = () => Promise.all(slots.map(([k]) => getTrack(k))).then(r => setNames({ night: r[0]?.name, day: r[1]?.name }))
+  useEffect(() => { look() }, [])
+  const put = (k, f) => { setErr(false); setTrack(k, f).then(look, () => setErr(true)) }, ok = /^https:\/\/\S+$/.test(fx.playlist)
+  return <><h3>{t('Eigene Musik', 'Your own music')}</h3>
+    {slots.map(([k, label]) => <div className="track-row" key={k}><span><b>{label}</b><small>{names[k] ?? t('Keine Datei gewählt', 'No file chosen')}</small></span>
+      <label className="second slim">{names[k] ? t('Ändern', 'Change') : t('Wählen', 'Choose')}<input type="file" accept="audio/*" aria-label={label} onChange={e => { const f = e.target.files[0]; if (f) put(k, f); e.target.value = '' }} /></label>
+      {names[k] && <button className="icon" onClick={() => put(k, null)} aria-label={t('Entfernen', 'Remove') + ': ' + label}><X size={20} /></button>}</div>)}
+    {err && <p className="broken">{t('Die Datei ließ sich nicht speichern. Vielleicht ist der Speicher voll.', 'The file could not be saved. Storage may be full.')}</p>}
+    <p className="why">{t('Die App wechselt die Musik mit Nacht und Tag. Die Dateien bleiben auf diesem Gerät.', 'The app switches the music with night and day. The files stay on this device.')}</p>
+    <label className="lbl"><small>{t('Oder Link zu eurer Playlist, zum Beispiel bei Spotify', 'Or a link to your playlist, for example on Spotify')}</small><input className="field" type="url" inputMode="url" value={fx.playlist} onChange={e => setFx({ playlist: e.target.value.trim() })} placeholder="https://" /></label>
+    {ok && <a className="second" href={fx.playlist} target="_blank" rel="noreferrer">{t('Playlist öffnen', 'Open playlist')}</a>}</>
+}
 export function Mood({ onClose }) {
   const t = useT(), fx = useFx(), sw = (k, de, en, subDe, subEn) => <button className="row switch" role="switch" aria-checked={fx[k]} onClick={() => setFx({ [k]: !fx[k] })}><span><b>{t(de, en)}</b><small>{t(subDe, subEn)}</small></span><i /></button>
   return <Sheet title={t('Stimmung', 'Atmosphere')} onClose={onClose}>
@@ -53,6 +69,7 @@ export function Mood({ onClose }) {
     {sw('scenes', 'Große Momente', 'Big moments', 'Bilder für alle bei Nacht, Morgen, Hinrichtung und Ende', 'Pictures for everyone at night, dawn, execution and the end')}
     {sw('lines', 'Vorlesetexte', 'Read-aloud lines', 'Kurze Sätze zum Vorlesen, ohne Hinweise auf Rollen', 'Short lines to read out, with no hints about characters')}
     <button className="second" disabled={fx.volume === 'off' || !fx.bells} onClick={() => bells(1)}><Volume2 size={18} />{t('Glocke anhören', 'Hear the bell')}</button>
+    <Music />
     <p className="why">{t('Am besten klingt es mit einer Bluetooth-Box in der Tischmitte.', 'It sounds best with a Bluetooth speaker in the middle of the table.')}</p>
   </Sheet>
 }

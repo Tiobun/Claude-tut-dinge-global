@@ -9,6 +9,8 @@ import { problems } from '../src/engine/setup.js'
 import { dayOptions, canVote, statements } from '../src/engine/day.js'
 import { advice } from '../src/engine/balance.js'
 import { recap, dawnScene, nightScene, executionScene } from '../src/engine/story.js'
+import { publicState } from '../src/engine/public.js'
+import { pack, unpack } from '../src/engine/savefile.js'
 import { sheet } from '../src/engine/night.js'
 
 const rnd = a => a[Math.floor(Math.random() * a.length)], maybe = p => Math.random() < p
@@ -28,7 +30,13 @@ const secrets = new RegExp(Object.values(R).map(r => r.name).join('|') + '|Gift|
 /** Scenes are shown to everyone, so no character, team or cause may slip in. */
 const publicOnly = scene => { const txt = JSON.stringify(scene); assert.doesNotMatch(txt, secrets); assert.doesNotMatch(txt, /undefined|\{n\}|\{own\}/) }
 export function play(s, seen = {}) {
+  let eve = null
   for (let turn = 0; turn < 1500; turn++) {
+    const pub = publicState(s); publicOnly(pub)
+    // The TV must not change overnight.
+    const dead = pub.players.filter(p => p.dead).map(p => p.id).join()
+    if (['night', 'dawn'].includes(s.phase)) { if (eve?.n === s.n) assert.equal(dead, eve.dead, 'the public screen gives away a death at night'); else eve = { n: s.n, dead } }
+    if (turn % 40 === 0) assert.deepEqual(unpack(pack(s)).players, JSON.parse(JSON.stringify(s.players)))
     if (s.over) return s
     if (s.win) { if (maybe(0.1)) { s = act(s, { type: 'dismissWin' }); continue } return act(s, { type: 'finish', side: s.win.side, text: s.win.text }) }
     const st = step(s)
