@@ -12,7 +12,7 @@ import { ShowCard, cardFor } from './cards.jsx'
 import DayPanel, { dayStep } from './Day.jsx'
 import PlayerSheet from './PlayerSheet.jsx'
 import { dawnScene, endScene, executionScene, nightScene } from '../engine/story.js'
-import { Recap, Scene, ambience, useFx } from './Scene.jsx'
+import { Recap, Scene, useFx } from './Scene.jsx'
 import { SCENE_SOUND } from './sound.js'
 import Menu, { NightList } from './Menu.jsx'
 
@@ -27,7 +27,7 @@ export default function Game({ s, run, undo, home, lang, setLang, again }) {
   useEffect(() => { if (s.phase !== 'day' || s.day?.current) setTask(null) }, [s.phase, s.day?.current])
 
   // Big moments: each is shown once. The key returns to null on undo, so a repeated moment plays again.
-  const fx = useFx(), [scene, setScene] = useState(null), open = scn => { ambience(false); if (fx.scenes) setScene(scn); else SCENE_SOUND[scn.kind]?.(scn) }
+  const fx = useFx(), [scene, setScene] = useState(null), open = scn => { if (fx.scenes) setScene(scn); else SCENE_SOUND[scn.kind]?.(scn) }
   const pending = ['pacifist', 'scapegoat'].includes(s.queue[0]?.type)
   const moment = s.phase === 'over' ? 'over' : s.phase === 'night' ? 'night' + s.n : s.phase === 'day' && s.day.executed && !pending ? `exec${s.n}${s.day.executed}` : null
   const undone = useRef(false), shown = useRef(s.phase === 'night' && !Object.keys(s.night.done).length && !s.night.woke.length ? null : moment)
@@ -38,10 +38,6 @@ export default function Game({ s, run, undo, home, lang, setLang, again }) {
     open(moment === 'over' ? endScene(s) : s.phase === 'night' ? nightScene(s) : executionScene(s))
   }, [moment])
   const goBack = undo && (() => { undone.current = true; setScene(null); undo(); setTimeout(() => { undone.current = false }) })
-  // The night bed keeps running until dawn is announced, so nobody hears when the last player was woken.
-  const asleep = ['night', 'dawn'].includes(s.phase) && !scene
-  useEffect(() => { ambience(asleep) }, [asleep, s.phase])
-  useEffect(() => () => ambience(false), [])
   const closeScene = () => { const k = scene.kind; setScene(null); if (k === 'dawn') run({ type: 'startDay' }) }
   const overlay = scene && <Scene key={scene.kind + s.n} scene={scene} onClose={closeScene} label={scene.kind === 'dawn' ? t(`Tag ${s.n} beginnen`, `Begin day ${s.n}`) : scene.kind === 'night' ? t('Alle schlafen', 'Everyone is asleep') : t('Weiter', 'Next')} />
 

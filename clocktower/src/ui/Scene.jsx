@@ -5,7 +5,7 @@ import { recap } from '../engine/story.js'
 import { nameOf } from '../engine/core.js'
 import { R } from '../engine/roles.js'
 import { RoleIcon, Seg, Sheet, useT } from './kit.jsx'
-import { SCENE_SOUND, TOLL, ambience, bells, getFx, setFx, subscribe } from './sound.js'
+import { SCENE_SOUND, TOLL, bells, getFx, setFx, subscribe } from './sound.js'
 
 export const useFx = () => useSyncExternalStore(subscribe, getFx)
 
@@ -50,11 +50,9 @@ export function Mood({ onClose }) {
   return <Sheet title={t('Stimmung', 'Atmosphere')} onClose={onClose}>
     <small>{t('Lautstärke', 'Volume')}</small><Seg label={t('Lautstärke', 'Volume')} value={fx.volume} onChange={volume => setFx({ volume })} options={[{ v: 'off', text: t('Aus', 'Off') }, { v: 'low', text: t('Leise', 'Low') }, { v: 'mid', text: t('Mittel', 'Medium') }, { v: 'high', text: t('Laut', 'Loud') }]} />
     {sw('bells', 'Glocken und Effekte', 'Bells and effects', 'Ein Schlag pro Toten, dazu Hinrichtung und Spielende', 'One toll per death, plus executions and the ending')}
-    {sw('ambience', 'Nachtkulisse', 'Night sounds', 'Wind, Grillen und Uhrwerk, solange alle schlafen', 'Wind, crickets and clockwork while everyone sleeps')}
     {sw('scenes', 'Große Momente', 'Big moments', 'Bilder für alle bei Nacht, Morgen, Hinrichtung und Ende', 'Pictures for everyone at night, dawn, execution and the end')}
     {sw('lines', 'Vorlesetexte', 'Read-aloud lines', 'Kurze Sätze zum Vorlesen, ohne Hinweise auf Rollen', 'Short lines to read out, with no hints about characters')}
     <button className="second" disabled={fx.volume === 'off' || !fx.bells} onClick={() => bells(1)}><Volume2 size={18} />{t('Glocke anhören', 'Hear the bell')}</button>
     <p className="why">{t('Am besten klingt es mit einer Bluetooth-Box in der Tischmitte.', 'It sounds best with a Bluetooth speaker in the middle of the table.')}</p>
   </Sheet>
 }
-export { ambience }

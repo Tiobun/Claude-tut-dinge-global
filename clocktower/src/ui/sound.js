@@ -1,8 +1,8 @@
 // All sounds are synthesised here: no files, no licences, works offline.
 import { load, save } from './kit.jsx'
 
-export const DEFAULTS = { volume: 'mid', bells: true, ambience: true, lines: true, scenes: true }
-let fx = { ...DEFAULTS, ...load('fx', {}) }, ctx = null, master = null, bed = null, wantBed = false
+export const DEFAULTS = { volume: 'mid', bells: true, lines: true, scenes: true }
+let fx = { ...DEFAULTS, ...load('fx', {}) }, ctx = null, master = null
 const LEVEL = { off: 0, low: 0.35, mid: 0.75, high: 1.3 }
 const subs = new Set()
 export const getFx = () => fx
@@ -10,7 +10,6 @@ export const subscribe = f => { subs.add(f); return () => subs.delete(f) }
 export function setFx(patch) {
   fx = { ...fx, ...patch }; save('fx', fx); subs.forEach(f => f())
   if (master) master.gain.setTargetAtTime(LEVEL[fx.volume], ctx.currentTime, 0.1)
-  ambience(wantBed)
 }
 function audio() {
   if (!ctx) {
@@ -63,29 +62,4 @@ export function finale(side) {
   else { [[0, 110, 131, 165], [1.4, 104, 131, 156], [2.8, 87, 104, 123]].forEach(([d, ...c]) => c.forEach(f => tone(t + d, f, 0.11, 3, { type: 'sawtooth', attack: 0.25 }))); stroke(t + 4.2, 98, 1.1) }
 }
 
-/** Night bed: wind, crickets and a far-off clockwork. It also covers the sound of footsteps and taps. */
-export function ambience(play) {
-  wantBed = play
-  const should = play && fx.ambience && fx.volume !== 'off'
-  if (!should) { if (bed) { const b = bed; bed = null; b.out.gain.setTargetAtTime(0, ctx.currentTime, 0.5); clearInterval(b.timer); setTimeout(() => { b.nodes.forEach(n => n.stop()); b.out.disconnect() }, 3000) } return }
-  if (bed || !audio()) return
-  const out = ctx.createGain(); out.gain.value = 0; out.gain.setTargetAtTime(1, ctx.currentTime, 1.5); out.connect(master)
-  const nodes = [], wind = (freq, q, level, speed) => {
-    const n = noise(), f = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain(), lf = ctx.createGain()
-    f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = level; lfo.frequency.value = speed; lg.gain.value = level * 0.6; lf.gain.value = freq * 0.35
-    lfo.connect(lg); lg.connect(g.gain); lfo.connect(lf); lf.connect(f.frequency); n.connect(f); f.connect(g); g.connect(out); n.start(); lfo.start(); nodes.push(n, lfo)
-  }
-  wind(320, 0.7, 0.3, 0.07); wind(850, 1.6, 0.08, 0.11)
-  // Short sounds are scheduled a little ahead, at random, so they never line up with what the Storyteller does.
-  let tick = ctx.currentTime + 1, chirp = ctx.currentTime + 2, k = 0
-  const blip = (at, f, peak, d) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(peak, at + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, at + d); o.connect(g); g.connect(out); o.start(at); o.stop(at + d + 0.02) }
-  const plan = () => {
-    const now = ctx.currentTime, end = now + 1.5
-    if (tick < now) tick = now + 0.1
-    if (chirp < now) chirp = now + 0.3
-    for (; tick < end; tick += 1) blip(tick, k++ % 2 ? 1500 : 1900, 0.018, 0.035)
-    while (chirp < end) { const f = 4100 + Math.random() * 500, n = 3 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) blip(chirp + i * 0.055, f, 0.014, 0.045); chirp += 0.7 + Math.random() * 2.6 }
-  }
-  plan(); bed = { out, nodes, timer: setInterval(plan, 500) }
-}
 export const SCENE_SOUND = { dawn: s => bells(s.tolls), night: nightfall, execution: thud, spared: relief, goodwin: () => finale('good'), evilwin: () => finale('evil') }
