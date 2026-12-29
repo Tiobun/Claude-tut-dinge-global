@@ -1,0 +1,55 @@
+import React, { useEffect, useRef, useState } from 'react'
+import { act, newGame } from '../engine/index.js'
+import { Lang, load, save } from './kit.jsx'
+import Home, { Players, Review, Reveal } from './Setup.jsx'
+import Game from './Game.jsx'
+
+const guess = () => (navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en'
+/** A crash mid-game must never cost the group their evening: offer the last working state. */
+class Rescue extends React.Component {
+  state = { err: null }
+  static getDerivedStateFromError(err) { return { err } }
+  render() {
+    if (!this.state.err) return this.props.children
+    const de = this.props.lang === 'de', go = fn => () => { fn(); this.setState({ err: null }) }
+    return <main className="page"><h1>{de ? 'Hier ist etwas schiefgegangen' : 'Something went wrong here'}</h1><p>{de ? 'Dein Spiel ist gespeichert. Geh einen Schritt zurück und spiel weiter.' : 'Your game is saved. Go back one step and keep playing.'}</p>
+      <div className="btns"><button className="primary" onClick={go(this.props.undo)}>{de ? 'Einen Schritt zurück' : 'Go back one step'}</button><button className="second" onClick={go(this.props.home)}>{de ? 'Zur Startseite' : 'To the start page'}</button></div></main>
+  }
+}
+export default function App() {
+  const [lang, setLang] = useState(() => load('lang', guess()))
+  const [game, setGame] = useState(() => load('game', null)), [past, setPast] = useState(() => load('past', []))
+  const [screen, setScreen] = useState('home'), [script, setScript] = useState('tb')
+  const latest = useRef(game); latest.current = game
+  useEffect(() => { save('lang', lang); document.documentElement.lang = lang }, [lang])
+  useEffect(() => { save('game', game); save('past', past.slice(-12)) }, [game, past])
+  // Keep the screen awake while a game is running.
+  useEffect(() => {
+    if (screen !== 'game') return
+    let lock; const get = () => document.visibilityState === 'visible' && navigator.wakeLock?.request('screen').then(l => { lock = l }).catch(() => {})
+    get(); document.addEventListener('visibilitychange', get)
+    return () => { document.removeEventListener('visibilitychange', get); lock?.release?.() }
+  }, [screen])
+  const phase = screen === 'home' || screen === 'players' ? 'home' : game && ['day', 'dawn', 'over'].includes(game.phase) ? game.phase : 'night'
+  useEffect(() => { document.documentElement.dataset.phase = phase; document.querySelector('meta[name=theme-color]')?.setAttribute('content', phase === 'day' ? '#bcd3de' : phase === 'dawn' ? '#e3c3c4' : '#191c3a') }, [phase])
+
+  const run = action => {
+    const cur = latest.current, next = act(cur, action)
+    if (!['clearToast', 'clearShow'].includes(action.type)) setPast(p => [...p.slice(-59), cur])
+    latest.current = next; setGame(next)
+    if (action.type === 'finish') save('recent', [next.players.filter(p => !p.traveller).map(p => p.role), ...load('recent', [])].slice(0, 5))
+  }
+  const undo = () => { if (past.length) { setGame({ ...past[past.length - 1], show: null, toast: null }); setPast(past.slice(0, -1)) } }
+  const start = (entries, style) => {
+    save('names', entries.map(e => e.name)); setPast([])
+    const g = newGame({ script, entries, style, recent: load('recent', []) }); latest.current = g; setGame(g); setScreen('game')
+  }
+  const home = () => setScreen('home')
+  return <Lang.Provider value={lang}><Rescue lang={lang} undo={undo} home={home}>
+    {screen === 'home' && <Home lang={lang} setLang={setLang} game={game && game.phase !== 'over' ? game : null} onResume={() => setScreen('game')} onPick={id => { setScript(id); setScreen('players') }} />}
+    {screen === 'players' && <Players script={script} onBack={home} onStart={start} />}
+    {screen === 'game' && game && (game.phase === 'setup' ? <Review s={game} run={run} onBack={() => setScreen('players')} undo={past.length ? undo : null} />
+      : game.phase === 'reveal' ? <Reveal s={game} run={run} />
+        : <Game s={game} run={run} undo={past.length ? undo : null} home={home} lang={lang} setLang={setLang} again={() => { setScript(game.script); setScreen('players') }} />)}
+  </Rescue></Lang.Provider>
+}

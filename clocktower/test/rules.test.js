@@ -53,7 +53,7 @@ test('poison ends at dusk and as soon as the Poisoner dies', () => {
 })
 test('Imp star-pass: a Minion takes over and does not kill again tonight', () => {
   let s = day(night(game('tb', 'imp', 'poisoner', 'monk', 'soldier', 'chef', 'empath', 'mayor')))
-  s = next(s, { imp: { t1: id(0) }, poisoner: { t: id(4) } })
+  s = next(s, { imp: { t1: id(0) }, poisoner: { t: id(4) }, monk: { t: id(5) } })
   assert.equal(P(s, 'p0').alive, false); assert.equal(P(s, 'p1').role, 'imp')
   assert.equal(s.players.filter(p => !p.alive).length, 1); assert.equal(s.win, null)
 })

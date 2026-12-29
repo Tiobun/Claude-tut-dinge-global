@@ -38,7 +38,7 @@ export function presets(st) {
   return a
 }
 export function ready(st, a) {
-  const ins = st.inputs(a), picked = ins.filter(i => i.type === 'player' && !i.st).map(i => a[i.id]).filter(Boolean)
+  const ins = st.inputs(a), picked = ins.filter(i => i.type === 'player' && !i.st && !i.twice).map(i => a[i.id]).filter(Boolean)
   return ins.every(i => i.optional || (a[i.id] !== undefined && a[i.id] !== null)) && new Set(picked).size === picked.length
 }
 export function infoValid(info, v) {
@@ -144,6 +144,8 @@ const ACTIONS = {
   setBelieved: (s, { pid, role }) => { P(s, pid).believed = role; settle(s) },
   setGained: (s, { pid, role }) => { if (role) gain(s, pid, role); else P(s, pid).gained = null },
   setMem: (s, { pid, key, value }) => { P(s, pid).mem[key] = value },
+  // Red herring or Puzzlemaster drunk chosen by hand.
+  setHidden: (s, { pid, key, value }) => { P(s, pid).mem[key] = value; if (key === 'puzzle') { s.effects = s.effects.filter(e => !(e.role === 'puzzlemaster' && e.source === pid)); addEffect(s, { type: 'drunk', target: value, source: pid, role: 'puzzlemaster', tied: 'sober' }) } },
   resetUsed: (s, { pid }) => { P(s, pid).used = {} },
   addEffect: (s, { pid, effect }) => { addEffect(s, { type: effect, target: pid, source: null, role: null }); log(s, L(`${P(s, pid).name}: Status „${effect}“ gesetzt.`, `${P(s, pid).name}: status “${effect}” set.`)) },
   removeEffect: (s, { uid }) => { s.effects = s.effects.filter(e => e.uid !== uid) },

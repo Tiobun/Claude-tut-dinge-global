@@ -55,10 +55,10 @@ const others = (s, ...ids) => core(s).filter(p => !ids.includes(p.id))
 /** True and false one-liners for Savant visits. */
 export function statements(s) {
   const key = 'savant' + s.n, all = core(s), out = []
-  const add = (de, en, ok) => out.push({ text: L(de, en), ok: !!ok })
+  const add = (de, en, ok, g = out.length + 10) => out.push({ text: L(de, en), ok: !!ok, g })
   const [a, b, c, d] = [...all].sort((x, y) => rnd(s, key + x.id) - rnd(s, key + y.id))
-  add(`${a.name} und ${b.name} sind im selben Team.`, `${a.name} and ${b.name} are on the same team.`, a.align === b.align)
-  add(`${a.name} und ${b.name} sind in verschiedenen Teams.`, `${a.name} and ${b.name} are on different teams.`, a.align !== b.align)
+  add(`${a.name} und ${b.name} sind im selben Team.`, `${a.name} and ${b.name} are on the same team.`, a.align === b.align, 1)
+  add(`${a.name} und ${b.name} sind in verschiedenen Teams.`, `${a.name} and ${b.name} are on different teams.`, a.align !== b.align, 1)
   if (d) add(`Unter ${b.name}, ${c.name} und ${d.name} ist mindestens ein Böser.`, `At least one of ${b.name}, ${c.name} and ${d.name} is evil.`, [b, c, d].some(p => p.align === 'evil'))
   const demon = all.find(p => team(p) === 'demon' && p.alive)
   if (demon) {
