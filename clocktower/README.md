@@ -26,7 +26,7 @@ npm install
 npm run dev          # lokal starten
 npm test             # Regeltests und Zufallspartien
 sh scripts/fuzz.sh   # Zufallspartien parallel, z. B. mit GAMES=100
-npm run build && npx wrangler deploy
+npm run deploy       # bauen und auf Cloudflare veröffentlichen (braucht wrangler)
 ```
 
 Inoffizielles, nicht kommerzielles Fanprojekt. Blood on the Clocktower gehört Steven Medway und The Pandemonium Institute. Fähigkeitstexte sind eigene Kurzfassungen, Symbole stammen aus Lucide.
