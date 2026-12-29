@@ -6,6 +6,7 @@ import { S } from '../engine/scripts.js'
 import { sheet } from '../engine/night.js'
 import { baseCounts } from '../engine/setup.js'
 import { Confirm, RoleChip, RoleIcon, RolePicker, Seg, Sheet, useT } from './kit.jsx'
+import { Mood } from './Scene.jsx'
 import { Log } from './Game.jsx'
 
 export function NightList({ s, run, onClose }) {
@@ -16,6 +17,7 @@ export function NightList({ s, run, onClose }) {
 export default function Menu({ s, run, onClose, home, lang, setLang }) {
   const t = useT(), [view, setView] = useState(null), [name, setName] = useState(''), [role, setRole] = useState(S[s.script].travellers[0]), [align, setAlign] = useState('good'), [pick, setPick] = useState(false)
   if (view === 'log') return <Sheet tall title={t('Spielverlauf', 'Game log')} onClose={() => setView(null)}><Log s={s} /></Sheet>
+  if (view === 'mood') return <Mood onClose={() => setView(null)} />
   if (view === 'roles') return <RolePicker script={s.script} title={S[s.script].name} onClose={() => setView(null)} onPick={() => {}} dim={r => !s.players.some(p => p.role === r)} />
   if (pick) return <RolePicker script={s.script} travellers title={t('Reisender', 'Traveller')} onClose={() => setPick(false)} onPick={r => { setRole(r); setPick(false) }} />
   if (view === 'trav') return <Sheet title={t('Reisender kommt dazu', 'A Traveller arrives')} onClose={() => setView(null)}>
@@ -28,6 +30,7 @@ export default function Menu({ s, run, onClose, home, lang, setLang }) {
   return <Sheet title={t('Menü', 'Menu')} onClose={onClose}>
     <p>{S[s.script].name}. {t(`Üblich: ${c[0]} Dorfbewohner, ${c[1]} Außenseiter, ${c[2]} Schergen, 1 Dämon.`, `Usual: ${c[0]} Townsfolk, ${c[1]} Outsiders, ${c[2]} Minions, 1 Demon.`)}</p>
     {s.bluffs?.length > 0 && <div className="chips">{s.bluffs.map(r => <RoleChip key={r} role={r} />)}<small>{t('Tarnungen des Dämons', 'Demon bluffs')}</small></div>}
+    <button className="row" onClick={() => setView('mood')}>{t('Stimmung: Klang, Bilder, Vorlesetexte', 'Atmosphere: sound, pictures, read-aloud lines')}</button>
     <button className="row" onClick={() => setView('log')}>{t('Spielverlauf', 'Game log')}</button><button className="row" onClick={() => setView('roles')}>{t('Alle Charaktere nachschlagen', 'Look up characters')}</button>
     <button className="row" onClick={() => setView('trav')}>{t('Reisenden dazusetzen', 'Add a Traveller')}</button><button className="row" onClick={() => setView('seats')}>{t('Sitzordnung ändern', 'Change seating')}</button>
     <Seg label={t('Sprache', 'Language')} options={[{ v: 'de', text: 'Deutsch' }, { v: 'en', text: 'English' }]} value={lang} onChange={setLang} />

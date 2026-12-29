@@ -8,6 +8,7 @@ import { seemsAlive, team, P } from '../src/engine/core.js'
 import { problems } from '../src/engine/setup.js'
 import { dayOptions, canVote, statements } from '../src/engine/day.js'
 import { advice } from '../src/engine/balance.js'
+import { recap, dawnScene, nightScene, executionScene } from '../src/engine/story.js'
 import { sheet } from '../src/engine/night.js'
 
 const rnd = a => a[Math.floor(Math.random() * a.length)], maybe = p => Math.random() < p
@@ -23,6 +24,9 @@ export function answer(s, st) {
   }
   return { inputs: a }
 }
+const secrets = new RegExp(Object.values(R).map(r => r.name).join('|') + '|Gift|poison|betrunken|drunk|Scherge|Minion')
+/** Scenes are shown to everyone, so no character, team or cause may slip in. */
+const publicOnly = scene => { const txt = JSON.stringify(scene); assert.doesNotMatch(txt, secrets); assert.doesNotMatch(txt, /undefined|\{n\}|\{own\}/) }
 export function play(s, seen = {}) {
   for (let turn = 0; turn < 1500; turn++) {
     if (s.over) return s
@@ -46,8 +50,9 @@ export function play(s, seen = {}) {
       }
       sheet(s)
       s = act(s, { type: 'confirm', ...ans })
-    } else if (s.phase === 'dawn') s = act(s, { type: maybe(0.05) ? 'toggleDeath' : 'startDay', pid: rnd(s.players).id })
+    } else if (s.phase === 'dawn') { publicOnly(dawnScene(s)); publicOnly(nightScene(s)); s = act(s, { type: maybe(0.05) ? 'toggleDeath' : 'startDay', pid: rnd(s.players).id }) }
     else if (s.phase === 'day') {
+      if (s.day.executed && !s.queue.length) publicOnly(executionScene(s))
       const r = Math.random(), o = dayOptions(s), living = s.players.filter(seemsAlive)
       if (r < 0.12) s = act(s, rnd([{ type: 'setRole', pid: rnd(s.players).id, role: rnd(SCRIPTS.find(x => x.id === s.script).roles) }, { type: 'addEffect', pid: rnd(s.players).id, effect: rnd(['drunk', 'poison']) }, { type: 'kill', pid: rnd(s.players).id }, { type: 'revive', pid: rnd(s.players).id }].slice(maybe(0.9) ? 1 : 0, 2)))
       else if (r < 0.4 && o.length) {
@@ -66,6 +71,12 @@ export function play(s, seen = {}) {
   }
   assert.fail('game never ended')
 }
+/** The retelling must be complete sentences in both languages for any game. */
+function checkStory(s) {
+  const pages = recap(s), txt = JSON.stringify(pages)
+  assert.ok(pages.length >= 3); assert.doesNotMatch(txt, /undefined|null|NaN|\(\?\)|\bthe \?/)
+  for (const p of pages) for (const i of p.items) assert.ok(i.de && i.en)
+}
 const names = n => Array.from({ length: n }, (_, i) => ({ name: 'S' + i }))
 const N = +(process.env.GAMES ?? 25)
 const seen = {}
@@ -77,7 +88,7 @@ for (const sc of SCRIPTS.filter(x => !process.env.ONLY || process.env.ONLY.split
     const m = s.players.filter(p => !p.traveller), i = m.findIndex(p => p.role === 'marionette')
     if (i >= 0) assert.ok([m[(i + 1) % n], m[(i + n - 1) % n]].some(p => team(p) === 'demon'), 'marionette not next to demon')
     s = act(s, { type: 'begin' })
-    play(s, seen)
+    checkStory(play(s, seen))
   }
 })
 if (!process.env.ONLY) test('every character with a night action was exercised', () => {

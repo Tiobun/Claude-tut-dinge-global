@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { EyeOff, List, Menu as MenuIcon, Pencil, Undo2 } from 'lucide-react'
 import { step } from '../engine/index.js'
 import { P, L, core, seemsAlive } from '../engine/core.js'
@@ -11,6 +11,9 @@ import Form, { useForm } from './Form.jsx'
 import { ShowCard, cardFor } from './cards.jsx'
 import DayPanel, { dayStep } from './Day.jsx'
 import PlayerSheet from './PlayerSheet.jsx'
+import { dawnScene, endScene, executionScene, nightScene } from '../engine/story.js'
+import { Recap, Scene, ambience, useFx } from './Scene.jsx'
+import { SCENE_SOUND } from './sound.js'
 import Menu, { NightList } from './Menu.jsx'
 
 export const stepTitle = (st, t) => ({ minioninfo: t('Die Schergen', 'The Minions'), demoninfo: t('Der Dämon', 'The Demon'), tell: t('Nachricht', 'Message'), starpass: 'Imp', vigorpoison: 'Vigormortis', chaos: 'Pit-Hag', countdown: 'Boomdandy', recluseshot: 'Slayer', spyvirgin: 'Virgin' })[st.key] ?? R[st.key]?.name
@@ -23,18 +26,37 @@ export default function Game({ s, run, undo, home, lang, setLang, again }) {
   useEffect(() => { if (s.toast) { const k = setTimeout(() => run({ type: 'clearToast' }), 4500); return () => clearTimeout(k) } }, [s.toast])
   useEffect(() => { if (s.phase !== 'day' || s.day?.current) setTask(null) }, [s.phase, s.day?.current])
 
+  // Big moments: each is shown once. The key returns to null on undo, so a repeated moment plays again.
+  const fx = useFx(), [scene, setScene] = useState(null), open = scn => { ambience(false); if (fx.scenes) setScene(scn); else SCENE_SOUND[scn.kind]?.(scn) }
+  const pending = ['pacifist', 'scapegoat'].includes(s.queue[0]?.type)
+  const moment = s.phase === 'over' ? 'over' : s.phase === 'night' ? 'night' + s.n : s.phase === 'day' && s.day.executed && !pending ? `exec${s.n}${s.day.executed}` : null
+  const undone = useRef(false), shown = useRef(s.phase === 'night' && !Object.keys(s.night.done).length && !s.night.woke.length ? null : moment)
+  useEffect(() => {
+    if (moment === shown.current) return
+    const back = undone.current; undone.current = false; shown.current = moment
+    if (!moment || back) return
+    open(moment === 'over' ? endScene(s) : s.phase === 'night' ? nightScene(s) : executionScene(s))
+  }, [moment])
+  const goBack = undo && (() => { undone.current = true; setScene(null); undo(); setTimeout(() => { undone.current = false }) })
+  // The night bed keeps running until dawn is announced, so nobody hears when the last player was woken.
+  const asleep = ['night', 'dawn'].includes(s.phase) && !scene
+  useEffect(() => { ambience(asleep) }, [asleep, s.phase])
+  useEffect(() => () => ambience(false), [])
+  const closeScene = () => { const k = scene.kind; setScene(null); if (k === 'dawn') run({ type: 'startDay' }) }
+  const overlay = scene && <Scene key={scene.kind + s.n} scene={scene} onClose={closeScene} label={scene.kind === 'dawn' ? t(`Tag ${s.n} beginnen`, `Begin day ${s.n}`) : scene.kind === 'night' ? t('Alle schlafen', 'Everyone is asleep') : t('Weiter', 'Next')} />
+
   const onTap = id => {
     if (edit) { setPid(id); return }
     if (voting) { if (canVote(s, P(s, id))) setVotes(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]); return }
     if ((st || local) && form.tap(id)) return
     setPid(id)
   }
-  if (s.phase === 'over') return <Over s={s} again={again} home={home} undo={undo} />
+  if (s.phase === 'over') return <><Over s={s} again={again} home={home} undo={goBack} />{overlay}</>
   const hand = voting?.who ?? (st ? st.pid : null) ?? (task ? null : s.day?.block)
   const night = s.phase === 'night', picked = voting ? Object.fromEntries(votes.map(v => [v, true])) : form.picked
   return <div className="game">
     <header className="bar">
-      <button className="icon" onClick={undo} disabled={!undo} aria-label={t('Rückgängig', 'Undo')}><Undo2 /></button>
+      <button className="icon" onClick={goBack ?? undefined} disabled={!undo} aria-label={t('Rückgängig', 'Undo')}><Undo2 /></button>
       <Lean s={s} />
       <button className={'icon' + (edit ? ' on' : '')} aria-pressed={edit} onClick={() => setEdit(!edit)} aria-label={t('Spieler bearbeiten', 'Edit players')} title={t('Spieler bearbeiten', 'Edit players')}><Pencil size={20} /></button>
       {night && <button className="icon" onClick={() => setMenu('night')} aria-label={t('Nachtablauf', 'Night order')}><List /></button>}
@@ -46,7 +68,7 @@ export default function Game({ s, run, undo, home, lang, setLang, again }) {
     </Dial>
     <div className="panel">
       {st ? <StepPanel key={st.id} s={s} st={st} f={form} run={run} setCard={setCard} />
-        : s.phase === 'dawn' ? <Dawn s={s} run={run} />
+        : s.phase === 'dawn' ? <Dawn s={s} run={run} announce={() => open(dawnScene(s))} fx={fx} />
           : voting ? <VotePanel s={s} votes={votes} setVotes={setVotes} run={run} />
             : <DayPanel s={s} run={run} task={task} setTask={setTask} f={form} local={local} />}
     </div>
@@ -56,7 +78,8 @@ export default function Game({ s, run, undo, home, lang, setLang, again }) {
     {menu === 'night' && <NightList s={s} run={run} onClose={() => setMenu(null)} />}
     {card && <ShowCard s={s} card={card.card} name={card.name} onClose={() => setCard(null)} />}
     {s.show && <ShowCard s={s} card={s.show} name={P(s, s.show.pid)?.name} onClose={() => run({ type: 'clearShow' })} />}
-    {s.win && !card && !s.show && <Win s={s} run={run} undo={undo} />}
+    {overlay}
+    {s.win && !card && !s.show && !scene && <Win s={s} run={run} undo={goBack} />}
     {hidden && <button className="cover" onClick={() => setHidden(false)}><span>{t('Grimoire verdeckt', 'Grimoire hidden')}</span><small>{t('Antippen, wenn niemand hinsieht', 'Tap when nobody is looking')}</small></button>}
   </div>
 }
@@ -96,15 +119,16 @@ function StepPanel({ s, st, f, run, setCard }) {
     </div>
   </>
 }
-function Dawn({ s, run }) {
-  const t = useT(), dead = s.deaths.filter(id => !seemsAlive(P(s, id)))
+function Dawn({ s, run, announce, fx }) {
+  const t = useT(), lines = dawnScene(s).lines, dead = s.deaths.filter(id => !seemsAlive(P(s, id)))
   const order = [...dead].sort((a, b) => s.players.findIndex(p => p.id === a) - s.players.findIndex(p => p.id === b))
   return <><div className="panel-body"><h2>{order.length ? t('In der Nacht starb', 'Last night claimed') : t('Niemand ist gestorben', 'Nobody died')}</h2>
     {order.length > 0 && <p className="announce">{order.map(id => P(s, id).name).join(', ')}</p>}
     {s.revived.length > 0 && <p className="announce alive">{t('Wieder am Leben', 'Alive again')}: {s.revived.map(id => P(s, id).name).join(', ')}</p>}
-    <p>{t('Lies es vor, sobald alle die Augen geöffnet haben.', 'Read this out once everyone has opened their eyes.')}</p>
+    {fx.lines && !fx.scenes && lines.map((l, i) => <p key={i} className="say">{t(l.text)}</p>)}
+    <p>{fx.scenes ? t('Lass alle die Augen öffnen. Dann zeigst du das Bild in die Runde.', 'Let everyone open their eyes. Then hold the picture up to the group.') : t('Lies es vor, sobald alle die Augen geöffnet haben.', 'Read this out once everyone has opened their eyes.')}</p>
     <details><summary>{t('Tode dieser Nacht ändern', 'Change tonight’s deaths')}</summary><div className="chips">{s.players.filter(p => p.alive || s.deaths.includes(p.id)).map(p => <button key={p.id} className={'pill' + (s.deaths.includes(p.id) ? ' on' : '')} aria-pressed={s.deaths.includes(p.id)} onClick={() => run({ type: 'toggleDeath', pid: p.id })}>{p.name}</button>)}</div></details></div>
-    <div className="foot"><button className="primary" onClick={() => run({ type: 'startDay' })}>{t(`Tag ${s.n} beginnen`, `Begin day ${s.n}`)}</button></div></>
+    <div className="foot">{fx.scenes ? <button className="primary" onClick={announce}>{t('Den Morgen verkünden', 'Announce the dawn')}</button> : <><button className="second" disabled={fx.volume === 'off' || !fx.bells} onClick={announce}>{t('Läuten', 'Ring')}</button><button className="primary" onClick={() => run({ type: 'startDay' })}>{t(`Tag ${s.n} beginnen`, `Begin day ${s.n}`)}</button></>}</div></>
 }
 function VotePanel({ s, votes, setVotes, run }) {
   const t = useT(), { by, who } = s.day.current, n = tally(s, votes), need = needed(s), top = s.day.top
@@ -125,11 +149,13 @@ function Win({ s, run, undo }) {
     {undo && <button className="link" onClick={undo}>{t('Letzten Schritt zurücknehmen', 'Undo the last step')}</button>}</section></div>
 }
 function Over({ s, again, home, undo }) {
-  const t = useT()
+  const t = useT(), [tale, setTale] = useState(false)
   return <main className={'page over ' + s.over.side}><header className="hero"><div><h1>{sideName(s.over.side, t)}</h1>{s.over.text && <p>{t(s.over.text)}</p>}</div></header>
+    <button className="primary resume" onClick={() => setTale(true)}>{t('Auflösung: Was wirklich geschah', 'The full story: what really happened')}</button>
+    {tale && <Recap s={s} onClose={() => setTale(false)} />}
     <ul className="roster">{s.players.map(p => <li key={p.id} className={p.alive ? '' : 'dead'}><b>{p.name}</b><RoleChip role={p.role} />{p.believed && <small>{t('hielt sich für', 'thought they were the')} {R[p.believed].name}</small>}{!p.alive && <small>{t('tot', 'dead')}</small>}</li>)}</ul>
     <details><summary>{t('Spielverlauf', 'Game log')}</summary><Log s={s} /></details>
-    <div className="btns"><button className="primary" onClick={again}>{t('Noch eine Runde', 'Play again')}</button><button className="second" onClick={home}>{t('Anderes Skript', 'Other script')}</button>{undo && <Confirm className="link" ask={t('Wirklich zurück ins Spiel?', 'Really go back to the game?')} onYes={undo}>{t('Doch noch nicht vorbei', 'Not over yet')}</Confirm>}</div></main>
+    <div className="btns"><button className="second" onClick={again}>{t('Noch eine Runde', 'Play again')}</button><button className="second" onClick={home}>{t('Anderes Skript', 'Other script')}</button>{undo && <Confirm className="link" ask={t('Wirklich zurück ins Spiel?', 'Really go back to the game?')} onYes={undo}>{t('Doch noch nicht vorbei', 'Not over yet')}</Confirm>}</div></main>
 }
 export function Log({ s }) {
   const t = useT(), g = []

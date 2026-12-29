@@ -6,7 +6,7 @@ import { S, ofTeam } from './scripts.js'
 import { advice, decide, demonOf, lean, mercy, victim } from './balance.js'
 import {
   L, P, actsAs, addEffect, aliveNeighbours, anyWorld, attack, changeRole, core, die, distance, effectActive, enqueue, gain, hasAbility,
-  impaired, inPlay, isActing, keepsAbility, log, nameOf, notInPlay, pick, promote, rnd, roleName, settle, shifty, showsAs, shuffle, team, tell,
+  impaired, inPlay, isActing, keepsAbility, log, nameOf, note, notInPlay, pick, promote, rnd, roleName, settle, shifty, showsAs, shuffle, team, tell,
   threshold, townsfolkNeighbours, vortex, wAlign, wTeam, works, worlds, forceWin,
 } from './core.js'
 
@@ -419,6 +419,7 @@ export function revive(s, id) {
   Object.assign(t, { alive: true, ghostVote: true, used: {}, fakeDead: false, diedAt: null })
   t.mem = { herring: t.mem.herring, puzzle: t.mem.puzzle, twin: t.mem.twin }
   s.deaths = s.deaths.filter(x => x !== id); s.revived.push(id)
+  note(s, 'back', { pid: id, role: t.role })
   log(s, L(`${t.name} lebt wieder.`, `${t.name} is alive again.`))
 }
 
@@ -467,7 +468,7 @@ export const FOLLOW = {
     return { pid: q.pid, do: L('Der Hingerichtete war böse oder betrunken: Der Cannibal ist vergiftet. Welche Fähigkeit soll er zu haben glauben?', 'The executed player was evil or drunk: the Cannibal is poisoned. Which ability should they seem to have?'), inputs: () => [role('r', LB.role, { st: true, teams: ['townsfolk', 'outsider'], suggest: t.believed && R[t.believed].team === 'townsfolk' ? t.believed : (s.bluffs ?? []).find(r => R[r].team === 'townsfolk') ?? pick(s, 'can' + s.n, notInPlay(s, 'townsfolk')) })],
       resolve: a => { gain(s, q.pid, a.r, 'Cannibal'); addEffect(s, { type: 'poison', target: q.pid, source: q.pid, role: 'cannibal' }) } } },
   chaos: (s, q) => ({ pid: q.pid, do: L('Ein neuer Dämon ist entstanden. Die Tode heute Nacht sind beliebig: Am Morgen kannst du die Liste frei anpassen.', 'A new Demon was made. Deaths tonight are arbitrary: you can freely adjust the list at dawn.'), inputs: () => [], resolve: () => {} }),
-  pacifist: (s, q) => { const save = mercy(s, 'pac' + s.n, 0.45); return { pid: q.pid, do: L('Ein Guter wird hingerichtet und der Pacifist ist aktiv. Überlebt er?', 'A good player is executed and the Pacifist is active. Do they survive?'), why: save ? L('Das hält das Spiel spannend.', 'This keeps the game exciting.') : L('Gut braucht diese Hilfe gerade nicht.', 'Good does not need this help right now.'), inputs: () => [choice('save', L('Überlebt?', 'Survives?'), [{ v: true, text: yes }, { v: false, text: no }], { st: true, suggest: save })], resolve: a => { if (a.save) log(s, L(`${nameOf(s, q.pid)} überlebt dank Pacifist.`, `${nameOf(s, q.pid)} survives thanks to the Pacifist.`), false); else die(s, q.pid, 'execution', null) } } },
+  pacifist: (s, q) => { const save = mercy(s, 'pac' + s.n, 0.45); return { pid: q.pid, do: L('Ein Guter wird hingerichtet und der Pacifist ist aktiv. Überlebt er?', 'A good player is executed and the Pacifist is active. Do they survive?'), why: save ? L('Das hält das Spiel spannend.', 'This keeps the game exciting.') : L('Gut braucht diese Hilfe gerade nicht.', 'Good does not need this help right now.'), inputs: () => [choice('save', L('Überlebt?', 'Survives?'), [{ v: true, text: yes }, { v: false, text: no }], { st: true, suggest: save })], resolve: a => { if (a.save) { note(s, 'save', { pid: q.pid, role: P(s, q.pid).role, why: 'pacifist' }); log(s,  L(`${nameOf(s, q.pid)} überlebt dank Pacifist.`, `${nameOf(s, q.pid)} survives thanks to the Pacifist.`), false) } else die(s, q.pid, 'execution', null) } } },
   scapegoat: (s, q) => ({ pid: q.goat, do: L(`${nameOf(s, q.pid)} wird hingerichtet. Trifft es stattdessen den Scapegoat?`, `${nameOf(s, q.pid)} is executed. Does the Scapegoat take their place?`), inputs: () => [choice('swap', L('Scapegoat opfern?', 'Sacrifice the Scapegoat?'), [{ v: true, text: yes }, { v: false, text: no }], { st: true, suggest: mercy(s, 'goat' + s.n, 0.4) })], resolve: a => finishExecution(s, a.swap ? q.goat : q.pid) }),
   spyvirgin: (s, q) => ({ pid: q.pid, do: L('Der Spy kann als Dorfbewohner erscheinen. Löst er die Virgin aus und wird hingerichtet?', 'The Spy might register as a Townsfolk. Does the Virgin trigger and execute them?'), inputs: () => [choice('die', L('Hinrichten?', 'Execute?'), [{ v: true, text: yes }, { v: false, text: no }], { st: true, suggest: false })], resolve: a => { if (a.die) execute(s, q.pid) } }),
   recluseshot: (s, q) => ({ pid: q.pid, do: L('Der Recluse kann als Dämon erscheinen. Stirbt er durch den Schuss?', 'The Recluse might register as the Demon. Does the shot kill them?'), inputs: () => [choice('die', L('Stirbt?', 'Dies?'), [{ v: true, text: yes }, { v: false, text: no }], { st: true, suggest: lean(s).v > 0.1 })], resolve: a => { if (a.die) attack(s, q.pid, 'ability', q.by) } }),

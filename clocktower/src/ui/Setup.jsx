@@ -6,9 +6,10 @@ import { problems, rate } from '../engine/setup.js'
 import { P, core, nameOf } from '../engine/core.js'
 import { Confirm, RoleChip, RoleIcon, RolePicker, Seg, Sheet, load, useT } from './kit.jsx'
 import Dial from './Dial.jsx'
+import { Mood } from './Scene.jsx'
 
 export default function Home({ lang, setLang, game, onResume, onPick }) {
-  const t = useT(), [info, setInfo] = useState(null)
+  const t = useT(), [info, setInfo] = useState(null), [mood, setMood] = useState(false)
   const list = (title, base) => <section><h2>{title}</h2><ul className="scripts">{SCRIPTS.filter(x => !!x.base === base).map(x => <li key={x.id}>
     <button className="script" onClick={() => setInfo(x)}>
       <span className="faces">{[...x.roles].filter(r => R[r].team === 'demon').slice(0, 4).map(r => <RoleIcon key={r} role={r} size={20} />)}</span>
@@ -20,6 +21,7 @@ export default function Home({ lang, setLang, game, onResume, onPick }) {
       <Seg label={t('Sprache', 'Language')} options={[{ v: 'de', text: 'DE' }, { v: 'en', text: 'EN' }]} value={lang} onChange={setLang} /></header>
     {game && <button className="primary resume" onClick={onResume}><Play size={20} />{t('Weiterspielen', 'Resume')}: {S[game.script].name}, {game.phase === 'setup' ? t('Aufbau', 'setup') : (game.phase === 'day' ? t('Tag', 'day') : t('Nacht', 'night')) + ' ' + game.n}</button>}
     {list(t('Grundspiel', 'Base game'), true)}{list(t('Beliebt in der Community', 'Community favourites'), false)}
+    <button className="link" onClick={() => setMood(true)}>{t('Klang und Stimmung einstellen', 'Sound and atmosphere settings')}</button>{mood && <Mood onClose={() => setMood(false)} />}
     <footer className="legal">{t('Inoffizielles, kostenloses Fanprojekt. Blood on the Clocktower gehört Steven Medway und The Pandemonium Institute. Community-Skripte stammen von den genannten Autoren.', 'Unofficial, free fan project. Blood on the Clocktower belongs to Steven Medway and The Pandemonium Institute. Community scripts are by the authors named.')}</footer>
     {info && <Sheet tall title={info.name} onClose={() => setInfo(null)}>
       <p>{t(info.about)} {t('Von', 'By')} {info.author}.</p>

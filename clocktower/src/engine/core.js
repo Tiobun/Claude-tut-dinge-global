@@ -24,11 +24,16 @@ export const seemsAlive = p => p.alive && !p.fakeDead
 export const inPlay = (s, role) => s.players.some(p => p.role === role)
 export const notInPlay = (s, ...teams) => ofTeam(s.script, ...teams).filter(r => !inPlay(s, r))
 export const log = (s, text, secret = true) => { s.log.push({ n: s.n, phase: s.phase, text, secret }) }
+/** Structured events for the retelling after the game. Optional so older saved games still load. */
+export const note = (s, k, data) => { (s.story ??= []).push({ k, n: s.n, day: s.phase === 'day', ...data }) }
 export const tell = (s, pid, text, role = null) => { s.tells.push({ pid, text, role }) }
 export const enqueue = (s, type, data = {}) => { s.queue.push({ type, ...data, uid: ++s.uid }) }
 
 // ---------- effects ----------
-export const addEffect = (s, e) => { s.effects.push({ uid: ++s.uid, n: s.n, ...e }) }
+export const addEffect = (s, e) => {
+  s.effects.push({ uid: ++s.uid, n: s.n, ...e })
+  if (['drunk', 'poison'].includes(e.type) && e.role !== 'minstrel' && s.phase !== 'setup') note(s, 'fog', { pid: e.target, src: e.source, srcRole: e.role, role: P(s, e.target).role, type: e.type })
+}
 export const keepsAbility = (s, p, stack = []) => s.effects.some(e => e.type === 'keeps' && e.target === p.id && effectActive(s, e, stack))
 const ownsRole = (p, role) => (p.role === role && !p.believed) || p.gained === role
 /**
@@ -113,6 +118,7 @@ export function changeRole(s, pid, role, { align, quiet, text } = {}) {
   if (role === 'drunk') p.believed = R[old].team === 'townsfolk' ? old : pick(s, 'bel' + pid + s.n, notInPlay(s, 'townsfolk'))
   if (role === 'marionette') p.believed = R[old].team === 'townsfolk' ? old : pick(s, 'bel' + pid + s.n, notInPlay(s, 'townsfolk'))
   if (role === 'lunatic') p.believed = pick(s, 'bel' + pid + s.n, ofTeam(s.script, 'demon'))
+  if (old !== role) note(s, 'turn', { pid, from: old, role })
   log(s, L(`${p.name} ist jetzt ${roleName(role)}.`, `${p.name} is now the ${roleName(role)}.`))
   const shown = p.believed ?? role
   if (!quiet && !(role === 'drunk' && shown === old)) tell(s, pid, text ?? L(
@@ -166,6 +172,7 @@ export function attack(s, tid, by, src, opt = {}) {
   if (by !== 'assassin') {
     const why = protection(s, t, by)
     if (why) {
+      note(s, 'save', { pid: tid, role: t.role, why })
       log(s, L(`${t.name} überlebt dank ${roleName(why)}.`, `${t.name} survives thanks to the ${roleName(why)}.`))
       return why
     }
@@ -181,6 +188,7 @@ export function die(s, tid, by, src) {
   if (t.role === 'zombuul' && !t.believed && !t.fakeDead && !impaired(s, tid)) {
     t.fakeDead = true; t.ghostVote = true
     s.deaths.push(tid)
+    note(s, 'fake', { pid: tid })
     if (!night) s.day.died = true
     log(s, L(`${t.name} (Zombuul) stirbt nur scheinbar.`, `${t.name} (Zombuul) only seems to die.`))
     return
@@ -198,6 +206,7 @@ export function die(s, tid, by, src) {
   }
   const swBefore = holders(s, 'scarletwoman').filter(p => p.id !== tid)
   const nannies = holders(s, 'grandmother').filter(g => g.id !== tid && g.mem.grandchild === tid)
+  note(s, 'die', { pid: tid, by, src: src ?? null, srcRole: srcP?.role, role: t.role, align: t.align })
   t.alive = false
   t.fakeDead = false
   t.ghostVote = true

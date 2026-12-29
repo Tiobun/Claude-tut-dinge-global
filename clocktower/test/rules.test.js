@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { act, newGame, presets, step } from '../src/engine/index.js'
 import { P, impaired, addEffect } from '../src/engine/core.js'
+import { dawnScene, recap } from '../src/engine/story.js'
 import { lean } from '../src/engine/balance.js'
 import { generate, problems, seat } from '../src/engine/setup.js'
 import { SCRIPTS } from '../src/engine/scripts.js'
@@ -295,5 +296,15 @@ test('balance meter reacts, line-ups are legal and vary', () => {
     assert.deepEqual(problems(sc.id, a.roles), []); assert.ok(Math.abs(a.balance) < 1, `unbalanced ${sc.id} ${n} ${a.balance}`)
     if (n < 12 && sc.id !== 'ngj') assert.ok(b.roles.filter(r => a.roles.includes(r)).length < n)
   }
+})
+test('scenes and retelling: one toll per death, nothing secret, causes only afterwards', () => {
+  let s = day(night(game('tb', 'imp', 'poisoner', 'monk', 'soldier', 'chef', 'empath', 'mayor'), { poisoner: { t: id(5) } }))
+  s = next(s, { imp: { t1: id(4) }, poisoner: { t: id(2) }, monk: { t: id(5) } })
+  const d = dawnScene(s); assert.equal(d.tolls, 1); assert.equal(d.lines[0].name, 'S4')
+  assert.equal(dawnScene(act(s, { type: 'toggleDeath', pid: 'p4' })).tolls, 0)
+  s = act(exec(day(s), 0), { type: 'finish', side: 'good' })
+  const txt = recap(s).flatMap(p => p.items.map(i => i.de)).join(' ')
+  assert.match(txt, /S0 \(Imp\) hat S4 \(Chef\) getötet/); assert.match(txt, /S1 \(Poisoner\) hat S2 \(Monk\) vergiftet/); assert.match(txt, /hat S0 hingerichtet: Imp, böse/)
+  const old = structuredClone(s); delete old.story; delete old.curve; delete old.cast; assert.ok(recap(old).length >= 3, 'games saved before this update still work')
 })
 void addEffect; void seat; void none

@@ -1,7 +1,8 @@
 // Public engine API: newGame(), act(state, action), step(state).
 import { R, isEvilRole } from './roles.js'
 import { S } from './scripts.js'
-import { L, P, addEffect, alive, changeRole, core, die, gain, log, roleName, settle, team, tell, winner } from './core.js'
+import { L, P, addEffect, alive, changeRole, core, die, gain, log, note, roleName, settle, team, tell, winner } from './core.js'
+import { lean } from './balance.js'
 import { followStep, nightStep, revive, tidy } from './night.js'
 import { DAY, dusk, execute, newDay, nominate, vote } from './day.js'
 import { believe, generate, seat } from './setup.js'
@@ -85,6 +86,7 @@ function confirm(s, { inputs = {}, info, skip }) {
   if (inf && p) {
     s.info.push({ n: s.n, pid: p.id, role: st.key, ok })
     if (ok === false && (st.broken || st.lie)) s.abnormal.push(p.id)
+    if (ok === false) note(s, 'lie', { pid: p.id, role: st.key, type: st.lie ? 'vortox' : st.broken?.type, cause: st.broken?.role })
   }
   if (st.acts && !real && p) s.abnormal.push(p.id)
   log(s, describe(s, st, a, inf, info, ok))
@@ -106,15 +108,19 @@ function describe(s, st, a, inf, v, ok) {
   }
   return L(line('de'), line('en'))
 }
+/** Snapshot of who is ahead, so the retelling can find the turning point. */
+const mark = s => { (s.curve ??= []).push({ n: s.n, day: s.phase === 'day', v: lean(s).v }) }
 function startDay(s) {
   s.phase = 'day'; s.day = newDay(); s.abnormal = []
   s.effects = s.effects.filter(e => !(e.dawn <= s.n))
   s.queue.push(...s.dawnQueue); s.dawnQueue = []; s.flags.haircut = false
   s.dawnDeaths = s.deaths; s.deaths = []; s.revived = []
+  mark(s)
 }
 function toNight(s) {
   s.effects = s.effects.filter(e => !(e.dusk <= s.n))
   s.n++; s.phase = 'night'; s.night = freshNight(); s.deaths = []; s.revived = []
+  mark(s)
 }
 
 const ACTIONS = {
@@ -123,7 +129,7 @@ const ACTIONS = {
   setupRole: (s, { pid, role }) => { const p = P(s, pid), o = s.players.find(x => x.role === role && x.id !== pid); if (o && !p.traveller) { o.role = p.role; o.align = isEvilRole(o.role) ? 'evil' : 'good'; o.believed = null } p.role = role; if (!p.traveller) p.align = isEvilRole(role) ? 'evil' : 'good'; p.believed = null; believe(s) },
   setupBelieve: (s, { pid, role }) => { P(s, pid).believed = role; believe(s) },
   reveal: s => { s.phase = 'reveal' },
-  begin: s => { s.phase = 'night'; s.n = 1; settle(s); log(s, L('Das Spiel beginnt.', 'The game begins.'), false) },
+  begin: s => { s.phase = 'night'; s.n = 1; settle(s); s.story = []; s.curve = []; s.cast = s.players.map(p => ({ pid: p.id, role: p.role, believed: p.believed, align: p.align })); mark(s); log(s, L('Das Spiel beginnt.', 'The game begins.'), false) },
   confirm,
   toggleDeath: (s, { pid }) => { const p = P(s, pid); if (s.deaths.includes(pid)) { s.deaths = s.deaths.filter(x => x !== pid); s.dawnQueue = s.dawnQueue.filter(q => q.pid !== pid); p.alive = true; p.fakeDead = false; p.diedAt = null } else die(s, pid, 'ability', null) },
   startDay,
@@ -157,7 +163,7 @@ const ACTIONS = {
   dropPlayer: (s, { pid }) => { s.players = s.players.filter(p => p.id !== pid) },
   tell: (s, { pid, text }) => tell(s, pid, L(text, text)),
   dismissWin: s => { if (s.win) { s.dismissed.push(s.win.key); s.flags.force = null; const wasDusk = s.phase === 'day' && s.win.dusk; s.win = null; if (wasDusk) toNight(s) } },
-  finish: (s, { side, text }) => { s.over = { side, text: text ?? null }; s.phase = 'over'; s.win = null; s.queue = []; s.tells = [] },
+  finish: (s, { side, text }) => { mark(s); s.over = { side, text: text ?? null }; s.phase = 'over'; s.win = null; s.queue = []; s.tells = [] },
   clearShow: s => { s.show = null }, clearToast: s => { s.toast = null },
 }
 export function act(state, action) {

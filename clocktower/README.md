@@ -30,3 +30,9 @@ npm run deploy       # bauen und auf Cloudflare veröffentlichen (braucht wrangl
 ```
 
 Inoffizielles, nicht kommerzielles Fanprojekt. Blood on the Clocktower gehört Steven Medway und The Pandemonium Institute. Fähigkeitstexte sind eigene Kurzfassungen, Symbole stammen aus Lucide.
+
+## Atmosphere
+
+- `src/engine/story.js` holds the read-aloud lines and the retelling after a game. Scenes are shown to the whole table, so they may only use names. The random-game test checks that no character, team or cause of death slips in.
+- `src/ui/sound.js` synthesises every sound with Web Audio, so there are no audio files and it works offline.
+- `src/ui/Scene.jsx` draws the big moments, the retelling and the settings. Everything can be switched off under "Stimmung / Atmosphere".

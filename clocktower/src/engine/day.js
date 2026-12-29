@@ -2,7 +2,7 @@
 import { R } from './roles.js'
 import { demonOf, statements } from './balance.js'
 import {
-  L, P, actsAs, addEffect, alive, attack, core, die, effectActive, enqueue, forceWin, hasAbility, holders, log, nameOf, pick,
+  L, P, actsAs, addEffect, alive, attack, core, die, effectActive, enqueue, forceWin, hasAbility, holders, log, nameOf, note, pick,
   protection, roleName, seemsAlive, shifty, team, threshold,
 } from './core.js'
 
@@ -25,7 +25,7 @@ export function nominate(s, { by, who }) {
   d.nominators.push(by); d.nominated.push(who); d.roles[by] = a.role
   d.current = { by, who }
   log(s, L(`${a.name} nominiert ${t.name}.`, `${a.name} nominates ${t.name}.`), false)
-  if (curse(s, by) && aliveCount > 3) { log(s, L('Der Fluch der Witch schlägt zu.', 'The Witch’s curse strikes.')); if (!protection(s, a, 'ability')) die(s, by, 'ability', null) }
+  if (curse(s, by) && aliveCount > 3) { log(s, L('Der Fluch der Witch schlägt zu.', 'The Witch’s curse strikes.')); if (!protection(s, a, 'ability')) die(s, by, 'ability', curse(s, by).source) }
   if (a.role === 'golem' || a.gained === 'golem') {
     const first = !a.used.golem
     a.used.golem = true
@@ -69,7 +69,7 @@ export function finishExecution(s, pid) {
   s.day.executed = pid
   if (!t.alive) return
   const spared = effectOn(s, pid, 'spared') ? 'devilsadvocate' : protection(s, t, 'execution')
-  if (spared) { log(s, L(`${t.name} überlebt die Hinrichtung (${roleName(spared)}).`, `${t.name} survives the execution (${roleName(spared)}).`)); return }
+  if (spared) { note(s, 'save', { pid, role: t.role, why: spared }); log(s, L(`${t.name} überlebt die Hinrichtung (${roleName(spared)}).`, `${t.name} survives the execution (${roleName(spared)}).`)); return }
   if (t.align === 'good' && holders(s, 'pacifist').length) { enqueue(s, 'pacifist', { pid }); return }
   die(s, pid, 'execution', null)
 }
