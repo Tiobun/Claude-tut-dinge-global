@@ -7,23 +7,30 @@ import { P, core, nameOf } from '../engine/core.js'
 import { Confirm, RoleChip, RoleIcon, RolePicker, Seg, Sheet, load, useT } from './kit.jsx'
 import Dial from './Dial.jsx'
 import { Mood } from './Scene.jsx'
+import { FabledList, Import, Jinxes, exportScript } from './Script.jsx'
+import { jinxesOf } from '../engine/jinx.js'
 
-export default function Home({ lang, setLang, game, onResume, onPick, onPractice, onImport, stats, clearStats }) {
-  const t = useT(), [info, setInfo] = useState(null), [mood, setMood] = useState(false), [guide, setGuide] = useState(false), [bad, setBad] = useState(false)
-  const list = (title, base) => <section><h2>{title}</h2><ul className="scripts">{SCRIPTS.filter(x => !!x.base === base).map(x => <li key={x.id}>
+export default function Home({ lang, setLang, game, onResume, onPick, onPractice, onImport, stats, clearStats, mine, refresh, onBuild, onDrop }) {
+  const t = useT(), [info, setInfo] = useState(null), [mood, setMood] = useState(false), [guide, setGuide] = useState(false), [bad, setBad] = useState(false), [imp, setImp] = useState(false), [news, setNews] = useState(null)
+  const cards = xs => <ul className="scripts">{xs.map(x => <li key={x.id}>
     <button className="script" onClick={() => setInfo(x)}>
       <span className="faces">{[...x.roles].filter(r => R[r].team === 'demon').slice(0, 4).map(r => <RoleIcon key={r} role={r} size={20} />)}</span>
       <b>{x.name}</b><span className="about">{t(x.about)}</span>
       <small>{x.min}–{x.max} {t('Spieler', 'players')}, {[t('leicht', 'easy'), t('mittel', 'medium'), t('anspruchsvoll', 'advanced')][x.level - 1]}</small>
-    </button></li>)}</ul></section>
+    </button></li>)}</ul>
+  const list = (title, base) => <section><h2>{title}</h2>{cards(SCRIPTS.filter(x => !!x.base === base))}</section>
   return <main className="page">
     <header className="hero"><div><h1>{t('Glockenturm', 'Glockenturm')}</h1><p>{t('Du leitest die Runde. Die App kennt die Regeln.', 'You run the game. The app knows the rules.')}</p></div>
       <Seg label={t('Sprache', 'Language')} options={[{ v: 'de', text: 'DE' }, { v: 'en', text: 'EN' }]} value={lang} onChange={setLang} /></header>
     {game && <button className="primary resume" onClick={onResume}><Play size={20} />{t('Weiterspielen', 'Resume')}: {S[game.script].name}, {game.phase === 'setup' ? t('Aufbau', 'setup') : (game.phase === 'day' ? t('Tag', 'day') : t('Nacht', 'night')) + ' ' + game.n}</button>}
     <button className="second wide" onClick={() => setGuide(true)}>{t('Neu hier? So leitest du deine erste Runde', 'New here? How to run your first game')}</button>
     {list(t('Grundspiel', 'Base game'), true)}{list(t('Beliebt in der Community', 'Community favourites'), false)}
+    <section><h2>{t('Eigene Skripte', 'Your own scripts')}</h2>{mine.length ? cards(mine) : <p>{t('Stell dir aus allen offiziellen Charakteren ein eigenes Skript zusammen oder lade eines aus dem Script Tool.', 'Put together your own script from all official characters, or load one from the Script Tool.')}</p>}
+      <div className="btns"><button className="second" onClick={() => onBuild(null)}><Plus size={18} />{t('Skript bauen', 'Build a script')}</button><button className="second" onClick={() => setImp(true)}>{t('Skript importieren', 'Import a script')}</button></div>
+      {news && <p className="notice">{news}</p>}</section>
+    {imp && <Import onClose={() => setImp(false)} onDone={(def, unknown) => { setImp(false); refresh(); setInfo(def); setNews(unknown.length ? t(`Unbekannt und weggelassen: ${unknown.join(', ')}.`, `Unknown and left out: ${unknown.join(', ')}.`) : null) }} />}
     {stats.length > 0 && <section><h2>{t('Eure Bilanz', 'Your record')}</h2><p className="score"><b>{stats.filter(x => x.side === 'good').length}</b> {t('Gut', 'Good')} <b>{stats.filter(x => x.side === 'evil').length}</b> {t('Böse', 'Evil')}</p>
-      <details><summary>{t('Letzte Spiele', 'Recent games')}</summary><ul className="votes">{stats.slice(-8).reverse().map(x => <li key={x.id}><span>{S[x.script].name}</span><small>{x.n} {t('Spieler', 'players')}, {x.days} {t(x.days === 1 ? 'Tag' : 'Tage', x.days === 1 ? 'day' : 'days')}</small><b>{x.side === 'good' ? t('Gut', 'Good') : t('Böse', 'Evil')}</b></li>)}</ul><Confirm className="link" ask={t('Wirklich löschen?', 'Really delete?')} onYes={clearStats}>{t('Bilanz löschen', 'Delete record')}</Confirm></details></section>}
+      <details><summary>{t('Letzte Spiele', 'Recent games')}</summary><ul className="votes">{stats.slice(-8).reverse().map(x => <li key={x.id}><span>{S[x.script]?.name ?? x.name ?? t('Eigenes Skript', 'Own script')}</span><small>{x.n} {t('Spieler', 'players')}, {x.days} {t(x.days === 1 ? 'Tag' : 'Tage', x.days === 1 ? 'day' : 'days')}</small><b>{x.side === 'good' ? t('Gut', 'Good') : t('Böse', 'Evil')}</b></li>)}</ul><Confirm className="link" ask={t('Wirklich löschen?', 'Really delete?')} onYes={clearStats}>{t('Bilanz löschen', 'Delete record')}</Confirm></details></section>}
     <div className="links"><label className="link">{t('Spielstand aus Datei laden', 'Load a game from a file')}<input type="file" accept=".json,application/json" onChange={async e => { const f = e.target.files[0]; e.target.value = ''; if (f) { try { onImport(await f.text()); setBad(false) } catch { setBad(true) } } }} /></label></div>
     {bad && <p className="broken">{t('Diese Datei ist kein Spielstand vom Glockenturm. Dein laufendes Spiel ist unverändert.', 'This file is not a Glockenturm game. Your current game is unchanged.')}</p>}
     <button className="link" onClick={() => setMood(true)}>{t('Klang und Stimmung einstellen', 'Sound and atmosphere settings')}</button>{mood && <Mood onClose={() => setMood(false)} />}
@@ -40,15 +47,18 @@ export default function Home({ lang, setLang, game, onResume, onPick, onPractice
       {game ? <Confirm className="primary" ask={t('Laufendes Spiel ersetzen?', 'Replace the current game?')} onYes={onPractice}>{t('Übungsspiel starten', 'Start a practice game')}</Confirm> : <button className="primary" onClick={onPractice}>{t('Übungsspiel starten', 'Start a practice game')}</button>}
     </Sheet>}
     {info && <Sheet tall title={info.name} onClose={() => setInfo(null)}>
-      <p>{t(info.about)} {t('Von', 'By')} {info.author}.</p>
-      <button className="primary" onClick={() => onPick(info.id)}>{t('Dieses Skript spielen', 'Play this script')}</button>
+      <p>{t(info.about)}{info.author && <> {t('Von', 'By')} {info.author}.</>}</p>
+      {info.rules?.map((x, i) => <p key={i} className="notice">{x}</p>)}
+      <button className="primary" disabled={info.max < info.min} onClick={() => onPick(info.id)}>{info.max < info.min ? t('Noch nicht spielbar, bitte ergänzen', 'Not playable yet, please add characters') : t('Dieses Skript spielen', 'Play this script')}</button>
+      <div className="btns"><button className="second" onClick={() => onBuild(info.id)}>{info.custom ? t('Bearbeiten', 'Edit') : t('Als Vorlage nehmen', 'Use as a template')}</button><button className="second" onClick={() => exportScript(info)}>{t('Als Datei speichern', 'Save as a file')}</button>{info.custom && <Confirm className="second" ask={t('Wirklich löschen?', 'Really delete?')} onYes={() => { onDrop(info.id); setInfo(null) }}>{t('Löschen', 'Delete')}</Confirm>}</div>
       {['townsfolk', 'outsider', 'minion', 'demon'].map(g => <div className="group" key={g}><h3>{t(TEAMS[g])}</h3>{info.roles.filter(r => R[r].team === g).map(r => <div key={r} className={'row role team-' + g}><span className="disc"><RoleIcon role={r} /></span><span><b>{R[r].name}</b><small>{t(R[r].text)}</small></span></div>)}</div>)}
+      {jinxesOf(info.roles).length > 0 && <><h3>{t('Sonderregeln zwischen Charakteren', 'Special rules between characters')}</h3><Jinxes roles={info.roles} /></>}
     </Sheet>}
   </main>
 }
 
 export function Players({ script, onBack, onStart }) {
-  const t = useT(), sc = S[script]
+  const t = useT(), sc = S[script], [fab, setFab] = useState(sc.fabled ?? []), [open, setOpen] = useState(false)
   const [list, setList] = useState(() => load('names', []).map(name => ({ name }))), [name, setName] = useState(''), [style, setStyle] = useState('balanced')
   const main = list.filter(p => !p.trav), over = main.length - sc.max
   const add = () => {
@@ -56,7 +66,7 @@ export function Players({ script, onBack, onStart }) {
     if (names.length) { setList(l => [...l, ...names.map(n => { let k = n, i = 2; while (l.some(p => p.name === k)) k = `${n} ${i++}`; return { name: k } })]); setName('') }
   }
   const move = (i, d) => setList(l => { const n = [...l], j = (i + d + n.length) % n.length; [n[i], n[j]] = [n[j], n[i]]; return n })
-  const go = () => { let k = 0; onStart(list.map(p => p.trav ? { name: p.name, traveller: sc.travellers[k % sc.travellers.length], align: k++ % 2 ? 'evil' : 'good' } : { name: p.name }), style) }
+  const go = () => { let k = 0; onStart(list.map(p => p.trav ? { name: p.name, traveller: sc.travellers[k % sc.travellers.length], align: k++ % 2 ? 'evil' : 'good' } : { name: p.name }), style, fab) }
   const travellers = list.length - main.length, ok = main.length >= sc.min && over <= 0
   return <main className="page">
     <header className="bar"><button className="icon" onClick={onBack} aria-label={t('Zurück', 'Back')}><ArrowLeft /></button><h1>{t('Wer spielt mit?', 'Who is playing?')}</h1></header>
@@ -70,7 +80,9 @@ export function Players({ script, onBack, onStart }) {
     {over > 0 && <div className="notice"><p>{t(`Das Skript fasst ${sc.max} Spieler. ${over} weitere können als Reisende mitspielen: Ihre Rolle ist öffentlich, ihr Team geheim.`, `This script seats ${sc.max} players. ${over} more can join as Travellers: their role is public, their team secret.`)}</p>
       {travellers + over <= 5 ? <button className="second" onClick={() => setList(l => { let k = over; return [...l].reverse().map(p => !p.trav && k > 0 ? (k--, { ...p, trav: true }) : p).reverse() })}>{t(`Die letzten ${over} zu Reisenden machen`, `Make the last ${over} Travellers`)}</button> : <p>{t('Mehr als 5 Reisende werden unübersichtlich. Teilt euch besser in zwei Runden auf.', 'More than 5 Travellers gets messy. Better split into two games.')}</p>}</div>}
     <section><h2>{t('Wie soll die Runde werden?', 'What kind of game?')}</h2>
-      <Seg stacked label={t('Stil', 'Style')} value={style} onChange={setStyle} options={[{ v: 'easy', text: t('Entspannt: einfache Charaktere', 'Relaxed: simple characters') }, { v: 'balanced', text: t('Ausgewogen: fair und abwechslungsreich', 'Balanced: fair and varied') }, { v: 'wild', text: t('Wild: viel Verwirrung', 'Wild: lots of confusion') }]} /></section>
+      <Seg stacked label={t('Stil', 'Style')} value={style} onChange={setStyle} options={[{ v: 'easy', text: t('Entspannt: einfache Charaktere', 'Relaxed: simple characters') }, { v: 'balanced', text: t('Ausgewogen: fair und abwechslungsreich', 'Balanced: fair and varied') }, { v: 'wild', text: t('Wild: viel Verwirrung', 'Wild: lots of confusion') }]} />
+      <button className="row" onClick={() => setOpen(true)}><span><b>{t('Fabled und Loric', 'Fabled and Loric')}</b><small>{fab.length ? fab.map(r => R[r].name).join(', ') : t('Hilfsfiguren für den Spielleiter, meist nicht nötig', 'Helpers for the Storyteller, usually not needed')}</small></span></button></section>
+    {open && <Sheet tall title={t('Fabled und Loric', 'Fabled and Loric')} onClose={() => setOpen(false)}><p>{t('Sie gelten für alle und sind öffentlich. Was die App nicht selbst ausführt, erinnert sie dich im Menü.', 'They apply to everyone and are public. Whatever the app cannot run itself is listed in the menu as a reminder.')}</p><FabledList value={fab} onChange={(r, on) => setFab(l => on ? [...l, r] : l.filter(x => x !== r))} /></Sheet>}
     <div className="foot"><button className="primary" disabled={!ok} onClick={go}>{ok ? t(`Charaktere für ${main.length} Spieler verteilen`, `Deal characters to ${main.length} players`) : main.length < sc.min ? t(`Noch ${sc.min - main.length} Spieler`, `${sc.min - main.length} more players`) : t(`${over} Spieler zu viel`, `${over} players too many`)}</button></div>
   </main>
 }
@@ -78,7 +90,7 @@ export function Players({ script, onBack, onStart }) {
 const Meter = ({ label, v, text }) => <div className="meter"><span>{label}</span><i><b style={{ width: Math.round(Math.max(0.05, Math.min(1, v)) * 100) + '%' }} /></i><small>{text}</small></div>
 export function Review({ s, run, onBack, undo }) {
   const t = useT(), [pid, setPid] = useState(null), [pick, setPick] = useState(null)
-  const roles = core(s).map(p => p.role), bad = problems(s.script, roles), r = rate(roles), p = P(s, pid)
+  const roles = core(s).map(p => p.role), bad = problems(s.script, roles, s), r = rate(roles), p = P(s, pid)
   const recent = load('recent', []), word = (v, a, b) => v < a ? t('wenig', 'low') : v > b ? t('viel', 'high') : t('mittel', 'medium')
   const herring = s.players.find(x => x.mem.herring), puzzle = s.players.find(x => x.mem.puzzle)
   return <main className="game">
@@ -96,11 +108,17 @@ export function Review({ s, run, onBack, undo }) {
       <ul className="facts">
         {s.players.filter(x => x.believed).map(x => <li key={x.id}>{x.name} {t('ist', 'is the')} {R[x.role].name} {t('und hält sich für', 'and thinks they are the')} <b>{R[x.believed].name}</b></li>)}
         {herring && <li>{t('Falsche Fährte der Fortune Teller', 'Fortune Teller red herring')}: <b>{nameOf(s, herring.mem.herring)}</b></li>}
+        {s.off?.includes('lilmonsta') && <li>{t('Der Dämon ist Lil’ Monsta. Niemand hat ihn als Charakter, die Schergen passen nachts abwechselnd auf.', 'The Demon is Lil’ Monsta. Nobody holds it, the Minions take turns babysitting at night.')}</li>}
+        {s.flags.bounty && <li><b>{nameOf(s, s.flags.bounty)}</b> {t('ist durch den Bounty Hunter böse', 'is evil because of the Bounty Hunter')}</li>}
+        {s.players.filter(x => x.role === 'alchemist' && x.gained).map(x => <li key={'a' + x.id}>{x.name} {t('hat als Alchemist die Fähigkeit', 'has as the Alchemist the ability')}: <b>{R[x.gained].name}</b></li>)}
+        {s.players.filter(x => x.role === 'villageidiot').length > 1 && s.effects.filter(e => e.role === 'villageidiot').map(e => <li key={e.uid}>{t('Betrunkener Village Idiot', 'Drunk Village Idiot')}: <b>{nameOf(s, e.target)}</b></li>)}
         {puzzle && <li>{t('Betrunken durch den Puzzlemaster', 'Drunk from the Puzzlemaster')}: <b>{nameOf(s, puzzle.mem.puzzle)}</b></li>}
       </ul>
+      {s.fabled?.length > 0 && <p>{s.fabled.map(r => R[r].name).join(', ')} {t(s.fabled.length > 1 ? 'spielen mit.' : 'spielt mit.', s.fabled.length > 1 ? 'are in play.' : 'is in play.')}</p>}
+      <Jinxes roles={[...roles, ...(s.off ?? [])]} />
       <div className="btns"><button className="second" onClick={() => run({ type: 'reroll', recent: [roles, ...recent] })}><Dices size={18} />{t('Neu auslosen', 'Reroll')}</button><button className="second" onClick={() => run({ type: 'reseat' })}><Shuffle size={18} />{t('Anders verteilen', 'Deal again')}</button></div>
       <button className="link" onClick={() => run({ type: 'begin' })}>{t('Ohne Verteilen direkt in Nacht 1 (z. B. mit echten Spielsteinen)', 'Skip dealing, go straight to night 1 (e.g. with real tokens)')}</button>
-    </div><div className="foot"><button className="primary" onClick={() => run({ type: 'reveal' })}>{t('Charaktere zeigen', 'Show characters')}</button></div></div>
+    </div><div className="foot">{s.fabled?.includes('tor') ? <button className="primary" onClick={() => run({ type: 'begin' })}>{t('Tor: niemand erfährt seinen Charakter, weiter zu Nacht 1', 'Tor: nobody learns their character, on to night 1')}</button> : <button className="primary" onClick={() => run({ type: 'reveal' })}>{t('Charaktere zeigen', 'Show characters')}</button>}</div></div>
     {p && !pick && <Sheet title={p.name} onClose={() => setPid(null)}>
       <RoleChip role={p.role} big /><p>{t(R[p.role].text)}</p>
       <div className="btns"><button className="second" onClick={() => setPick('role')}>{t('Charakter ändern', 'Change character')}</button>

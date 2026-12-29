@@ -152,7 +152,9 @@ export const DAY = {
   puzzlemaster(s, { by, target }) {
     const p = P(s, by); p.used.puzzlemaster = true
     const right = p.mem.puzzle === target && hasAbility(s, p, 'puzzlemaster'), d = demonOf(s)
-    const x = right ? d : pick(s, 'puz' + s.n, alive(s).filter(q => q.id !== d?.id && q.id !== by))
+    const rest = s.players.filter(q => q.id !== d?.id && q.id !== by), living = rest.filter(q => q.alive)
+    // Without a Demon at the table (Atheist, Summoner) nobody is right, so show anyone.
+    const x = (right && d) || pick(s, 'puz' + s.n, living.length ? living : rest)
     s.info.push({ n: s.n, pid: by, role: 'puzzlemaster', ok: right })
     card(s, by, L('Das ist der Dämon', 'This is the Demon'), [{ players: [x.id] }])
     log(s, L(`Puzzlemaster rät ${nameOf(s, target)}: ${right ? 'richtig' : 'falsch'}. Gezeigt: ${x.name}.`, `Puzzlemaster guesses ${nameOf(s, target)}: ${right ? 'right' : 'wrong'}. Shown: ${x.name}.`))

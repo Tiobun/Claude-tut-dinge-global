@@ -10,11 +10,13 @@ import { canShow } from './channel.js'
 import { pack } from '../engine/savefile.js'
 import { Mood } from './Scene.jsx'
 import { Log } from './Game.jsx'
+import { FabledList, Jinxes } from './Script.jsx'
+import { jinxesOf } from '../engine/jinx.js'
 
 export function NightList({ s, run, onClose }) {
   const t = useT()
   return <Sheet tall title={t(`Nacht ${s.n}: Reihenfolge`, `Night ${s.n}: order`)} onClose={onClose}><p>{t('Tippe auf einen Eintrag, um diesen Spieler jetzt (noch einmal) aufzuwecken.', 'Tap an entry to wake that player now, even again.')}</p>
-    <ol className="order">{sheet(s).map((x, i) => <li key={i}><button className={'row role' + (x.done ? ' faded' : '')} disabled={!x.pid} onClick={() => { run({ type: 'wake', pid: x.pid, key: x.key }); onClose() }}><span className={'disc team-' + (R[x.key]?.team ?? (x.key === 'demoninfo' ? 'demon' : 'minion'))}>{x.done ? <Check size={20} /> : <RoleIcon role={{ minioninfo: 'eviltwin', demoninfo: 'imp' }[x.key] ?? x.key} />}</span><span><b>{R[x.key]?.name ?? (x.key === 'minioninfo' ? t('Schergen-Info', 'Minion info') : t('Dämonen-Info', 'Demon info'))}</b><small>{x.pid ? nameOf(s, x.pid) : ''}</small></span></button></li>)}</ol></Sheet>
+    <ol className="order">{sheet(s).map((x, i) => <li key={i}><button className={'row role' + (x.done ? ' faded' : '')} disabled={!x.pid} onClick={() => { run({ type: 'wake', pid: x.pid, key: x.key }); onClose() }}><span className={'disc team-' + (R[x.key]?.team ?? (x.key === 'demoninfo' ? 'demon' : 'minion'))}>{x.done ? <Check size={20} /> : <RoleIcon role={{ minioninfo: 'poisoner', demoninfo: 'imp' }[x.key] ?? x.key} />}</span><span><b>{R[x.key]?.name ?? (x.key === 'minioninfo' ? t('Schergen-Info', 'Minion info') : t('Dämonen-Info', 'Demon info'))}</b><small>{x.pid ? nameOf(s, x.pid) : ''}</small></span></button></li>)}</ol></Sheet>
 }
 async function saveFile(s) {
   const file = new File([pack(s)], `glockenturm-${s.n}.json`, { type: 'application/json' })
@@ -24,6 +26,8 @@ async function saveFile(s) {
 export default function Menu({ s, run, onClose, home, lang, setLang }) {
   const t = useT(), [view, setView] = useState(null), [name, setName] = useState(''), [role, setRole] = useState(S[s.script].travellers[0]), [align, setAlign] = useState('good'), [pick, setPick] = useState(false)
   if (view === 'log') return <Sheet tall title={t('Spielverlauf', 'Game log')} onClose={() => setView(null)}><Log s={s} /></Sheet>
+  if (view === 'fabled') return <Sheet tall title={t('Fabled und Loric', 'Fabled and Loric')} onClose={() => setView(null)}><FabledList value={s.fabled ?? []} onChange={(id, on) => run({ type: 'setFabled', id, on })} /></Sheet>
+  if (view === 'jinx') { const now = [...new Set([...s.players.flatMap(p => [p.role, p.gained]), ...(s.off ?? []), s.st?.role].filter(Boolean))]; return <Sheet tall title={t('Sonderregeln (Jinxes)', 'Special rules (jinxes)')} onClose={() => setView(null)}><h3>{t('Gerade im Spiel', 'In play right now')}</h3>{jinxesOf(now).length ? <Jinxes roles={now} /> : <p>{t('Keine.', 'None.')}</p>}<h3>{t('Auf dem Skript', 'On the script')}</h3><Jinxes all roles={S[s.script].roles} /></Sheet> }
   if (view === 'mood') return <Mood onClose={() => setView(null)} />
   if (view === 'roles') return <RolePicker script={s.script} title={S[s.script].name} onClose={() => setView(null)} onPick={() => {}} dim={r => !s.players.some(p => p.role === r)} />
   if (pick) return <RolePicker script={s.script} travellers title={t('Reisender', 'Traveller')} onClose={() => setPick(false)} onPick={r => { setRole(r); setPick(false) }} />
@@ -41,6 +45,9 @@ export default function Menu({ s, run, onClose, home, lang, setLang }) {
     {canShow && <button className="row" onClick={() => window.open('/?dorf', 'dorf', 'popup,width=1280,height=720')}><span><b>{t('Dorfansicht öffnen', 'Open the village screen')}</b><small>{t('Zweites Fenster für Fernseher oder Monitor, zeigt nur Öffentliches', 'Second window for a TV or monitor, shows only public facts')}</small></span></button>}
     <button className="row" onClick={() => saveFile(s)}><span><b>{t('Spielstand als Datei sichern', 'Save the game as a file')}</b><small>{t('Zum Weiterspielen auf einem anderen Gerät. Enthält alle Rollen.', 'To continue on another device. Contains every character.')}</small></span></button>
     <button className="row" onClick={() => setView('log')}>{t('Spielverlauf', 'Game log')}</button><button className="row" onClick={() => setView('roles')}>{t('Alle Charaktere nachschlagen', 'Look up characters')}</button>
+    {jinxesOf(S[s.script].roles).length > 0 && <button className="row" onClick={() => setView('jinx')}><span><b>{t('Sonderregeln zwischen Charakteren', 'Special rules between characters')}</b><small>{t('Wenn sich zwei Fähigkeiten beißen', 'For abilities that clash')}</small></span></button>}
+    <button className="row" onClick={() => setView('fabled')}><span><b>{t('Fabled und Loric', 'Fabled and Loric')}</b>{s.fabled?.length > 0 && <small>{s.fabled.map(r => R[r].name).join(', ')}</small>}</span></button>
+    {s.fabled?.map(r => <p key={r} className="why"><b>{R[r].name}:</b> {t(R[r].text)}</p>)}{S[s.script].rules?.map((x, i) => <p key={i} className="why">{x}</p>)}
     <button className="row" onClick={() => setView('trav')}>{t('Reisenden dazusetzen', 'Add a Traveller')}</button><button className="row" onClick={() => setView('seats')}>{t('Sitzordnung ändern', 'Change seating')}</button>
     <Seg label={t('Sprache', 'Language')} options={[{ v: 'de', text: 'Deutsch' }, { v: 'en', text: 'English' }]} value={lang} onChange={setLang} />
     <h3>{t('Spiel beenden', 'End the game')}</h3>

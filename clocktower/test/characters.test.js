@@ -183,3 +183,12 @@ test('jinx: Leviathan with Mayor and Grandmother', () => { let s = first(game(['
 test('jinx: Poppy Grower blinds the Spy, Heretic excludes the Baron', () => { const seen = {}; night(game(['imp', 'spy', 'poppygrower', ...T]), {}, seen); assert.ok(!seen.spy[0].grimoire); assert.ok(problems('alles', ['heretic', 'baron', 'imp', 'chef', 'monk', 'empath', 'virgin']).some(x => /Heretic/.test(x.de))) })
 test('jinx: silenced Summoner still leads to a Demon', () => { let s = first(game(['summoner', 'preacher', ...T]), { preacher: { t: 'p0' } }); s = later(s, { preacher: { t: 'p0' } }); s = later(s, { preacher: { t: 'p0' }, summoner: { t: 'p3', r: 'imp' } }); assert.equal(P(s, 'p3').role, 'imp') })
 test('every seated character has a case above or in rules.test.js', async () => { const { readFileSync } = await import('node:fs'); const src = readFileSync(new URL('./characters.test.js', import.meta.url), 'utf8') + readFileSync(new URL('./rules.test.js', import.meta.url), 'utf8') + readFileSync(new URL('./classics.test.js', import.meta.url), 'utf8'); const miss = all.roles.filter(r => !new RegExp(`['":]${r}['":]`).test(src)); assert.deepEqual(miss, []) })
+test('Puzzlemaster may guess right while no Demon is in play', () => {
+  const s = first(game(['puzzlemaster', 'chef', 'empath', 'monk', 'virgin', 'summoner', 'slayer'], { mem: { 0: { puzzle: 'p1' } } }))
+  s.players[0].mem.puzzle = 'p1'
+  assert.ok(act(s, { type: 'dayact', kind: 'puzzlemaster', by: 'p0', target: 'p1' }).show)
+})
+test('the last living Barista does not crash the night', () => {
+  let s = first(game(['barista', 'chef', 'empath', 'monk', 'imp', 'poisoner', 'slayer'])); for (const p of s.players.slice(1)) p.alive = false
+  s = act(s, { type: 'dismissWin' }); assert.doesNotThrow(() => later(s))
+})

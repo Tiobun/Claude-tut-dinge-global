@@ -136,3 +136,12 @@ label:has(> input[type=file]) { cursor: pointer; position: relative; } input[typ
 @media (max-aspect-ratio: 1/1) { .stage { grid-template-columns: 1fr; align-content: center; text-align: center; } .stage .dial { width: min(92vw, 60vh); } } .stage:not(:has(.ring)) { grid-template-columns: 1fr; text-align: center; }
 .stage .ring { padding-right: 1vw; } .scene.tv p { font-size: clamp(1.4rem, 2.6vw, 3.2rem); max-width: 34ch; } .scene.tv h1 { font-size: clamp(3rem, 6.5vw, 7rem); } .scene.tv .beat b { font-size: clamp(2.4rem, 5.4vw, 6rem); } .scene.tv .village { height: 46%; } .scene.tv::after { height: 60%; }
 .hero { flex-wrap: wrap; } .hero > div { flex: 1 1 14rem; } @media (max-width: 440px) { .hero h1 { font-size: 2.1rem; } .hero > div { flex-basis: 11rem; min-width: 0; } }
+
+/* Script builder, special rules */
+.counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(6.4rem, 22%), 1fr)); gap: .5rem; margin: 1rem 0 .4rem; } .counts span { border-top: 3px solid var(--line); padding-top: .3rem; min-width: 0; } .counts b { font: 700 1.7rem/1 var(--display); display: block; } .counts small { overflow-wrap: anywhere; line-height: 1.15; display: block; }
+.counts .team-townsfolk, .counts .team-outsider { border-color: var(--good); } .counts .team-minion, .counts .team-demon { border-color: var(--evil); }
+.builder .foot { position: sticky; bottom: 0; background: var(--bg); padding: .8rem 0 calc(.8rem + env(safe-area-inset-bottom)); z-index: 2; }
+.row.chosen { background: var(--bg2); } .row.chosen .disc { background: var(--brass); color: var(--on-brass); }
+.jinxes .pair { display: flex; gap: .2rem; flex: none; color: var(--mark); } .filepick { position: relative; cursor: pointer; } .filepick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; } .filepick:focus-within { outline: 3px solid var(--brass); outline-offset: 2px; }
+.team-fabled .disc, .team-loric .disc { color: var(--mark); }
+.tabs .pill.on, .info .pill.on { background: var(--brass); color: var(--on-brass); border-color: transparent; }

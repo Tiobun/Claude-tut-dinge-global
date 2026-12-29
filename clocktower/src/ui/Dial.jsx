@@ -1,14 +1,15 @@
 // The Grimoire as a clock face: players sit on the rim, the hand points at whoever is up.
 import React, { useRef } from 'react'
-import { Beer, Drama, FlaskConical, Shield, ShieldHalf, Vote, WandSparkles } from 'lucide-react'
+import { Baby, Beer, Drama, FlaskConical, MicOff, Shield, ShieldHalf, Vote, WandSparkles } from 'lucide-react'
 import { RoleIcon, useT } from './kit.jsx'
 import { R } from '../engine/roles.js'
 import { effectActive, impaired, seemsAlive } from '../engine/core.js'
 
-const MARK = { monk: Shield, safe: Shield, spared: ShieldHalf, mad: Drama, witch: WandSparkles }
+const MARK = { monk: Shield, safe: Shield, spared: ShieldHalf, mad: Drama, muted: MicOff, witch: WandSparkles }
 export function statuses(s, p) {
   const out = [], bad = impaired(s, p.id)
-  if (bad) out.push({ k: bad.type, I: bad.type === 'poison' ? FlaskConical : Beer })
+  if (bad) out.push({ k: bad.type, I: bad.type === 'poison' ? FlaskConical : bad.type === 'muted' ? MicOff : Beer })
+  if (p.sitter) out.push({ k: 'sitter', I: Baby })
   for (const e of s.effects) if (e.target === p.id && MARK[e.type] && effectActive(s, e) && !out.some(x => x.k === e.type)) out.push({ k: e.type, I: MARK[e.type] })
   return out
 }

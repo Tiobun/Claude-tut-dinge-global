@@ -49,7 +49,9 @@ export function play(s, seen = {}) {
           assert.ok(infoValid(inf, inf.suggest), `bad suggestion ${s.script} n${s.players.length} ${st.key} ${JSON.stringify(inf)}`)
           const ok = inf.isTrue(inf.suggest)
           if (st.real && !st.lie && !/keine wahre/.test(inf.why?.de)) assert.notEqual(ok, false, `sober player gets a lie: ${st.key} ${JSON.stringify(inf)}`)
-          if (st.lie && ok !== null && !(['balloonist', 'shugenja'].includes(st.key) && /nicht möglich/.test(inf.why?.de))) assert.equal(ok, false, `Vortox info is true: ${st.key} ${JSON.stringify(inf)}`)
+          // The Dreamer is shown one good and one evil character, and a Spy or Recluse may count as either, so every pair could be called true.
+          const either = st.key === 'dreamer' && /Spy|Recluse|Hermit/.test(inf.truth?.de)
+          if (st.lie && !either && ok !== null && !(['balloonist', 'shugenja'].includes(st.key) && /nicht möglich/.test(inf.why?.de))) assert.equal(ok, false, `Vortox info is true: ${st.key} ${JSON.stringify(inf)}`)
           ans.info = inf.suggest
         }
         st.card?.(ans.inputs)

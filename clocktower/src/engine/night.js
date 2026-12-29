@@ -68,17 +68,23 @@ function characterInfo(s, c, t) {
   const trues = [[t.role]]
   if (shifty(s, t)) trues.push([pick(s, c.key + 'reg', ofTeam(s.script, ...(shifty(s, t) === 'recluse' ? ['minion', 'demon'] : ['townsfolk', 'outsider'])))])
   const pool = t.align === 'good' ? ofTeam(s.script, 'minion', 'demon', 'outsider') : notInPlay(s, 'townsfolk', 'outsider')
-  const falses = pool.filter(r => !showsAs(s, t, r)).map(r => [r])
+  let falses = pool.filter(r => !showsAs(s, t, r)).map(r => [r])
+  // A Spy can seem to be any good character, so only an evil one is a sure lie.
+  if (!falses.length) falses = S[s.script].roles.filter(r => !showsAs(s, t, r)).map(r => [r])
   const d = decide(s, c.key, { trues, falses, real: c.real, mustLie: c.lie })
   return { kind: 'roles', n: 1, suggest: d.v, why: d.why, isTrue: v => showsAs(s, t, v[0]), truth: truthList(s, [t]) }
 }
 const combos = (a, n) => n ? a.flatMap((x, i) => combos(a.slice(i + 1), n - 1).map(r => [x, ...r])) : [[]]
 const playersInfo = (s, c, n, trues, falses, isTrue, truth, extra) => {
+  // Tiny tables can lack the planned answer, so look for any true one before giving up.
+  trues = trues.filter(v => v.length === n && v.every(Boolean))
+  if (!trues.length && !c.lie) trues = shuffle(s, c.key + 't', combos(ids(s.players), n).filter(v => isTrue(v) === true)).slice(0, 1)
   // A Spy or Recluse can make a planned lie accidentally true, so check and widen the search.
   falses = falses.filter(v => !isTrue(v))
   if (!falses.length && (!c.real || c.lie)) falses = shuffle(s, c.key + 'w', combos(ids(s.players), n).filter(v => !isTrue(v))).slice(0, 12)
   const d = decide(s, c.key, { trues, falses, real: c.real, mustLie: c.lie })
-  return { kind: 'players', n, suggest: d.v ?? [], why: d.why, isTrue, truth, ...extra }
+  if (!d.v) return { kind: 'players', n, suggest: ids(s.players.slice(0, n)), why: L('Es gibt gerade keine wahre Auswahl. Zeig, wen du willst.', 'There is no true answer right now. Show whomever you like.'), isTrue: v => isTrue(v), truth, ...extra }
+  return { kind: 'players', n, suggest: d.v, why: d.why, isTrue, truth, ...extra }
 }
 const ids = l => l.map(p => p.id)
 
@@ -124,7 +130,7 @@ export const NIGHT = {
   }) },
   barista: { build: (s, p) => ({
     do: L('Du wählst, wer den Kaffee bekommt.', 'You choose who gets the coffee.'), wake: false,
-    inputs: () => [player('t', LB.player, { st: true, suggest: (s.players.find(x => x.alive && x.id !== p.id && impaired(s, x.id)) ?? pick(s, 'bar' + s.n, s.players.filter(x => x.alive && x.id !== p.id))).id }),
+    inputs: () => [player('t', LB.player, { st: true, suggest: (s.players.find(x => x.alive && x.id !== p.id && impaired(s, x.id)) ?? pick(s, 'bar' + s.n, s.players.filter(x => x.alive && x.id !== p.id)))?.id }),
       choice('k', L('Wirkung', 'Effect'), [{ v: 'healthy', text: L('nüchtern & gesund', 'sober & healthy') }, { v: 'twice', text: L('Fähigkeit wirkt doppelt', 'ability works twice') }], { st: true, suggest: 'healthy' })],
     resolve: (a, real) => {
       if (real && a.k === 'healthy') addEffect(s, { type: 'healthy', target: a.t, source: p.id, role: 'barista', tied: 'alive', dusk: s.n })
@@ -248,8 +254,8 @@ export const NIGHT = {
   scarletwoman: { when: () => false, build: () => ({ skip: true }) },
   exorcist: { when: s => s.n > 1, build: (s, p) => ({
     do: L('Wählt einen Spieler (nicht wie letzte Nacht). Der Dämon wacht dann nicht auf.', 'Chooses a player (not last night’s). A chosen Demon does not wake.'), acts: true,
-    inputs: () => [player('t', LB.player, { dim: x => x.id === p.mem.last })],
-    resolve: (a, real) => { p.mem.last = a.t; if (real && team(P(s, a.t)) === 'demon') { s.night.exorcised = a.t; tell(s, a.t, L(`${p.name} ist der Exorcist. Du wachst heute Nacht nicht auf.`, `${p.name} is the Exorcist. You do not wake tonight.`), 'exorcist') } },
+    inputs: () => [player('t', LB.player, { dim: x => x.id === p.mem.lastSpared })],
+    resolve: (a, real) => { p.mem.lastSpared = a.t; if (real && team(P(s, a.t)) === 'demon') { s.night.exorcised = a.t; tell(s, a.t, L(`${p.name} ist der Exorcist. Du wachst heute Nacht nicht auf.`, `${p.name} is the Exorcist. You do not wake tonight.`), 'exorcist') } },
   }) },
 
   // Demons
@@ -268,10 +274,10 @@ export const NIGHT = {
     } else attack(s, a.t1, 'demon', p.id)
   } }) },
   shabaloth: { ...kill(2), build: (s, p) => {
-    const back = (p.mem.last ?? []).filter(id => P(s, id) && !P(s, id).alive), base = kill(2).build(s, p)
+    const back = (p.mem.lastMeal ?? []).filter(id => P(s, id) && !P(s, id).alive), base = kill(2).build(s, p)
     const want = back.length && mercy(s, 'shab' + s.n, 0.3)
     return { ...base, inputs: a => [...base.inputs(a), ...(back.length ? [player('back', L('Kehrt zurück (optional)', 'Comes back (optional)'), { st: true, only: back, optional: true, suggest: want ? back[0] : null })] : [])],
-      resolve: (a, real) => { if (a.back && real) revive(s, a.back); p.mem.last = [a.t1, a.t2]; base.resolve(a, real) } }
+      resolve: (a, real) => { if (a.back && real) revive(s, a.back); p.mem.lastMeal = [a.t1, a.t2]; base.resolve(a, real) } }
   } },
   po: { ...kill(), build: (s, p) => {
     const n = p.mem.charged ? 3 : 1
@@ -386,7 +392,7 @@ export const NIGHT = {
   highpriestess: { build: (s, p, c) => ({ do: L('Zeig den Spieler, mit dem ein Gespräch am meisten hilft.', 'Show the player who is most worth talking to.'), info: () => {
     const v = lean(s).v, o = s.players.filter(x => x.id !== p.id && x.id !== p.mem.lastHp && x.alive), good = o.filter(x => x.align === 'good' && /[ofd]/.test(R[x.role].tags) && !impaired(s, x.id) && !x.believed), evil = o.filter(x => x.align === 'evil')
     const best = c.real ? (v < -0.3 && evil.length ? evil : good.length ? good : o) : o.filter(x => x.align === 'evil' || x.believed || impaired(s, x.id))
-    const t = pick(s, c.key, best.length ? best : o)
+    const t = pick(s, c.key, best.length ? best : o.length ? o : s.players.filter(x => x.id !== p.id))
     return { kind: 'players', n: 1, suggest: t ? [t.id] : [], isTrue: () => null, why: c.real ? L('Dieses Gespräch bringt Gut voran.', 'This conversation helps good.') : L('Gestört: Dieses Gespräch führt in die Irre.', 'Malfunctioning: this conversation misleads.') }
   }, resolve: (a, r, v) => { p.mem.lastHp = v[0] } }) },
   chambermaid: { build: (s, p, c) => ({

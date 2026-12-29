@@ -51,7 +51,7 @@ export default function Form({ s, f }) {
         : i.type === 'role' ? <Slot key={i.id} label={t(i.label)} text={R[f.a[i.id]]?.name} icon={f.a[i.id] && <RoleIcon role={f.a[i.id]} size={18} />} empty={t('Charakter wählen', 'Choose character')} onClick={() => setPick({ input: i })} />
           : <div key={i.id} className="q"><small>{t(i.label)}</small><Seg label={t(i.label)} stacked={i.long} options={i.options.map(o => ({ v: o.v, text: t(o.text) }))} value={f.a[i.id]} onChange={v => f.put(i.id, v)} /></div>)}
     {f.inf && <Info s={s} f={f} setPick={setPick} />}
-    {pick && <RolePicker script={s.script} title={pick.input ? t(pick.input.label) : t('Charakter wählen', 'Choose character')} teams={pick.input?.teams ?? pick.teams} dim={pick.input?.dim} onClose={() => setPick(null)}
+    {pick && <RolePicker script={s.script} title={pick.input ? t(pick.input.label) : t('Charakter wählen', 'Choose character')} teams={pick.input?.teams ?? pick.teams} dim={pick.input?.dim} travellers={pick.input?.travellers} onClose={() => setPick(null)}
       none={pick.none} onPick={r => { pick.input ? f.put(pick.input.id, r) : pick.done(r); setPick(null) }} />}
   </div>
 }
@@ -63,6 +63,8 @@ function Info({ s, f, setPick }) {
       {ok !== null && <span className={'verdict ' + (ok ? 'yes' : 'no')}>{ok ? <Check size={14} /> : <TriangleAlert size={14} />}{ok ? t('stimmt', 'true') : inf.kind === 'bluffs' ? t('ist im Spiel', 'is in play') : t('gelogen', 'false')}</span>}</div>
     {inf.kind === 'number' && <Seg label={t('Zahl', 'Number')} options={Array.from({ length: inf.max + 1 }, (_, i) => ({ v: i, text: i }))} value={v} onChange={setEdit} />}
     {inf.kind === 'yesno' && <Seg label={t('Antwort', 'Answer')} options={[{ v: true, text: t('Ja', 'Yes') }, { v: false, text: t('Nein', 'No') }]} value={v} onChange={setEdit} />}
+    {inf.kind === 'option' && <Seg stacked={inf.options.length > 2} label={t('Antwort', 'Answer')} options={inf.options.map(o => ({ v: o.v, text: t(o.text) }))} value={v} onChange={setEdit} />}
+    {inf.kind === 'text' && inf.options && <div className="chips">{inf.options.map((o, i) => <button key={i} className={'pill' + (v === t(o) ? ' on' : '')} onClick={() => setEdit(t(o))}>{t(o)}</button>)}</div>}
     {inf.kind === 'text' && <textarea className="field" rows={2} value={v} onChange={e => setEdit(e.target.value)} placeholder={t('Was erfährt der Spieler?', 'What does the player learn?')} />}
     {(inf.kind === 'players' || inf.kind === 'playerrole') && <div className="slots">
       {(inf.kind === 'players' || v.role) && Array.from({ length: inf.n }, (_, k) => { const id = (inf.kind === 'players' ? v : v.players)[k]; return <Slot key={k} label={t('Spieler', 'Player')} text={P(s, id)?.name} on={f.active === 'info' + k} empty={t('wählen', 'choose')} onClick={() => f.setSlot('info' + k)} /> })}

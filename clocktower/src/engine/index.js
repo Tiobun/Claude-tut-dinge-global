@@ -25,7 +25,7 @@ function deal(s, recent = []) {
   const g = generate(s.script, core(s).length, { style: s.style, recent, fabled: s.fabled })
   s.off = g.off ?? []
   // Pope: one good character is in play twice.
-  if (fabled(s, 'pope')) { const t = g.roles.filter(r => R[r].team === 'townsfolk' && !['king', 'huntsman', 'atheist'].includes(r)); if (t.length > 2) g.roles[g.roles.indexOf(t[0])] = t[1] }
+  if (fabled(s, 'pope')) { const t = g.roles.filter(r => R[r].team === 'townsfolk' && !['king', 'huntsman', 'atheist', 'balloonist', 'choirboy', 'villageidiot'].includes(r)); if (t.length > 1) g.roles[g.roles.indexOf(t[0])] = t[1] }
   s.balance = g.balance; s.seed = Math.random().toString(36).slice(2)
   return seat(s, g.roles)
 }

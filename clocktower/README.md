@@ -3,7 +3,9 @@
 Spielleiter-App für Blood on the Clocktower. Ein Gerät, ein Spielleiter, funktioniert offline.
 (Storyteller app for Blood on the Clocktower: one device, German and English, works offline.)
 
-- **9 Skripte, 86 Charaktere plus 15 Reisende:** Trouble Brewing, Sects & Violets, Bad Moon Rising, Catfishing, Extension Cord, Boozling, Trouble With Violets, Everyone Can Play, No Greater Joy
+- **Alle 181 offiziellen Charaktere** inklusive Reisende, Fabled und Loric, dazu 131 Sonderregeln (Jinxes)
+- **Eigene Skripte:** selbst bauen oder als JSON aus dem offiziellen Script Tool laden, als Datei weitergeben
+- **9 fertige Skripte:** Trouble Brewing, Sects & Violets, Bad Moon Rising, Catfishing, Extension Cord, Boozling, Trouble With Violets, Everyone Can Play, No Greater Joy
 - **Automatik:** Nachtreihenfolge, Vergiftung und Trunkenheit, Tode, Abstimmungen, Siegbedingungen
 - **Balancing:** faire Aufstellung für 5 bis 15 Spieler (plus bis zu 5 Reisende); im Spiel richten sich alle Vorschläge danach, wer vorn liegt
 - **Eingreifen:** jeder Vorschlag ist änderbar, jeder Zustand von Hand setzbar, jeder Schritt rückgängig zu machen
@@ -12,8 +14,8 @@ Spielleiter-App für Blood on the Clocktower. Ein Gerät, ein Spielleiter, funkt
 
 | Ort | Inhalt |
 | --- | --- |
-| `src/engine/roles.js`, `scripts.js` | Charaktere, Texte, Stärkewerte, Skripte |
-| `src/engine/night.js` | jede Nachtaktion und jede Folge-Entscheidung |
+| `src/engine/roles.js`, `roles-more.js`, `scripts.js`, `jinx.js` | Charaktere, Texte, Stärkewerte, Skripte |
+| `src/engine/night.js`, `night-more.js`, `order.js` | jede Nachtaktion und jede Folge-Entscheidung |
 | `src/engine/day.js` | Nominierung, Abstimmung, Hinrichtung, Tagesfähigkeiten |
 | `src/engine/core.js` | Wirkungen, Schutz, Tod, Sieg |
 | `src/engine/setup.js`, `balance.js` | Aufstellung und Balancing |
@@ -30,6 +32,14 @@ npm run deploy       # bauen und auf Cloudflare veröffentlichen (braucht wrangl
 ```
 
 Inoffizielles, nicht kommerzielles Fanprojekt. Blood on the Clocktower gehört Steven Medway und The Pandemonium Institute. Fähigkeitstexte sind eigene Kurzfassungen, Symbole stammen aus Lucide.
+
+## Tests
+
+- `characters`, `classics`, `rules`: one hand-written case per character and rule
+- `matrix`: every pair of characters in a full game, every Fabled, random custom scripts. Slow; split it with `PARTS=8 PART=0..7 node --test test/matrix.test.js`
+- `fuzz`: random games on the built-in scripts (`GAMES=12`). With very few games the last check may report rare characters as not seen.
+
+Custom scripts are stored in the browser and travel inside the save file.
 
 ## Atmosphere
 

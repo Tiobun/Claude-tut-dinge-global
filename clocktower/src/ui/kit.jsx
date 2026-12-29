@@ -34,7 +34,7 @@ export function Seg({ options, value, onChange, stacked, label }) {
 }
 export function RolePicker({ script, title, onPick, onClose, teams, dim, none, travellers }) {
   const t = useT(), [q, setQ] = useState('')
-  const list = travellers ? [...S[script].travellers, ...Object.keys(R).filter(r => R[r].team === 'traveller' && !S[script].travellers.includes(r))] : S[script].roles
+  const list = travellers ? [...S[script].travellers, ...Object.keys(R).filter(r => R[r].team === 'traveller' && !R[r].brew && !S[script].travellers.includes(r))] : S[script].roles
   const order = travellers ? ['traveller'] : ['townsfolk', 'outsider', 'minion', 'demon']
   const main = list.filter(r => R[r].name.toLowerCase().includes(q.toLowerCase()))
   const groups = [...order].sort((a, b) => (teams?.includes(b) ?? 0) - (teams?.includes(a) ?? 0))

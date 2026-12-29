@@ -49,3 +49,11 @@ test('random custom scripts: legal line-ups and full games', () => {
   if (process.env.SHOW) console.error('NEVER SEEN', SEATED.filter(r => !seen[r]).join(' '), '| DAY', Object.keys(seen).filter(k => k.startsWith('day:')).join(' '))
   assert.ok(used.size > 100)
 })
+test('Travellers and Fabled together at one table', () => {
+  for (let g = 0; g < +(process.env.MIXED ?? 150); g++) {
+    const def = define(build({ name: 'Bunt ' + g, roles: [...mix(of('townsfolk')).slice(0, 14), ...mix(of('outsider')).slice(0, 5), ...mix(of('minion')).slice(0, 5), ...mix(of('demon')).slice(0, 3)] }))
+    const guests = mix(of('traveller')).slice(0, 1 + g % 4).map((traveller, i) => ({ name: 'T' + i, traveller, align: rnd(['good', 'evil']) }))
+    const s = newGame({ def, entries: [...names(7 + g % 8), ...guests], style: 'wild', fabled: mix(FAB).slice(0, 3) })
+    run(act(s, { type: 'begin' }), [...s.players.map(p => p.role), ...s.fabled].join())
+  }
+})

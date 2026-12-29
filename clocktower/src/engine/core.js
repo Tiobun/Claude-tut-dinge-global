@@ -99,7 +99,7 @@ export function worlds(s) {
   // Legion also registers as a Minion.
   const lg = holders(s, 'legion')
   if (lg.length) out = [{}, Object.fromEntries(lg.map(p => [p.id, { a: p.align, t: 'minion' }]))]
-  for (const p of s.players) if (shifty(s, p)) out = out.flatMap(w => REG[shifty(s, p)].map(([a, t]) => ({ ...w, [p.id]: { a, t } })))
+  for (const p of s.players) if (shifty(s, p)) out = out.flatMap(w => REG[shifty(s, p)].map(([a, t]) => ({ ...w, [p.id]: { a, t: t === 'minion' && p.sitter ? 'demon' : t } })))
   return out
 }
 export const wAlign = (w, p) => w[p.id]?.a ?? p.align

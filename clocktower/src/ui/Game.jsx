@@ -4,7 +4,7 @@ import { step } from '../engine/index.js'
 import { P, L, core, seemsAlive } from '../engine/core.js'
 import { R } from '../engine/roles.js'
 import { lean } from '../engine/balance.js'
-import { canVote, curse, needed, tally, voteWeight } from '../engine/day.js'
+import { canVote, curse, mustVote, needed, secretVote, tally, voteWeight } from '../engine/day.js'
 import { Confirm, RoleChip, RoleIcon, useT } from './kit.jsx'
 import Dial from './Dial.jsx'
 import Form, { useForm } from './Form.jsx'
@@ -18,8 +18,9 @@ import { play } from './music.js'
 import { send } from './channel.js'
 import { publicState } from '../engine/public.js'
 import Menu, { NightList } from './Menu.jsx'
+import { jinxesOf } from '../engine/jinx.js'
 
-export const stepTitle = (st, t) => ({ minioninfo: t('Die Schergen', 'The Minions'), demoninfo: t('Der Dämon', 'The Demon'), tell: t('Nachricht', 'Message'), starpass: 'Imp', vigorpoison: 'Vigormortis', chaos: 'Pit-Hag', countdown: 'Boomdandy', recluseshot: 'Slayer', spyvirgin: 'Virgin' })[st.key] ?? R[st.key]?.name
+export const stepTitle = (st, t) => ({ minioninfo: t('Die Schergen', 'The Minions'), demoninfo: t('Der Dämon', 'The Demon'), tell: t('Nachricht', 'Message'), starpass: 'Imp', vigorpoison: 'Vigormortis', chaos: 'Pit-Hag', roshambo: 'Psychopath', announce: t('Für alle', 'For everyone'), countdown: 'Boomdandy', recluseshot: 'Slayer', spyvirgin: 'Virgin' })[st.key] ?? R[st.key]?.name
 
 export default function Game({ s, run, undo, home, lang, setLang, again }) {
   const t = useT(), st = step(s), [task, setTask] = useState(null), [votes, setVotes] = useState([]), [card, setCard] = useState(null)
@@ -103,14 +104,17 @@ function StepPanel({ s, st, f, run, setCard }) {
   const t = useT(), p = st.pid ? P(s, st.pid) : null, [seen, setSeen] = useState(false)
   const card = f.ok ? cardFor(s, st, f.inf, f.value, f.a) : null, go = () => run({ type: 'confirm', inputs: f.a, info: f.inf ? f.value : undefined })
   const broken = st.broken, why = broken && ({ believed: L(`${R[broken.role]?.name}: Die Fähigkeit wirkt nicht wirklich.`, `${R[broken.role]?.name}: this ability does not really work.`), fake: L('Die Philosopher-Wahl hat nicht gewirkt.', 'The Philosopher’s choice did not work.') })[broken.type]
+  const now = [...s.players.map(x => x.role), ...(s.off ?? [])], jinxes = R[st.key] ? jinxesOf(now).filter(j => !j.auto && [j.a, j.b].includes(st.key)) : []
   const names = st.wakes?.map(id => P(s, id).name).join(', ')
   return <>
     <div className="panel-body">
       <div className="who-line">{R[st.key] && <span className={'disc team-' + R[st.key].team}><RoleIcon role={st.key} size={26} /></span>}<div><h2>{stepTitle(st, t)}</h2><p>{names ?? p?.name}{p && !p.alive ? ` (${t('tot', 'dead')})` : ''}</p></div></div>
       <p className="do">{t(st.do)}</p>
-      {broken && <p className="broken">{why ? t(why) : <>{broken.type === 'poison' ? t('Vergiftet', 'Poisoned') : t('Betrunken', 'Drunk')}{broken.role ? ` (${R[broken.role].name})` : ''}: {f.inf || st.info ? t('Du darfst lügen.', 'You may lie.') : t('Lass ihn wählen, es wirkt aber nicht.', 'Let them choose, but it has no effect.')}</>}</p>}
+      {broken && <p className="broken">{why ? t(why) : <>{broken.type === 'poison' ? t('Vergiftet', 'Poisoned') : broken.type === 'muted' ? t('Hat keine Fähigkeit', 'Has no ability') : t('Betrunken', 'Drunk')}{broken.role ? ` (${R[broken.role].name})` : ''}: {f.inf || st.info ? t('Du darfst lügen.', 'You may lie.') : t('Lass ihn wählen, es wirkt aber nicht.', 'Let them choose, but it has no effect.')}</>}</p>}
       {st.lie && f.inf && <p className="broken">{t('Vortox: Diese Info muss falsch sein.', 'Vortox: this info must be false.')}</p>}
       {st.note && <p className="broken note">{t(st.note)}</p>}
+      {st.also && <p className="broken note">{t(st.also)}</p>}
+      {jinxes.map(j => <p key={j.a + j.b} className="broken note">{R[j.a].name} + {R[j.b].name}: {t(j.text)}</p>)}
       {st.grimoire && <button className="second" onClick={() => setCard({ card: { title: L('Das Grimoire', 'The Grimoire'), grimoire: true, sections: [] }, name: p?.name })}>{t('Grimoire zeigen', 'Show the Grimoire')}</button>}
       <Form s={s} f={f} />
       {st.why && <p className="why">{t(st.why)}</p>}
@@ -139,6 +143,8 @@ function VotePanel({ s, votes, setVotes, run }) {
   return <><div className="panel-body"><h2>{P(s, who).name} {t('steht zur Abstimmung', 'is up for the vote')}</h2><p>{t('Nominiert von', 'Nominated by')} {P(s, by).name}. {t('Geh im Uhrzeigersinn und tippe alle an, die die Hand heben.', 'Go clockwise and tap everyone with a raised hand.')}</p>
     <p className="announce">{res}</p>
     {warn.map(p => <p key={p.id} className="broken">{p.name} {t('ist Butler und darf nur mit', 'is the Butler and may only vote with')} {P(s, p.mem.master).name}{t(' stimmen.', '.')}</p>)}
+    {secretVote(s) && <p className="broken note">{t('Organ Grinder: Alle schließen beim Abstimmen die Augen. Nenn das Ergebnis nicht.', 'Organ Grinder: everyone votes with eyes closed. Do not announce the result.')}</p>}
+    {mustVote(s, votes).map(p => <p key={p.id} className="broken">{p.name} {t('ist Zealot und muss mitstimmen.', 'is the Zealot and must vote.')}</p>)}
     {heavy.map(v => <p key={v} className="truth">{P(s, v).name}: {t('Stimme zählt', 'vote counts')} {voteWeight(s, v)}</p>)}</div>
     <div className="foot"><button className="second" onClick={() => run({ type: 'cancelNomination' })}>{t('Zurückziehen', 'Withdraw')}</button><button className="primary" onClick={() => { run({ type: 'vote', votes }); setVotes([]) }}>{t(`${n} Stimmen zählen`, `Count ${n} votes`)}</button></div></>
 }
@@ -146,6 +152,7 @@ const sideName = (side, t) => side === 'good' ? t('Gut gewinnt', 'Good wins') : 
 function Win({ s, run, undo }) {
   const t = useT()
   return <div className="scrim center"><section className={'win ' + s.win.side} role="alertdialog" aria-label={sideName(s.win.side, t)}><h2>{sideName(s.win.side, t)}</h2><p>{t(s.win.text)}</p>
+    {s.players.some(p => p.role === 'politician' && p.align !== s.win.side) && <p className="broken note">{t('Politician im Spiel: War diese Person am stärksten schuld an der Niederlage, wechselt sie die Seite und gewinnt mit.', 'Politician in play: if they were most responsible for the loss, they change sides and win too.')}</p>}
     <button className="primary" onClick={() => run({ type: 'finish', side: s.win.side, text: s.win.text })}>{t('Spiel beenden', 'End the game')}</button>
     <button className="second" onClick={() => run({ type: 'dismissWin' })}>{t('Trotzdem weiterspielen', 'Keep playing anyway')}</button>
     {undo && <button className="link" onClick={undo}>{t('Letzten Schritt zurücknehmen', 'Undo the last step')}</button>}</section></div>

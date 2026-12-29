@@ -11,6 +11,7 @@ const TITLES = {
   chambermaid: L('So viele der beiden sind aufgewacht', 'This many of the two woke up'), mathematician: L('So viele Fähigkeiten waren gestört', 'This many abilities malfunctioned'), juggler: L('So viele Tipps waren richtig', 'This many guesses were right'),
   fortuneteller: L('Ist einer der beiden der Dämon?', 'Is one of the two the Demon?'), seamstress: L('Sind beide im selben Team?', 'Are both on the same team?'), flowergirl: L('Hat heute ein Dämon abgestimmt?', 'Did a Demon vote today?'), towncrier: L('Hat heute ein Scherge nominiert?', 'Did a Minion nominate today?'),
   undertaker: L('Dieser Charakter wurde hingerichtet', 'This character was executed'), ravenkeeper: L('Dieser Spieler ist', 'This player is'), dreamer: L('Einer dieser Charaktere stimmt', 'One of these characters is right'), pixie: L('Dieser Dorfbewohner ist im Spiel', 'This Townsfolk is in play'), godfather: L('Diese Außenseiter sind im Spiel', 'These Outsiders are in play'),
+  steward: L('Dieser Spieler ist gut', 'This player is good'), knight: L('Keiner der beiden ist der Dämon', 'Neither of these is the Demon'), shugenja: L('Der nächste Böse sitzt', 'The closest evil player sits'), bountyhunter: L('Dieser Spieler ist böse', 'This player is evil'), general: L('Gerade liegt vorn', 'Currently ahead'), villageidiot: L('Dieser Spieler ist', 'This player is'), king: L('Dieser Charakter lebt noch', 'This character is still alive'), choirboy: L('Das ist der Dämon', 'This is the Demon'), mezepheles: L('Dein geheimes Wort', 'Your secret word'), yaggababble: L('Dein geheimer Satz', 'Your secret phrase'),
   noble: L('Genau einer davon ist böse', 'Exactly one of them is evil'), sage: L('Einer davon ist der Dämon', 'One of them is the Demon'), balloonist: L('Dein Spieler heute Nacht', 'Your player tonight'), highpriestess: L('Sprich mit diesem Spieler', 'Talk to this player'), grandmother: L('Das ist dein Enkelkind', 'This is your grandchild'),
 }
 export function cardFor(s, st, inf, v, inputs) {
@@ -23,8 +24,9 @@ export function cardFor(s, st, inf, v, inputs) {
     case 'playerrole': return v.role ? { title: inf.n === 2 ? L('Einer der beiden ist', 'One of the two is') : title, sections: [{ players: v.players }, { roles: [v.role] }] } : { title: L('Es sind keine Außenseiter im Spiel', 'There are no Outsiders in play'), sections: [] }
     case 'roles': return { title: v.length ? title : L('Keine', 'None'), sections: [...(asked.length ? [{ players: asked }] : []), { roles: v }] }
     case 'players': return { title, sections: [{ players: v }] }
-    case 'bluffs': return { title: L('Dein Team und deine Tarnungen', 'Your team and your bluffs'), sections: [...(inf.players.length ? [{ label: L('Deine Schergen', 'Your Minions'), players: inf.players }] : []), ...(inf.extra ?? []), ...(v.length ? [{ label: L('Nicht im Spiel', 'Not in play'), roles: v }] : [])] }
-    case 'text': return { title: { de: v || '…', en: v || '…' }, sections: [] }
+    case 'bluffs': return { title: st.key === 'demoninfo' || st.key === 'lunatic' ? L('Dein Team und deine Tarnungen', 'Your team and your bluffs') : L('Diese Charaktere sind nicht im Spiel', 'These characters are not in play'), sections: [...(inf.players.length ? [{ label: L('Deine Schergen', 'Your Minions'), players: inf.players }] : []), ...(inf.extra ?? []), ...(v.length ? [{ label: L('Nicht im Spiel', 'Not in play'), roles: v }] : [])] }
+    case 'option': { const o = inf.options.find(o => o.v === v)?.text; return { title, sections: [...(asked.length ? [{ players: asked }] : []), ...(o ? [{ label: o }] : [])] } }
+    case 'text': if (TITLES[st.key]) return { title, sections: [{ label: { de: v || '…', en: v || '…' } }] }; return { title: { de: v || '…', en: v || '…' }, sections: [] }
     default: return null
   }
 }

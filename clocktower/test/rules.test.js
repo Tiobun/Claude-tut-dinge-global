@@ -2,13 +2,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { act, newGame, presets, step } from '../src/engine/index.js'
-import { P, impaired, addEffect } from '../src/engine/core.js'
+import { wTeam, worlds, P, core, impaired, addEffect } from '../src/engine/core.js'
 import { awards, dawnScene, recap } from '../src/engine/story.js'
 import { pack, unpack } from '../src/engine/savefile.js'
 import { lean } from '../src/engine/balance.js'
 import { generate, problems, seat } from '../src/engine/setup.js'
-import { SCRIPTS } from '../src/engine/scripts.js'
+import { SCRIPTS, build, define } from '../src/engine/scripts.js'
 import { isEvilRole } from '../src/engine/roles.js'
+import { names } from './helpers.js'
 
 /** Seats exactly these characters: 'empath' or 'drunk:chef' (true character : believed). */
 function game(script, ...roles) {
@@ -325,3 +326,15 @@ test('a Zombuul already believed dead is not announced again', () => {
   assert.equal(dawnScene(s).tolls, 0); assert.doesNotMatch(JSON.stringify(dawnScene(s)), /S0/)
 })
 void addEffect; void seat; void none
+test('characters never share a memory slot', async () => {
+  const { readFileSync } = await import('node:fs'), src = readFileSync(new URL('../src/engine/night.js', import.meta.url), 'utf8')
+  assert.equal((src.match(/mem\.last\b/g) ?? []).length, 2)
+})
+test('the Pope never breaks the Outsider count', () => {
+  const def = define(build({ name: 'Papst', roles: ['balloonist', 'chef', 'empath', 'monk', 'virgin', 'slayer', 'butler', 'saint', 'recluse', 'poisoner', 'spy', 'imp'] }))
+  for (let i = 0; i < 40; i++) { const s = newGame({ def, entries: names(8), fabled: ['pope'] }), r = core(s).map(p => p.role); assert.deepEqual(problems(def.id, r, s), []); assert.ok(new Set(r).size < 8) }
+})
+test('a Spy who babysits Lil\' Monsta counts as the Demon', () => {
+  const s = newGame({ script: 'tb', entries: names(7) }); Object.assign(s.players[0], { role: 'spy', believed: null, align: 'evil', sitter: true })
+  assert.ok(worlds(s).some(w => wTeam(w, s.players[0]) === 'demon'))
+})

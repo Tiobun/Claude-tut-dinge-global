@@ -18,11 +18,11 @@ function Stage({ d, timer }) {
   const players = d.players.map(p => ({ ...p, alive: !p.dead, align: '' })), c = d.current, living = d.players.filter(p => !p.dead).length
   const title = d.phase === 'intro' ? t('Willkommen im Dorf', 'Welcome to the village') : d.phase === 'over' ? (d.over === 'good' ? t('Gut gewinnt', 'Good wins') : t('Böse gewinnt', 'Evil wins')) : d.phase === 'night' ? t(`Nacht ${d.n}`, `Night ${d.n}`) : t(`Tag ${d.n}`, `Day ${d.n}`)
   return <div className={'stage ' + d.phase}><Village />
-    <div className="ring"><Dial s={{ players, effects: [] }} hideRoles enabled={() => true} hand={c?.who ?? d.block} picked={c ? Object.fromEntries(c.hands.map(h => [h, true])) : {}}><b className="big">{c ? c.hands.length : living}</b><span>{c ? t('Hände', 'hands') : t('leben', 'alive')}</span></Dial></div>
+    <div className="ring"><Dial s={{ players, effects: [] }} hideRoles enabled={() => true} hand={c?.who ?? d.block} picked={c ? Object.fromEntries(c.hands.map(h => [h, true])) : {}}><b className="big">{c && !d.hush ? c.hands.length : living}</b><span>{c && !d.hush ? t('Hände', 'hands') : t('leben', 'alive')}</span></Dial></div>
     <div className="board"><h1>{title}</h1>
       {d.phase === 'night' && <p className="lead">{t('Das Dorf schläft.', 'The village is asleep.')}</p>}
       {d.phase === 'day' && <>
-        {c ? <><p className="lead">{t(`${name(c.by)} nominiert`, `${name(c.by)} nominates`)}</p><h2>{name(c.who)}</h2><p>{t('Nötig', 'Needed')}: {Math.max(d.need, d.top)}{d.top ? '+' : ''}</p></>
+        {c ? <><p className="lead">{t(`${name(c.by)} nominiert`, `${name(c.by)} nominates`)}</p><h2>{name(c.who)}</h2><p>{d.hush ? t('Augen zu: Es wird geheim abgestimmt.', 'Eyes closed: this vote is secret.') : <>{t('Nötig', 'Needed')}: {Math.max(d.need, d.top)}{d.top ? '+' : ''}</>}</p></>
           : d.block ? <><p className="lead">{t('Auf dem Block', 'On the block')}</p><h2>{name(d.block)}</h2><p>{d.top} {t('Stimmen', 'votes')}</p></>
             : <p className="lead">{d.closed ? t('Der Tag ist vorbei.', 'The day is over.') : d.tie ? t('Gleichstand', 'Tie') : t('Das Dorf berät sich.', 'The town is talking.')}</p>}
         {timer && !c && !d.closed && <Countdown timer={timer} />}
