@@ -1,0 +1,27 @@
+// Cases for the older characters that rules.test.js does not name.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { act } from '../src/engine/index.js'
+import { P, impaired } from '../src/engine/core.js'
+import { statements } from '../src/engine/day.js'
+import { T, alive, da, dusk, exec, first, game, later, night, vote } from './tables.js'
+
+const run = (roles, ans = {}, opt) => { const seen = {}; const s = night(game(roles, opt), ans, seen); return [s, seen] }
+test('Investigator is shown a real Minion', () => { const [, x] = run(['imp', 'witch', 'investigator', ...T]); const v = x.investigator[0].inf.suggest; assert.equal(v.role, 'witch'); assert.ok(v.players.includes('p1')); assert.ok(!x.investigator[0].inf.isTrue({ players: ['p3', 'p4'], role: 'witch' })) })
+test('Washerwoman sees a Townsfolk, Librarian an Outsider or none', () => { const [, x] = run(['imp', 'washerwoman', 'librarian', 'chef', 'saint']); assert.ok(['chef', 'librarian'].includes(x.washerwoman[0].inf.suggest.role)); assert.equal(x.librarian[0].inf.suggest.role, 'saint'); const [, y] = run(['imp', 'librarian', 'chef', 'slayer', 'monk']); assert.equal(y.librarian[0].inf.suggest.role, null) })
+test('Investigator may truthfully see the Recluse as a Minion', () => { const [, x] = run(['imp', 'witch', 'investigator', 'recluse', ...T]); assert.ok(x.investigator[0].inf.isTrue({ players: ['p3', 'p4'], role: 'poisoner' })) })
+test('Chambermaid counts who woke', () => { const [, x] = run(['imp', 'poisoner', 'chambermaid', 'virgin', 'empath'], { chambermaid: { a: 'p4', b: 'p3' }, poisoner: { t: 'p3' } }); assert.equal(x.chambermaid[0].inf.suggest, 1) })
+test('Gossip: a true statement kills, a false one does not', () => { const s = first(game(['imp', 'witch', 'gossip', ...T])), k = truth => night(dusk(da(s, 'gossip', 2, { text: 'x', truth })), { imp: { t1: 'p4' }, gossip: { t: 'p5' } }); assert.ok(!alive(k(true), 5)); assert.ok(alive(k(false), 5)) })
+test('Savant gets true and false statements to choose from', () => { const s = first(game(['imp', 'witch', 'savant', ...T])), l = statements(s); assert.ok(l.some(x => x.ok) && l.some(x => !x.ok)); assert.equal(da(s, 'savant', 2, { lines: [l[0].text, l[1].text] }).show.pid, 'p2') })
+test('Seamstress compares teams, once', () => { const [s, x] = run(['imp', 'witch', 'seamstress', ...T], { seamstress: { a: 'p0', b: 'p1' } }); assert.equal(x.seamstress[0].inf.suggest, true); assert.ok(P(s, 'p2').used.seamstress) })
+test('Fisherman gets advice once', () => { const s = da(first(game(['imp', 'witch', 'fisherman', ...T])), 'fisherman', 2, { text: { de: 'a', en: 'a' } }); assert.ok(P(s, 'p2').used.fisherman) })
+test('Pixie inherits the ability of a dead Townsfolk', () => { let s = first(game(['imp', 'witch', 'pixie', 'empath', 'butler', 'saint', 'virgin']), { pixie: { info: ['empath'] } }); s = exec(s, 3, { pixie: { ok: true } }); assert.equal(P(s, 'p2').gained, 'empath') })
+test('Balloonist sees a different type each night', () => { const seen = {}; const s = first(game(['imp', 'witch', 'balloonist', ...T]), { balloonist: { info: ['p3'] } }, seen); later(s, { imp: { t1: 'p5' } }, seen); assert.ok(!seen.balloonist[1].inf.isTrue(['p5'])); assert.ok(seen.balloonist[1].inf.isTrue(['p0'])) })
+test('Noble: exactly one of three is evil', () => { const [, x] = run(['imp', 'witch', 'noble', ...T]); const i = x.noble[0].inf; assert.ok(i.isTrue(i.suggest)); assert.ok(!i.isTrue(['p0', 'p1', 'p3'])); assert.ok(!i.isTrue(['p3', 'p4', 'p5'])) })
+test('High Priestess never repeats a player', () => { const seen = {}; const s = first(game(['imp', 'witch', 'highpriestess', ...T]), {}, seen); later(s, { imp: { t1: 'p5' } }, seen); assert.notDeepEqual(seen.highpriestess[0].inf.suggest, seen.highpriestess[1].inf.suggest) })
+test('Amnesiac keeps one secret ability', () => { const seen = {}; const s = first(game(['imp', 'witch', 'amnesiac', ...T]), { amnesiac: { k: 'evil' } }, seen); assert.equal(seen.amnesiac[0].inf.suggest, 2); later(exec(s, 1), { imp: { t1: 'p5' } }, seen); assert.equal(seen.amnesiac[1].inf.suggest, 1) })
+test('Tinker dies only when the Storyteller says so', () => { const s = first(game(['imp', 'witch', 'tinker', ...T])); assert.ok(!alive(night(dusk(s), { tinker: { die: true }, imp: { t1: 'p5' } }), 2)); assert.ok(alive(night(dusk(s), { tinker: { die: false }, imp: { t1: 'p5' } }), 2)) })
+test('Cerenovus madness ends when the Cerenovus dies', () => { const s = first(game(['imp', 'cerenovus', ...T]), { cerenovus: { t: 'p3', r: 'monk' } }); assert.ok(!alive(da(s, 'madness', null, { target: 'p3' }), 3)); assert.ok(s.effects.some(e => e.type === 'mad' && e.as === 'monk')) })
+test('Widow sees the Grimoire, poisons and is announced to a good player', () => { const [s, x] = run(['imp', 'widow', ...T], { widow: { t: 'p3', k: 'p4' } }); assert.ok(x.widow[0].grimoire); assert.equal(impaired(s, 'p3').role, 'widow'); assert.equal(x.tell[0].pid, 'p4') })
+test('Shabaloth kills two and may bring one back', () => { let s = later(first(game(['shabaloth', 'witch', ...T])), { shabaloth: { t1: 'p3', t2: 'p4' } }); assert.ok(!alive(s, 3) && !alive(s, 4)); s = later(s, { shabaloth: { t1: 'p5', t2: 'p6', back: 'p3' } }); assert.ok(alive(s, 3) && !alive(s, 5) && !alive(s, 6)) })
+test('Virgin needs a Townsfolk nominator', () => { const s = first(game(['imp', 'witch', 'virgin', 'chef', 'butler', 'slayer'])); assert.ok(!alive(act(s, { type: 'nominate', by: 'p3', who: 'p2' }), 3)); assert.ok(alive(vote(s, 4, 2), 4)) })

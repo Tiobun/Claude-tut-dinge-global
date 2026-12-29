@@ -1,3 +1,4 @@
+import { MORE } from './roles-more.js'
 // [id, name, team, icon, power, complexity, tags, German, English]
 // power: how much the character helps its own side (outsiders are negative: they hurt good).
 // tags: f = one-off info, o = ongoing info, m = creates misinformation, p = protection, k = extra deaths, d = day ability
@@ -110,11 +111,12 @@ const rows = [
 ['bonecollector','Bone Collector',V,'Archive',0,2,'','Wähle einmal nachts* einen Toten: Er hat seine Fähigkeit bis zur Dämmerung zurück.','Once per game at night* choose a dead player: they regain their ability until dusk.'],
 ['deviant','Deviant',V,'Laugh',0,1,'','Warst du heute witzig, kannst du nicht verbannt werden.','If you were funny today, you cannot die by exile.'],
 ]
-export const R = Object.fromEntries(rows.map(([id, name, team, icon, power, complexity, tags, de, en]) =>
+export const R = Object.fromEntries([...rows, ...MORE].map(([id, name, team, icon, power, complexity, tags, de, en]) =>
   [id, { id, name, team, icon, power, complexity, tags, text: { de, en } }]))
 export const TEAMS = {
   townsfolk: { de: 'Dorfbewohner', en: 'Townsfolk' }, outsider: { de: 'Außenseiter', en: 'Outsider' },
   minion: { de: 'Scherge', en: 'Minion' }, demon: { de: 'Dämon', en: 'Demon' }, traveller: { de: 'Reisender', en: 'Traveller' },
+  fabled: { de: 'Fabled', en: 'Fabled' }, loric: { de: 'Loric', en: 'Loric' },
 }
 export const isEvilRole = id => ['minion', 'demon'].includes(R[id]?.team)
 export const isGoodRole = id => ['townsfolk', 'outsider'].includes(R[id]?.team)

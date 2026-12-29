@@ -1,33 +1,38 @@
 // Public engine API: newGame(), act(state, action), step(state).
 import { R, isEvilRole } from './roles.js'
-import { S } from './scripts.js'
-import { L, P, addEffect, alive, changeRole, core, die, gain, log, note, roleName, seemsAlive, settle, team, tell, winner } from './core.js'
+import { S, define, ensure } from './scripts.js'
+import { L, P, addEffect, alive, changeRole, fabled, turnTo, core, die, gain, log, note, roleName, seemsAlive, settle, team, tell, winner } from './core.js'
 import { lean } from './balance.js'
-import { followStep, nightStep, revive, tidy } from './night.js'
-import { DAY, dusk, execute, newDay, nominate, vote } from './day.js'
+import { acrobats, followStep, nightStep, revive, tidy } from './night.js'
+import { DAY, duchessNight, dusk, execute, lateDusk, newDay, nominate, sunrise, vote } from './day.js'
 import { believe, generate, seat } from './setup.js'
 
 const freshNight = () => ({ idx: 0, done: {}, woke: [], force: [], again: [], lunatic: [], exorcised: null })
 const newPlayer = (name, i, x = {}) => ({ id: 'p' + i, name, role: null, believed: null, align: 'good', alive: true, ghostVote: true, fakeDead: false, traveller: false, gained: null, used: {}, mem: {}, since: 1, note: '', diedAt: null, ...x })
 
 /** entries: [{name, traveller?: roleId, align?}] in seating order */
-export function newGame({ script, entries, style, recent }) {
+export function newGame({ script, entries, style, recent, def, fabled: extras = [] }) {
+  if (def) script = define(def).id
   const s = {
     v: 1, id: Math.random().toString(36).slice(2), seed: Math.random().toString(36).slice(2), script, style, phase: 'setup', n: 1, uid: 0, created: Date.now(),
     players: entries.map((e, i) => newPlayer(e.name, i, e.traveller ? { traveller: true, role: e.traveller, align: e.align ?? 'good' } : {})),
     effects: [], queue: [], dawnQueue: [], tells: [], deaths: [], revived: [], abnormal: [], info: [], log: [], flags: {}, dismissed: [],
-    night: freshNight(), day: null, bluffs: null, win: null, over: null, show: null, toast: null, balance: 0,
+    night: freshNight(), day: null, bluffs: null, off: [], fabled: extras, st: null, def: S[script].custom ? S[script] : undefined, win: null, over: null, show: null, toast: null, balance: 0,
   }
   return deal(s, recent)
 }
 function deal(s, recent = []) {
-  const g = generate(s.script, core(s).length, { style: s.style, recent })
+  const g = generate(s.script, core(s).length, { style: s.style, recent, fabled: s.fabled })
+  s.off = g.off ?? []
+  // Pope: one good character is in play twice.
+  if (fabled(s, 'pope')) { const t = g.roles.filter(r => R[r].team === 'townsfolk' && !['king', 'huntsman', 'atheist'].includes(r)); if (t.length > 2) g.roles[g.roles.indexOf(t[0])] = t[1] }
   s.balance = g.balance; s.seed = Math.random().toString(36).slice(2)
   return seat(s, g.roles)
 }
 
 /** The decision currently waiting for the Storyteller, or null. */
 export function step(s) {
+  ensure(s)
   if (s.over || s.phase === 'setup' || s.phase === 'reveal') return null
   if (s.queue[0]) return followStep(s, s.queue[0])
   return s.phase === 'night' ? nightStep(s) : null
@@ -78,7 +83,7 @@ function confirm(s, { inputs = {}, info, skip }) {
         s.night.goon = g.id; real = false
         addEffect(s, { type: 'drunk', target: p.id, source: g.id, role: 'goon', tied: 'alive', dusk: s.n })
         log(s, L(`${p.name} wählt den Goon und ist betrunken.`, `${p.name} chooses the Goon and is drunk.`))
-        if (g.align !== p.align) { g.align = p.align; tell(s, g.id, L(`Du bist jetzt ${p.align === 'evil' ? 'böse' : 'gut'}.`, `You are now ${p.align}.`)) }
+        turnTo(s, g, p.align, 'goon')
       }
     }
   }
@@ -99,7 +104,7 @@ function describe(s, st, a, inf, v, ok) {
     let r = ''
     if (inf) {
       const yn = { de: ['Nein', 'Ja'], en: ['No', 'Yes'] }[lang]
-      r = inf.kind === 'number' ? v : inf.kind === 'yesno' ? yn[+v] : inf.kind === 'text' ? v : inf.kind === 'players' ? v.map(name).join(', ')
+      r = inf.kind === 'number' ? v : inf.kind === 'option' ? inf.options.find(o => o.v === v)?.text[lang] ?? '' : inf.kind === 'yesno' ? yn[+v] : inf.kind === 'text' ? v : inf.kind === 'players' ? v.map(name).join(', ')
         : inf.kind === 'playerrole' ? (v.role ? `${v.players.map(name).join(' / ')}: ${roleName(v.role)}` : yn[0]) : v.map(roleName).join(', ')
       if (ok === false) r += lang === 'de' ? ' (falsch)' : ' (false)'
     }
@@ -111,15 +116,18 @@ function describe(s, st, a, inf, v, ok) {
 /** Snapshot of who is ahead, so the retelling can find the turning point. */
 const mark = s => { (s.curve ??= []).push({ n: s.n, day: s.phase === 'day', v: lean(s).v }) }
 function startDay(s) {
-  s.phase = 'day'; s.day = newDay(); s.abnormal = []
+  s.phase = 'day'; s.day = newDay(); s.abnormal = []; s.flags.godfather = false
   s.effects = s.effects.filter(e => !(e.dawn <= s.n))
   s.queue.push(...s.dawnQueue); s.dawnQueue = []; s.flags.haircut = false
   s.dawnDeaths = s.deaths; s.deaths = []; s.revived = []
+  sunrise(s)
   mark(s)
 }
 function toNight(s) {
   s.effects = s.effects.filter(e => !(e.dusk <= s.n))
   s.n++; s.phase = 'night'; s.eve = { dead: s.players.filter(p => !seemsAlive(p)).map(p => p.id), ghost: s.players.filter(p => p.ghostVote).map(p => p.id) }; s.night = freshNight(); s.deaths = []; s.revived = []
+  if (s.flags.princess === s.n) s.night.noKill = 'princess'
+  duchessNight(s)
   mark(s)
 }
 
@@ -129,7 +137,7 @@ const ACTIONS = {
   setupRole: (s, { pid, role }) => { const p = P(s, pid), o = s.players.find(x => x.role === role && x.id !== pid); if (o && !p.traveller) { o.role = p.role; o.align = isEvilRole(o.role) ? 'evil' : 'good'; o.believed = null } p.role = role; if (!p.traveller) p.align = isEvilRole(role) ? 'evil' : 'good'; p.believed = null; believe(s) },
   setupBelieve: (s, { pid, role }) => { P(s, pid).believed = role; believe(s) },
   reveal: s => { s.phase = 'reveal' },
-  begin: s => { s.phase = 'night'; s.n = 1; settle(s); s.story = []; s.curve = []; s.cast = s.players.map(p => ({ pid: p.id, role: p.role, believed: p.believed, align: p.align })); mark(s); log(s, L('Das Spiel beginnt.', 'The game begins.'), false) },
+  begin: s => { s.phase = 'night'; s.n = 1; const real = r => s.players.some(p => p.role === r && !p.believed); s.flags.atheist = real('atheist') && !core(s).some(p => isEvilRole(p.role)); if (real('xaan')) s.flags.xaan = core(s).filter(p => R[p.role].team === 'outsider').length; settle(s); s.story = []; s.curve = []; s.cast = s.players.map(p => ({ pid: p.id, role: p.role, believed: p.believed, align: p.align })); mark(s); log(s, L('Das Spiel beginnt.', 'The game begins.'), false) },
   confirm,
   toggleDeath: (s, { pid }) => { const p = P(s, pid); if (s.deaths.includes(pid)) { s.deaths = s.deaths.filter(x => x !== pid); s.dawnQueue = s.dawnQueue.filter(q => q.pid !== pid); p.alive = true; p.fakeDead = false; p.diedAt = null } else die(s, pid, 'ability', null) },
   startDay,
@@ -139,7 +147,9 @@ const ACTIONS = {
   dayact: (s, a) => { DAY[a.kind](s, a); s.day.acts.push(a.kind) },
   reopen: s => { s.day.over = false },
   setBlock: (s, { pid }) => { s.day.block = pid; s.day.tie = false },
-  dusk: s => { dusk(s); if (!winner(s)) toNight(s); },
+  dusk: s => { dusk(s); lateDusk(s); if (!winner(s)) toNight(s) },
+  setFabled: (s, { id, on }) => { s.fabled = (s.fabled ?? []).filter(x => x !== id); if (on) s.fabled.push(id) },
+  setOff: (s, { off }) => { s.off = off; for (const p of s.players) p.sitter = false; settle(s) },
   // Storyteller overrides: allowed at any moment.
   kill: (s, { pid }) => die(s, pid, 'ability', null),
   killQuiet: (s, { pid }) => { const p = P(s, pid); p.alive = false; p.ghostVote = true; p.diedAt = { n: s.n, phase: s.phase, by: 'st' }; log(s, L(`${p.name} stirbt (Spielleiter).`, `${p.name} dies (Storyteller).`)) },
@@ -167,12 +177,13 @@ const ACTIONS = {
   clearShow: s => { s.show = null }, clearToast: s => { s.toast = null },
 }
 export function act(state, action) {
-  const s = structuredClone(state)
+  const s = ensure(structuredClone(state))
   if (action.type !== 'clearToast') s.toast = null
   const { type, ...data } = action
   if (!ACTIONS[type]) throw new Error('Unknown action ' + type)
   ACTIONS[type](s, data)
   if (s.over) return s
+  acrobats(s)
   tidy(s)
   const w = winner(s)
   s.win = w ? { ...w, dusk: type === 'dusk' || (state.win?.dusk ?? false) } : null

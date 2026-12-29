@@ -25,6 +25,7 @@ export function lean(s) {
 export function decide(s, key, { trues, falses, real, mustLie }) {
   const { v } = lean(s), r = rnd(s, key + ':mode')
   if (mustLie && falses.length) return { v: pick(s, key, falses), why: L('Vortox: Die Info muss falsch sein.', 'Vortox: this info must be false.') }
+  if (mustLie && trues.length) return { v: pick(s, key, trues), why: L('Vortox: Eine falsche Antwort ist hier nicht möglich.', 'Vortox: no false answer is possible here.') }
   if (real || !falses.length) {
     const list = trues.length ? trues : falses
     return { v: pick(s, key, list), why: real && !trues.length ? L('Es gibt keine wahre Antwort. Entscheide selbst, was du zeigst.', 'There is no true answer. Decide yourself what to show.') : list.length > 1 ? L('Mehrere wahre Antworten möglich. Diese ist per Zufall gewählt.', 'Several true answers are possible. This one was picked at random.') : null }

@@ -7,10 +7,11 @@ import { advice, decide, demonOf, lean, mercy, victim } from './balance.js'
 import {
   L, P, actsAs, addEffect, aliveNeighbours, anyWorld, attack, changeRole, core, die, distance, effectActive, enqueue, gain, hasAbility,
   impaired, inPlay, isActing, keepsAbility, log, nameOf, note, notInPlay, pick, promote, rnd, roleName, settle, shifty, showsAs, shuffle, team, tell,
-  threshold, townsfolkNeighbours, vortex, wAlign, wTeam, works, worlds, forceWin,
+  threshold, townsfolkNeighbours, demonProof, protection, fabled, giftBroken, holders, seemsAlive, turnTo, vortex, wAlign, wTeam, works, worlds, forceWin,
 } from './core.js'
 
 import { execute, finishExecution } from './day.js'
+import { acrobats, more } from './night-more.js'
 
 const range = (a, b) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i)
 const uniq = a => [...new Set(a)]
@@ -65,13 +66,17 @@ const truthList = (s, list) => { const t = list.map(x => `${x.name} = ${roleName
 /** "This player's character is X" */
 function characterInfo(s, c, t) {
   const trues = [[t.role]]
-  if (shifty(s, t)) trues.push([pick(s, c.key + 'reg', ofTeam(s.script, ...(t.role === 'recluse' ? ['minion', 'demon'] : ['townsfolk', 'outsider'])))])
+  if (shifty(s, t)) trues.push([pick(s, c.key + 'reg', ofTeam(s.script, ...(shifty(s, t) === 'recluse' ? ['minion', 'demon'] : ['townsfolk', 'outsider'])))])
   const pool = t.align === 'good' ? ofTeam(s.script, 'minion', 'demon', 'outsider') : notInPlay(s, 'townsfolk', 'outsider')
   const falses = pool.filter(r => !showsAs(s, t, r)).map(r => [r])
   const d = decide(s, c.key, { trues, falses, real: c.real, mustLie: c.lie })
   return { kind: 'roles', n: 1, suggest: d.v, why: d.why, isTrue: v => showsAs(s, t, v[0]), truth: truthList(s, [t]) }
 }
+const combos = (a, n) => n ? a.flatMap((x, i) => combos(a.slice(i + 1), n - 1).map(r => [x, ...r])) : [[]]
 const playersInfo = (s, c, n, trues, falses, isTrue, truth, extra) => {
+  // A Spy or Recluse can make a planned lie accidentally true, so check and widen the search.
+  falses = falses.filter(v => !isTrue(v))
+  if (!falses.length && (!c.real || c.lie)) falses = shuffle(s, c.key + 'w', combos(ids(s.players), n).filter(v => !isTrue(v))).slice(0, 12)
   const d = decide(s, c.key, { trues, falses, real: c.real, mustLie: c.lie })
   return { kind: 'players', n, suggest: d.v ?? [], why: d.why, isTrue, truth, ...extra }
 }
@@ -92,6 +97,8 @@ const demonNote = (s, p) => {
   const x = s.night.lunatic.map(id => nameOf(s, id)).join(', ')
   return L(`Der Lunatic hat gewählt: ${x}. Zeig das dem Dämon.`, `The Lunatic chose: ${x}. Show this to the Demon.`)
 }
+/** Up to 3 Village Idiots may exist at once, everything else only once. */
+const taken = (s, r) => r === 'villageidiot' ? s.players.filter(p => p.role === r).length > 2 : inPlay(s, r)
 const once = r => (s, p) => !p.used[r]
 const fresh = r => (s, p) => !p.mem['done:' + r]
 const infoOnce = r => ({ when: fresh(r), mark: 'done:' + r })
@@ -166,7 +173,7 @@ export const NIGHT = {
   }) },
   poisoner: { build: (s, p) => ({ ...effectStep(s, p, 'poison', L('Wählt einen Spieler. Er ist heute Nacht und morgen vergiftet.', 'Chooses a player. They are poisoned tonight and tomorrow.'), { self: true }), acts: true }) },
   widow: { ...infoOnce('widow'), build: (s, p) => ({
-    do: L('Zeig das Grimoire. Dann wählt die Widow einen Spieler zum Vergiften.', 'Show the Grimoire. Then the Widow chooses a player to poison.'), grimoire: true, acts: true,
+    do: L('Zeig das Grimoire. Dann wählt die Widow einen Spieler zum Vergiften.', 'Show the Grimoire. Then the Widow chooses a player to poison.'), grimoire: !holders(s, 'poppygrower').length, note: holders(s, 'poppygrower').length ? L('Der Poppy Grower wirkt: Zeig das Grimoire nicht.', 'The Poppy Grower is active: do not show the Grimoire.') : hush(s), acts: true,
     inputs: () => [player('t', L('Vergiftet', 'Poisoned')), player('k', L('Ein Guter erfährt es', 'A good player learns it'), { st: true, dim: x => x.align !== 'good', suggest: pick(s, 'wid' + s.n, s.players.filter(x => x.alive && x.align === 'good'))?.id })],
     resolve: (a, real) => { if (!real) return; addEffect(s, { type: 'poison', target: a.t, source: p.id, role: 'widow', tied: 'alive' }); tell(s, a.k, L('Eine Widow ist im Spiel.', 'A Widow is in play.'), 'widow') },
   }) },
@@ -230,10 +237,10 @@ export const NIGHT = {
   }) },
   pithag: { when: s => s.n > 1, build: (s, p) => ({
     do: L('Wählt einen Spieler und einen Charakter. Ist dieser nicht im Spiel, wird der Spieler dazu.', 'Chooses a player and a character. If it is not in play, the player becomes it.'), acts: true,
-    inputs: () => [player('t', LB.player), role('r', LB.role, { dim: r => inPlay(s, r) })],
+    inputs: () => [player('t', LB.player), role('r', LB.role, { dim: r => taken(s, r) })],
     resolve: (a, real) => {
       if (!real) return
-      if (inPlay(s, a.r)) { log(s, L(`${roleName(a.r)} ist schon im Spiel, nichts passiert.`, `${roleName(a.r)} is already in play, nothing happens.`)); return }
+      if (taken(s, a.r)) { log(s, L(`${roleName(a.r)} ist schon im Spiel, nichts passiert.`, `${roleName(a.r)} is already in play, nothing happens.`)); return }
       changeRole(s, a.t, a.r)
       if (R[a.r].team === 'demon') enqueue(s, 'chaos', { pid: a.t })
     },
@@ -252,7 +259,9 @@ export const NIGHT = {
     const t = P(s, a.t1)
     if (!real) return
     if (t.alive && team(t) === 'outsider' && !s.flags.fanggu) {
-      if (hasAbility(s, t, 'soldier') || s.effects.some(e => e.type === 'monk' && e.target === t.id && effectActive(s, e))) return
+      // Whoever cannot be killed tonight cannot be jumped to either.
+      const why = demonProof(s, t) ?? protection(s, t, 'demon')
+      if (why) { log(s, L(`${t.name} überlebt dank ${roleName(why)}.`, `${t.name} survives thanks to the ${roleName(why)}.`)); return }
       s.flags.fanggu = true
       promote(s, t.id, 'fanggu')
       die(s, p.id, 'ability', p.id)
@@ -276,7 +285,7 @@ export const NIGHT = {
     const release = real => { for (const e of old) { if (real) attack(s, e.target, 'demon', p.id); s.effects = s.effects.filter(x => x.uid !== e.uid) } }
     return { do: out ? L('Vom Exorcist gebannt: Pukka wacht nicht auf, das alte Opfer stirbt trotzdem.', 'Exorcised: Pukka does not wake, but the old victim still dies.') : L('Wählt einen Spieler: Er ist vergiftet. Das vorige Opfer stirbt.', 'Chooses a player: they are poisoned. The previous victim dies.'),
       wake: !out, acts: true, note: demonNote(s, p), inputs: () => out ? [] : [player('t', L('Vergiftet', 'Poisoned'), { dim: x => !x.alive })],
-      resolve: (a, real) => { if (a.t && real) addEffect(s, { type: 'poison', target: a.t, source: p.id, role: 'pukka', tied: 'alive' }); release(real) } }
+      resolve: (a, real) => { if (a.t && real && !demonProof(s, P(s, a.t))) addEffect(s, { type: 'poison', target: a.t, source: p.id, role: 'pukka', tied: 'alive' }); release(real) } }
   } },
 
   assassin: { when: (s, p) => s.n > 1 && !p.used.assassin, build: (s, p) => ({
@@ -340,11 +349,12 @@ export const NIGHT = {
   butler: { build: (s, p) => ({ do: L('Wählt seinen Herrn. Morgen darf er nur mit ihm zusammen stimmen.', 'Chooses a master. Tomorrow they may only vote together with them.'), inputs: () => [player('t', L('Herr', 'Master'), { dim: x => x.id === p.id })], resolve: a => { p.mem.master = a.t } }) },
   grandmother: { ...infoOnce('grandmother'), build: (s, p, c) => ({
     do: L('Zeig den Enkel und seinen Charakter.', 'Show the grandchild and their character.'),
-    info: () => { const g = s.players.filter(x => x.id !== p.id && x.align === 'good' && !x.traveller), sober = g.filter(x => !x.believed); const d = decide(s, c.key, { trues: (sober.length ? sober : g).map(x => ({ players: [x.id], role: x.role })), falses: s.players.filter(x => x.id !== p.id).flatMap(x => notInPlay(s, 'townsfolk').slice(0, 3).map(r => ({ players: [x.id], role: r }))), real: c.real, mustLie: c.lie }); return { kind: 'playerrole', n: 1, teams: ['townsfolk', 'outsider'], suggest: d.v, why: d.why, isTrue: v => { const x = P(s, v.players[0]); return !!x && (x.align === 'good' || shifty(s, x) === 'spy') && showsAs(s, x, v.role) }, truth: truthList(s, g) } },
+    info: () => { const g = s.players.filter(x => x.id !== p.id && x.align === 'good' && !x.traveller), sober = g.filter(x => !x.believed); const isTrue = v => { const x = P(s, v.players[0]); return !!x && (x.align === 'good' || shifty(s, x) === 'spy') && showsAs(s, x, v.role) }; const d = decide(s, c.key, { trues: (sober.length ? sober : g).map(x => ({ players: [x.id], role: x.role })), falses: s.players.filter(x => x.id !== p.id).flatMap(x => notInPlay(s, 'townsfolk').slice(0, 3).map(r => ({ players: [x.id], role: r }))).filter(v => !isTrue(v)), real: c.real, mustLie: c.lie }); return { kind: 'playerrole', n: 1, teams: ['townsfolk', 'outsider'], suggest: d.v, why: d.why, isTrue, truth: truthList(s, g) } },
     resolve: (a, real, v) => { if (!p.believed) p.mem.grandchild = v.players[0] },
   }) },
   clockmaker: { ...infoOnce('clockmaker'), build: (s, p, c) => ({ do: L('Zeig die Entfernung vom Dämon zum nächsten Schergen.', 'Show the distance from the Demon to the nearest Minion.'), info: () => numberInfo(s, c, Math.floor(s.players.length / 2), w => {
-    const of = t => s.players.filter(x => wTeam(w, x) === t), d = of('demon').flatMap(x => of('minion').map(y => distance(s, x.id, y.id))).filter(Boolean)
+    // Without a Demon the Summoner counts as one.
+    const lone = !core(s).some(x => team(x) === 'demon'), of = t => s.players.filter(x => (lone && x.role === 'summoner' ? 'demon' : wTeam(w, x)) === t), d = of('demon').flatMap(x => of('minion').map(y => distance(s, x.id, y.id))).filter(Boolean)
     return d.length ? Math.min(...d) : 0
   }) }) },
   dreamer: { build: (s, p, c) => ({
@@ -372,7 +382,7 @@ export const NIGHT = {
       return playersInfo(s, c, 1, (nice.length ? nice : pool.length ? pool : o).map(x => [x.id]), f.map(x => [x.id]), x => o.some(y => y.id === x[0]), null) },
     resolve: (a, real, v) => { p.mem.lastTeam = team(P(s, v[0])); p.mem.lastBall = v[0]; p.mem.seenBall = [...(p.mem.seenBall ?? []), v[0]] },
   }) },
-  spy: { build: () => ({ do: L('Zeig dem Spy das Grimoire.', 'Show the Spy the Grimoire.'), grimoire: true }) },
+  spy: { build: s => holders(s, 'poppygrower').length ? { do: L('Der Poppy Grower wirkt: Der Spy sieht das Grimoire heute nicht.', 'The Poppy Grower is active: the Spy does not see the Grimoire tonight.') } : { do: L('Zeig dem Spy das Grimoire.', 'Show the Spy the Grimoire.'), grimoire: true, note: hush(s) } },
   highpriestess: { build: (s, p, c) => ({ do: L('Zeig den Spieler, mit dem ein Gespräch am meisten hilft.', 'Show the player who is most worth talking to.'), info: () => {
     const v = lean(s).v, o = s.players.filter(x => x.id !== p.id && x.id !== p.mem.lastHp && x.alive), good = o.filter(x => x.align === 'good' && /[ofd]/.test(R[x.role].tags) && !impaired(s, x.id) && !x.believed), evil = o.filter(x => x.align === 'evil')
     const best = c.real ? (v < -0.3 && evil.length ? evil : good.length ? good : o) : o.filter(x => x.align === 'evil' || x.believed || impaired(s, x.id))
@@ -387,7 +397,7 @@ export const NIGHT = {
   undertaker: { when: s => s.n > 1 && s.day?.executedDied, build: (s, p, c) => ({ do: L(`Heute hingerichtet: ${nameOf(s, s.day.executedDied.pid)}.`, `Executed today: ${nameOf(s, s.day.executedDied.pid)}.`), info: () => characterInfo(s, c, { ...P(s, s.day.executedDied.pid), role: s.day.executedDied.role }) }) },
   flowergirl: { when: s => s.n > 1, build: (s, p, c) => ({ do: L('Hat heute ein Dämon mitgestimmt?', 'Did a Demon vote today?'), info: () => yesnoInfo(s, c, w => (s.day?.voters ?? []).some(id => wTeam(w, { ...P(s, id), role: s.day.roles?.[id] ?? P(s, id).role }) === 'demon')) }) },
   towncrier: { when: s => s.n > 1, build: (s, p, c) => ({ do: L('Hat heute ein Scherge nominiert?', 'Did a Minion nominate today?'), info: () => yesnoInfo(s, c, w => (s.day?.nominators ?? []).some(id => wTeam(w, { ...P(s, id), role: s.day.roles?.[id] ?? P(s, id).role }) === 'minion')) }) },
-  oracle: { when: s => s.n > 1, build: (s, p, c) => ({ do: L('Zeig, wie viele Tote böse sind.', 'Show how many dead players are evil.'), info: () => numberInfo(s, c, Math.min(6, s.players.filter(x => !x.alive).length + 1), w => s.players.filter(x => !x.alive && wAlign(w, x) === 'evil').length) }) },
+  oracle: { when: s => s.n > 1, build: (s, p, c) => ({ do: L('Zeig, wie viele Tote böse sind.', 'Show how many dead players are evil.'), info: () => numberInfo(s, c, Math.min(6, s.players.filter(x => !seemsAlive(x)).length + 1), w => s.players.filter(x => !seemsAlive(x) && wAlign(w, x) === 'evil').length) }) },
   juggler: { when: (s, p) => p.mem.juggle && !p.mem.juggled, build: (s, p, c) => ({ do: L('Zeig, wie viele Tipps richtig waren.', 'Show how many guesses were right.'), info: () => numberInfo(s, c, 5, () => p.mem.juggle.filter(g => g.ok).length), resolve: () => { p.mem.juggled = true } }) },
   ravenkeeper: { dead: true, when: (s, p) => p.mem.raven === s.n, build: (s, p, c) => ({ do: L('Heute gestorben: Wählt einen Spieler und erfährt seinen Charakter.', 'Died tonight: chooses a player and learns their character.'), inputs: () => [player('t', LB.player)], info: a => a.t ? characterInfo(s, { ...c, key: c.key + a.t }, P(s, a.t)) : null }) },
   sage: { dead: true, when: (s, p) => p.mem.sage === s.n, build: (s, p, c) => ({ do: L('Vom Dämon getötet: Zeig 2 Spieler, einer ist der Dämon.', 'Killed by the Demon: show 2 players, one is the Demon.'), info: () => {
@@ -409,6 +419,7 @@ export const NIGHT = {
       resolve: a => { p.mem.amn ??= a.k ?? k } }
   } },
 }
+const hush = s => holders(s, 'magician').length ? L('Der Magician ist im Spiel: Verdecke ihn und den Dämon, bevor du das Grimoire zeigst.', 'The Magician is in play: cover them and the Demon before showing the Grimoire.') : null
 const SOURCE = { poison: 'poisoner', witch: 'witch', monk: 'monk', vote3: 'bureaucrat', voteneg: 'thief' }
 function effectStep(s, p, type, text, { self = false, dawn = false } = {}) {
   return { do: text, acts: true, inputs: () => [player('t', LB.player, { dim: x => !self && x.id === p.id })],
@@ -417,34 +428,40 @@ function effectStep(s, p, type, text, { self = false, dawn = false } = {}) {
 export function revive(s, id) {
   const t = P(s, id)
   Object.assign(t, { alive: true, ghostVote: true, used: {}, fakeDead: false, diedAt: null })
-  t.mem = { herring: t.mem.herring, puzzle: t.mem.puzzle, twin: t.mem.twin }
+  t.mem = Object.fromEntries(['herring', 'puzzle', 'twin', 'all', 'paw', 'boffin', 'loyal', 'told', 'amigo', 'amn', 'done:alchemist'].filter(k => t.mem[k] !== undefined).map(k => [k, t.mem[k]]))
   s.deaths = s.deaths.filter(x => x !== id); s.revived.push(id)
   note(s, 'back', { pid: id, role: t.role })
   log(s, L(`${t.name} lebt wieder.`, `${t.name} is alive again.`))
 }
 
 // ---------- evil team info ----------
+const seated = (s, list) => s.players.filter(p => list.some(x => x?.id === p.id)).map(p => p.id)
+const large = s => core(s).length >= 7 || fabled(s, 'toymaker')
 const TEAMINFO = {
   minioninfo: s => {
-    const mins = core(s).filter(p => team(p) === 'minion' && !p.believed), d = demonOf(s)
-    if (core(s).length < 7 || !mins.length || !d) return null
+    const mins = core(s).filter(p => R[p.role].team === 'minion' && !p.believed), d = demonOf(s), off = s.off?.includes('lilmonsta')
+    if (!large(s) || !mins.length || holders(s, 'poppygrower').length || (!d && mins.length < 2)) return null
+    // The Magician looks like a second Demon to the Minions.
+    const demons = off ? [] : seated(s, [d, ...holders(s, 'magician')])
     return { do: L('Weck alle Schergen. Sie sehen einander und den Dämon.', 'Wake all Minions. They see each other and the Demon.'), wakes: ids(mins), wake: false,
-      card: () => ({ title: L('Das ist euer Team', 'This is your team'), sections: [{ label: TEAM.demon, players: [d.id] }, { label: TEAM.minions, players: ids(mins) }, ...(inPlay(s, 'damsel') ? [{ label: L('Es ist eine Damsel im Spiel', 'A Damsel is in play'), roles: ['damsel'] }] : [])] }), resolve: () => {} }
+      card: () => ({ title: L('Das ist euer Team', 'This is your team'), sections: [...(demons.length ? [{ label: TEAM.demon, players: demons }] : []), { label: TEAM.minions, players: ids(mins) }, ...(off ? [{ label: L('Euer Dämon ist Lil’ Monsta', 'Your Demon is Lil’ Monsta'), roles: ['lilmonsta'] }] : []), ...(inPlay(s, 'damsel') ? [{ label: L('Es ist eine Damsel im Spiel', 'A Damsel is in play'), roles: ['damsel'] }] : [])] }), resolve: () => {} }
   },
   demoninfo: s => {
-    const d = demonOf(s), mins = core(s).filter(p => team(p) === 'minion'), lun = core(s).find(p => p.role === 'lunatic'), mar = core(s).find(p => p.role === 'marionette'), big = core(s).length >= 7
+    const lg = core(s).filter(p => p.role === 'legion'), d = demonOf(s), off = s.off?.includes('lilmonsta'), mins = core(s).filter(p => R[p.role].team === 'minion'), lun = core(s).find(p => p.role === 'lunatic'), mar = core(s).find(p => p.role === 'marionette'), big = large(s), poppy = holders(s, 'poppygrower').length > 0
     if (!d || (!big && !lun && !mar)) return null
-    const extra = [...(lun ? [{ label: L('Der Lunatic', 'The Lunatic'), players: [lun.id] }] : []), ...(mar ? [{ label: L('Die Marionette', 'The Marionette'), players: [mar.id] }] : [])]
-    return { do: L('Weck den Dämon. Zeig seine Schergen und 3 Charaktere, die nicht im Spiel sind.', 'Wake the Demon. Show their Minions and 3 characters not in play.'), wakes: [d.id], wake: false,
-      info: () => ({ kind: 'bluffs', n: big ? 3 : 0, players: big ? ids(mins.filter(m => m.role !== 'marionette')) : [], extra, suggest: big ? bluffs(s) : [], isTrue: v => v.every(r => !inPlay(s, r)), truth: null }),
+    const extra = [...(lun ? [{ label: L('Der Lunatic', 'The Lunatic'), players: [lun.id] }] : []), ...(mar && !poppy ? [{ label: L('Die Marionette', 'The Marionette'), players: [mar.id] }] : []), ...(lg.length ? [{ label: L('Ihr seid Legion', 'You are Legion'), players: ids(lg) }] : [])]
+    const known = big && !poppy && !off ? seated(s, [...mins.filter(m => m.role !== 'marionette'), ...holders(s, 'magician')]) : [], b = big ? bluffs(s) : []
+    return { do: lg.length ? L('Weck alle Legion. Zeig ihnen einander und 3 Charaktere, die nicht im Spiel sind.', 'Wake all Legion. Show them each other and 3 characters not in play.') : L('Weck den Dämon. Zeig seine Schergen und 3 Charaktere, die nicht im Spiel sind.', 'Wake the Demon. Show their Minions and 3 characters not in play.'), wakes: lg.length ? ids(lg) : off ? ids(mins.filter(m => !m.believed)) : [d.id], wake: false,
+      note: poppy ? L('Der Poppy Grower wirkt: Der Dämon erfährt seine Schergen nicht.', 'The Poppy Grower is active: the Demon does not learn their Minions.') : null,
+      info: () => ({ kind: 'bluffs', n: b.length, players: known, extra, suggest: b, isTrue: v => v.every(r => !inPlay(s, r)), truth: null }),
       resolve: (a, r, v) => { s.bluffs = v } }
   },
 }
 const TEAM = { demon: L('Dämon', 'Demon'), minions: L('Schergen', 'Minions') }
-export function bluffs(s) {
-  const seen = s.players.map(p => p.believed), t = shuffle(s, 'blT', notInPlay(s, 'townsfolk').filter(r => !seen.includes(r))), o = shuffle(s, 'blO', notInPlay(s, 'outsider').filter(r => !['drunk', 'lunatic', 'goon'].includes(r)))
+export function bluffs(s, k = '') {
+  const seen = s.players.map(p => p.believed), t = shuffle(s, k + 'blT', notInPlay(s, 'townsfolk').filter(r => !seen.includes(r))), o = shuffle(s, k + 'blO', notInPlay(s, 'outsider').filter(r => !['drunk', 'lunatic', 'goon'].includes(r)))
   // Two Townsfolk with different rhythms plus, often, an Outsider: easier to live with than three first-night roles.
-  const later = t.filter(r => !/f/.test(R[r].tags)), out = rnd(s, 'blx') < 0.4 && o.length ? [o[0]] : []
+  const later = t.filter(r => !/f/.test(R[r].tags)), out = rnd(s, k + 'blx') < 0.4 && o.length ? [o[0]] : []
   return uniq([...later.slice(0, 1), ...t, ...later, ...o].filter(r => !out.includes(r))).slice(0, 3 - out.length).concat(out)
 }
 
@@ -477,13 +494,18 @@ export const FOLLOW = {
   countdown: (s, q) => ({ pid: q.pid, do: L('Zähl laut von 10 bis 1. Alle zeigen auf einen Spieler. Auf wen zeigen die meisten?', 'Count down from 10 to 1. Everyone points at a player. Who do most point at?'), inputs: () => [player('t', LB.victim, { dim: x => !x.alive })], resolve: a => die(s, a.t, 'ability', q.pid) }),
 }
 
+const extra = more({ player, role, choice, yes, no, LB, range, uniq, ids, playersInfo, kill, demonNote, infoOnce, revive, bluffs, TEAM })
+Object.assign(NIGHT, extra.NIGHT); Object.assign(FOLLOW, extra.FOLLOW)
+/** Night action of a character, including homebrew ones. */
+const defOf = key => NIGHT[key] ?? (R[key]?.brew && !['traveller'].includes(R[key].team) ? extra.brewStep(key) : null)
+
 // ---------- engine ----------
 function assemble(s, key, p, c, raw) {
   return { id: `${s.n}:${key}:${p?.id ?? '*'}`, key, pid: p?.id ?? raw.pid ?? null, night: s.n, real: c.real, why: null, inputs: () => [], resolve: () => {}, wake: true, ...raw, broken: c.broken, lie: c.lie }
 }
-const brokenBy = (s, p, key) => p.believed && p.gained !== key ? { type: 'believed', role: p.role } : p.mem.fakePhil === key ? { type: 'fake', role: 'philosopher' } : impaired(s, p.id)
+const brokenBy = (s, p, key) => giftBroken(s, p, key) !== undefined ? giftBroken(s, p, key) : p.believed && p.gained !== key ? { type: 'believed', role: p.role } : p.mem.fakePhil === key ? { type: 'fake', role: 'philosopher' } : impaired(s, p.id)
 export function buildStep(s, key, p) {
-  const def = NIGHT[key]
+  const def = defOf(key)
   if (!def) return null
   if (def.special) { if (!def.when(s)) return null; const raw = def.build(s); return raw.skip ? null : assemble(s, key, key === 'barber' ? demonOf(s) : null, { real: true }, raw) }
   if (!def.dead && !isActing(s, p)) return null
@@ -493,10 +515,17 @@ export function buildStep(s, key, p) {
   const c = { real: !broken, broken, lie, key: `${s.n}:${key}:${p.id}` }
   const raw = def.build(s, p, c)
   if (!raw || raw.skip) return null
-  return assemble(s, key, p, c, { mark: def.mark, ...raw })
+  const st = assemble(s, key, p, c, { mark: def.mark, ...raw })
+  // Toymaker: the Demon may skip a kill. Wraith: wakes along with the other evil players.
+  if (fabled(s, 'toymaker') && team(p) === 'demon' && s.n > 1 && st.acts && R[key]?.team === 'demon') { st.optional = true; st.skipLabel ??= L('Kein Angriff', 'No attack'); st.note ??= p.mem.toy ? null : L('Toymaker: Der Dämon muss mindestens einmal im Spiel auf den Angriff verzichten.', 'Toymaker: the Demon must skip the attack at least once per game.'); const old = st.onSkip; st.onSkip = () => { p.mem.toy = true; old?.() } }
+  const w = p.align === 'evil' && st.wake && key !== 'wraith' && holders(s, 'wraith').find(x => x.id !== p.id)
+  if (w) st.also = L(`Weck auch ${w.name}, den Wraith.`, `Also wake ${w.name}, the Wraith.`)
+  return st
 }
+/** Players and, after the Plague Doctor's death, the Storyteller. */
+const actors = s => s.st ? [...s.players, s.st] : s.players
 const rolesOf = (s, p) => { const a = actsAs(p); return p.mem.fakePhil ? [...a, p.mem.fakePhil] : a }
-export const order = s => s.n === 1 ? FIRST : OTHER
+export const order = s => { const o = s.n === 1 ? FIRST : OTHER, b = S[s.script].brew; return b?.length ? [...o, ...b.map(x => x.id)] : o }
 /** The current night step, or null when the night is over. */
 export function nightStep(s) {
   const q = s.queue[0]
@@ -508,7 +537,7 @@ export function nightStep(s) {
     const key = ord[i]
     if (TEAMINFO[key]) { if (!s.night.done[key + ':*']) { const raw = TEAMINFO[key](s); if (raw) return { ...assemble(s, key, null, { real: true }, raw), i } } continue }
     if (NIGHT[key]?.special) { if (!s.night.done[key + ':*']) { const st = buildStep(s, key, null); if (st) return { ...st, i, pidless: true } } continue }
-    for (const p of s.players) {
+    for (const p of actors(s)) {
       if (s.night.done[key + ':' + p.id] || !rolesOf(s, p).includes(key)) continue
       const st = buildStep(s, key, p)
       if (st) return { ...st, i }
@@ -518,7 +547,7 @@ export function nightStep(s) {
 }
 /** Manual "wake now": ignores timing rules so the Storyteller can always do it. */
 function forced(s, f) {
-  const p = P(s, f.pid), def = NIGHT[f.key]
+  const p = P(s, f.pid), def = defOf(f.key)
   if (!def || !p || def.special) return null
   const broken = brokenBy(s, p, f.key), c = { real: !broken, broken, lie: vortex(s, p), key: `${s.n}:${f.key}:${p.id}:x` + s.night.force.length }
   try { const raw = def.build(s, p, c); return raw && !raw.skip ? assemble(s, f.key, p, c, { mark: def.mark, ...raw }) : null } catch { return null }
@@ -538,8 +567,8 @@ export function sheet(s) {
   for (const key of order(s)) {
     if (TEAMINFO[key]) { if (TEAMINFO[key](s)) out.push({ key, pid: null, done: !!s.night.done[key + ':*'] }); continue }
     if (NIGHT[key]?.special) continue
-    for (const p of s.players) if (rolesOf(s, p).includes(key)) { const done = !!s.night.done[key + ':' + p.id]; if (done || buildStep(s, key, p)) out.push({ key, pid: p.id, done }) }
+    for (const p of actors(s)) if (rolesOf(s, p).includes(key)) { const done = !!s.night.done[key + ':' + p.id]; if (done || buildStep(s, key, p)) out.push({ key, pid: p.id, done }) }
   }
   return out
 }
-export { advice, keepsAbility, settle, threshold, S }
+export { acrobats, advice, keepsAbility, settle, threshold, S }

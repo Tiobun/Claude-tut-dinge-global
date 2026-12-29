@@ -33,3 +33,41 @@ export const SCRIPTS = [
 ]
 export const S = Object.fromEntries(SCRIPTS.map(s => [s.id, s]))
 export const ofTeam = (script, ...teams) => S[script].roles.filter(r => teams.includes(R[r].team))
+
+// ---------- custom scripts ----------
+/** Makes a custom script (and its homebrew characters) known. Games carry their script along as s.def. */
+export function define(def) {
+  for (const b of def.brew ?? []) if (/^x_[a-z0-9]+$/.test(b.id)) R[b.id] = { power: 2, complexity: 2, tags: '', icon: 'CircleHelp', ...b }
+  return S[def.id] = def
+}
+export const ensure = s => { if (s.def) define(s.def); return s }
+const slug = x => String(x).toLowerCase().replace(/[^a-z0-9]/g, '')
+const hash = str => { let h = 5381; for (const c of str) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36) }
+const SEATED = ['townsfolk', 'outsider', 'minion', 'demon'], PUBLIC = ['fabled', 'loric']
+export function build({ id, name, author, roles, brew = [], rules = [] }) {
+  const by = tm => roles.filter(r => (R[r]?.team ?? brew.find(b => b.id === r)?.team) === tm), seated = SEATED.flatMap(by), tr = by('traveller')
+  return { id: id ?? 'c' + hash(name + seated.join()), custom: true, name: String(name || 'Skript').slice(0, 60), author: String(author ?? '').slice(0, 60), level: 2, min: 5, max: 15,
+    about: { de: 'Eigenes Skript.', en: 'Custom script.' }, roles: seated, travellers: tr.length ? tr : w('bureaucrat thief gunslinger scapegoat beggar'), fabled: PUBLIC.flatMap(by), brew, rules: rules.map(x => String(x).slice(0, 400)) }
+}
+/** Reads the JSON of the official Script Tool. Unknown ids are reported; full homebrew entries become manual characters. */
+export function parseScript(text) {
+  let list = JSON.parse(text)
+  if (!Array.isArray(list)) list = list?.roles ?? list?.characters
+  if (!Array.isArray(list)) throw new Error('not a script')
+  const meta = list.find(x => x?.id === '_meta') ?? {}, roles = [], brew = [], unknown = []
+  for (const x of list.slice(0, 200)) {
+    const raw = typeof x === 'string' ? x : x?.id
+    if (!raw || raw === '_meta') continue
+    const id = slug(raw), tm = slug(x.team ?? '')
+    if (R[id] && !R[id].brew) { if (!roles.includes(id)) roles.push(id) }
+    else if (x.name && x.ability && [...SEATED, 'traveller'].includes(tm)) {
+      const bid = 'x_' + id, txt = v => ({ de: String(v).slice(0, 500), en: String(v).slice(0, 500) })
+      brew.push({ id: bid, brew: true, name: String(x.name).slice(0, 40), team: tm, text: txt(x.ability), first: +x.firstNight > 0 ? txt(x.firstNightReminder || x.ability) : null, other: +x.otherNight > 0 ? txt(x.otherNightReminder || x.ability) : null })
+      if (!roles.includes(bid)) roles.push(bid)
+    } else unknown.push(String(x.name ?? raw).slice(0, 40))
+  }
+  if (!roles.length) throw new Error('no characters')
+  return { def: build({ name: meta.name, author: meta.author, roles, brew, rules: Array.isArray(meta.bootlegger) ? meta.bootlegger : [] }), unknown }
+}
+export const toJSON = def => JSON.stringify([{ id: '_meta', name: def.name, author: def.author, ...(def.rules?.length ? { bootlegger: def.rules } : {}) },
+  ...[...def.roles, ...(def.fabled ?? [])].map(r => { const b = def.brew?.find(x => x.id === r); return b ? { id: b.id.slice(2), name: b.name, team: b.team, ability: b.text.en, firstNight: b.first ? 50 : 0, firstNightReminder: b.first?.en ?? '', otherNight: b.other ? 50 : 0, otherNightReminder: b.other?.en ?? '' } : r })], null, 1)
