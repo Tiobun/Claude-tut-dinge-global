@@ -4,7 +4,7 @@
 
 @layer base {
   html { -webkit-tap-highlight-color: transparent; }
-  body { @apply bg-halle text-edding font-sans antialiased; min-height: 100dvh; }
+  body { @apply bg-halle text-edding font-sans antialiased; min-height: 100dvh; color-scheme: light; }
   :focus-visible { outline: 3px solid #1D3B63; outline-offset: 2px; }
   button { touch-action: manipulation; }
 }
@@ -33,6 +33,10 @@
   .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-4 font-semibold disabled:opacity-50; }
   .btn-main { @apply btn bg-gurt text-edding; }
   .btn-plain { @apply btn border border-halle-dark bg-white; }
+  .btn-danger { @apply btn bg-warnung text-white; }
+  .ask { @apply w-[calc(100%-2rem)] max-w-sm rounded-md bg-halle p-5 text-lg text-edding; }
+  .ask::backdrop { background: rgba(23,25,30,.6); }
+  .ask div { @apply mt-5 grid grid-cols-2 gap-3; }
   .choice { @apply inline-flex min-h-11 items-center gap-2 rounded-md border border-halle-dark bg-white px-3 font-semibold; }
   .choice[aria-pressed='true'] { @apply border-decke bg-decke text-white; }
 }

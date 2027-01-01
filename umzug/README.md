@@ -17,3 +17,9 @@ npm run build    # statischer Build in dist/
 ```
 
 Offline-Modus und Installation brauchen HTTPS (oder localhost). Aufgaben, Räume und Farben stehen in `src/defaults.js`.
+
+## Als Claude-Artefakt
+
+`npm run build:artifact` baut dieselbe App als eine HTML-Datei in `dist-artifact/`. Statt IndexedDB nutzt sie die
+Datenbank und die Assets des Artefakts (`src/store.artifact.js`), die Daten liegen also im Claude-Konto.
+Das Artefakt braucht die Capabilities `db` (Lesen und Schreiben: `owner`), `assets` und `ui`.

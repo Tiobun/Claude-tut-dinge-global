@@ -2,28 +2,32 @@ import { useState } from 'react'
 import { ArrowLeft, Camera, Images, Trash2, X } from 'lucide-react'
 import { MARKS, STATUSES } from './defaults.js'
 import { addItems, nextNumber, splitItems } from './logic.js'
-import { shrinkPhoto } from './photo.js'
+import { ask } from './ask.js'
+import { useKept } from './kept.js'
+import { photoSrc } from '@store'
 import { MARK_ICONS } from './BoxList.jsx'
 
-function Photos({ photos, change }) {
-  const [busy, setBusy] = useState(false)
+function Photos({ photos, change, store }) {
+  const busy = store.uploading > 0
   const [error, setError] = useState('')
 
   const add = async (e) => {
     const files = [...e.target.files]
     e.target.value = ''
     if (!files.length) return
-    setBusy(true)
     setError('')
     for (const file of files) {
       try {
-        const photo = await shrinkPhoto(file)
+        const photo = await store.addPhoto(file)
         change((b) => ({ photos: [...b.photos, photo] }))
-      } catch {
-        setError('Dieses Bild lässt sich nicht lesen. Nimm ein JPG oder PNG.')
+      } catch (err) {
+        setError(err.message)
       }
     }
-    setBusy(false)
+  }
+  const remove = async (photo) => {
+    if (!(await ask('Dieses Foto löschen?', 'Löschen'))) return
+    if (await change((b) => ({ photos: b.photos.filter((p) => p !== photo) }))) store.removePhotos([photo])
   }
 
   return (
@@ -32,11 +36,11 @@ function Photos({ photos, change }) {
         <div className="mb-3 grid gap-3">
           {photos.map((src, i) => (
             <div key={src.length + '-' + i} className="relative">
-              <img src={src} alt={`Inhalt, Foto ${i + 1}`} className="max-h-96 w-full rounded-md bg-halle-dark object-contain" />
+              <img src={photoSrc(src)} alt={`Inhalt, Foto ${i + 1}`} className="max-h-96 w-full rounded-md bg-halle-dark object-contain" />
               <button
                 type="button"
                 aria-label={`Foto ${i + 1} löschen`}
-                onClick={() => window.confirm('Dieses Foto löschen?') && change((b) => ({ photos: b.photos.filter((p) => p !== src) }))}
+                onClick={() => remove(src)}
                 className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-md bg-white"
               >
                 <Trash2 size={20} />
@@ -61,7 +65,7 @@ function Photos({ photos, change }) {
 }
 
 function Items({ items, change }) {
-  const [text, setText] = useState('')
+  const [text, setText] = useKept('stichworte')
   const commit = (value) => {
     const added = splitItems(value)
     if (added.length) change((b) => ({ items: addItems(b.items, added) }))
@@ -112,10 +116,10 @@ function Choices({ title, children }) {
   )
 }
 
-function Fields({ box, rooms, change }) {
+function Fields({ box, rooms, change, store }) {
   return (
     <>
-      <Photos photos={box.photos} change={change} />
+      <Photos photos={box.photos} change={change} store={store} />
       <Choices title="In welchen Raum?">
         {rooms.map((r) => (
           <button key={r.id} type="button" className="choice" aria-pressed={box.room === r.id} onClick={() => change(() => ({ room: r.id }))}>
@@ -148,7 +152,7 @@ function Fields({ box, rooms, change }) {
 function Header({ nr, color, hint }) {
   return (
     <header className="karton rounded-none px-4 pb-5 pt-[calc(1.6rem+env(safe-area-inset-top))]" style={{ '--tape': color }}>
-      <a href="#/" aria-label="Zurück zu den Kartons" className="-ml-2 grid h-11 w-11 place-items-center"><ArrowLeft size={26} /></a>
+      <a href="#kartons" aria-label="Zurück zu den Kartons" className="-ml-2 grid h-11 w-11 place-items-center"><ArrowLeft size={26} /></a>
       <h1 className="text-center font-marker text-8xl leading-none"><span className="sr-only">Karton </span>{nr}</h1>
       <p className="mt-2 min-h-6 text-center font-semibold">{hint}</p>
     </header>
@@ -163,23 +167,27 @@ const emptyDraft = (boxes, rooms) => {
 export function NewBox({ store }) {
   const { boxes, settings: { rooms, draft } } = store
   const [savedNr, setSavedNr] = useState(null)
-  const [saving, setSaving] = useState(false)
+  const [saving, setSaving] = useState(null) // Nummer, die gerade gespeichert wird
   const box = draft ?? emptyDraft(boxes, rooms)
-  const nr = nextNumber(boxes)
+  const nr = saving ?? nextNumber(boxes)
   const filled = box.items.length || box.photos.length || box.marks.length
 
   // Der Entwurf wird laufend gesichert, auch wenn Android die App für die Kamera beendet
   const change = (fn) => {
     setSavedNr(null)
-    store.setSettings((s) => {
-      const current = s.draft ?? box
+    return store.setSettings((s) => {
+      const current = s.draft ?? emptyDraft(boxes, rooms)
       return { draft: { ...current, ...fn(current) } }
     })
   }
+  const discard = async () => {
+    if (!(await ask('Eingaben für diesen Karton verwerfen?', 'Verwerfen'))) return
+    if (await store.setSettings(() => ({ draft: null }))) store.removePhotos(box.photos)
+  }
   const save = async () => {
-    setSaving(true)
+    setSaving(nr)
     const created = await store.createFromDraft(box)
-    setSaving(false)
+    setSaving(null)
     if (created) { setSavedNr(created); window.scrollTo(0, 0) }
   }
 
@@ -188,19 +196,19 @@ export function NewBox({ store }) {
       <Header nr={nr} color={rooms.find((r) => r.id === box.room)?.color} hint="Schreib diese Nummer groß auf den Karton." />
       {savedNr && (
         <p role="status" className="flex items-center justify-between bg-decke px-4 py-2 font-semibold text-white">
-          Karton {savedNr} gespeichert. <a href="#/" className="grid min-h-11 place-items-center px-2 underline">Fertig</a>
+          Karton {savedNr} gespeichert. <a href="#kartons" className="grid min-h-11 place-items-center px-2 underline">Fertig</a>
         </p>
       )}
       <main className="grid gap-7 px-4 pt-5">
-        <Fields key={nr} box={box} rooms={rooms} change={change} />
+        <Fields key={nr} box={box} rooms={rooms} change={change} store={store} />
         {!!filled && (
-          <button type="button" className="btn text-warnung" onClick={() => window.confirm('Eingaben für diesen Karton verwerfen?') && store.setSettings(() => ({ draft: null }))}>
+          <button type="button" className="btn text-warnung" onClick={discard}>
             <Trash2 size={20} aria-hidden /> Eingaben verwerfen
           </button>
         )}
       </main>
       <div className="fixed inset-x-0 bottom-0 z-10 mx-auto max-w-2xl bg-halle px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
-        <button type="button" disabled={saving} onClick={save} className="btn-main min-h-14 w-full text-lg">Karton {nr} speichern</button>
+        <button type="button" disabled={!!saving || store.uploading > 0} onClick={save} className="btn-main min-h-14 w-full text-lg">{store.uploading > 0 ? 'Foto lädt …' : `Karton ${nr} speichern`}</button>
       </div>
     </>
   )
@@ -213,16 +221,16 @@ export function EditBox({ nr, store }) {
     return (
       <main className="px-4 pt-10">
         <p className="mb-4 text-lg">Karton {nr} gibt es nicht.</p>
-        <a href="#/" className="btn-plain">Zu den Kartons</a>
+        <a href="#kartons" className="btn-plain">Zu den Kartons</a>
       </main>
     )
   }
   const room = rooms.find((r) => r.id === box.room)
   const change = (fn) => store.updateBox(nr, fn)
-  const remove = () => {
-    if (!window.confirm(`Karton ${nr} mit Fotos und Stichworten löschen?`)) return
+  const remove = async () => {
+    if (!(await ask(`Karton ${nr} mit Fotos und Stichworten löschen?`, 'Löschen'))) return
     store.removeBox(nr)
-    window.location.hash = '#/'
+    window.location.hash = '#kartons'
   }
   return (
     <>
@@ -233,7 +241,7 @@ export function EditBox({ nr, store }) {
             <button key={s.id} type="button" className="choice" aria-pressed={box.status === s.id} onClick={() => change(() => ({ status: s.id }))}>{s.label}</button>
           ))}
         </Choices>
-        <Fields box={box} rooms={rooms} change={change} />
+        <Fields box={box} rooms={rooms} change={change} store={store} />
         <p className="text-edding-soft">Änderungen werden sofort gespeichert.</p>
         <button type="button" onClick={remove} className="btn text-warnung"><Trash2 size={20} aria-hidden /> Karton löschen</button>
       </main>

@@ -9,7 +9,7 @@ function BoxTile({ box, room, hits }) {
   const shown = hits?.length ? hits : box.items
   return (
     <a
-      href={`#/karton/${box.nr}`}
+      href={`#karton-${box.nr}`}
       style={{ '--tape': room?.color }}
       className={`karton flex min-h-36 flex-col px-3 pb-3 pt-6 ${box.status === 'unpacked' ? 'opacity-60' : ''}`}
     >
@@ -104,7 +104,7 @@ export default function BoxList({ store, query, setQuery }) {
       </main>
 
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 mx-auto max-w-2xl px-4">
-        <a href="#/neu" className="btn-main pointer-events-auto min-h-14 w-full text-lg shadow-[0_4px_14px_rgba(29,59,99,.35)]">
+        <a href="#neu" className="btn-main pointer-events-auto min-h-14 w-full text-lg shadow-[0_4px_14px_rgba(29,59,99,.35)]">
           <Plus size={24} aria-hidden /> Neuer Karton
         </a>
       </div>

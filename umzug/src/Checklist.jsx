@@ -1,5 +1,6 @@
-import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
+import { ask } from './ask.js'
+import { useKept } from './kept.js'
 import { daysBetween, dueDate, isDate, today } from './logic.js'
 import { PageTitle } from './MoveDay.jsx'
 
@@ -14,8 +15,8 @@ const relative = (offset) => {
 
 export default function Checklist({ store }) {
   const { settings: { moveDate, tasks } } = store
-  const [text, setText] = useState('')
-  const [date, setDate] = useState('')
+  const [text, setText] = useKept('aufgabe')
+  const [date, setDate] = useKept('aufgabe-datum')
   const now = today()
 
   const dated = tasks.map((t) => ({
@@ -59,7 +60,7 @@ export default function Checklist({ store }) {
         <button
           type="button"
           aria-label={`${t.text} löschen`}
-          onClick={() => window.confirm(`„${t.text}“ löschen?`) && setTasks((list) => list.filter((x) => x.id !== t.id))}
+          onClick={async () => (await ask(`„${t.text}“ löschen?`, 'Löschen')) && setTasks((list) => list.filter((x) => x.id !== t.id))}
           className="grid h-12 w-11 shrink-0 place-items-center text-edding-soft"
         >
           <Trash2 size={18} />

@@ -1,6 +1,6 @@
 const MAX = 1280
 
-/** Verkleinert ein Foto auf ein handliches JPEG (data-URL). */
+/** Verkleinert ein Foto auf ein handliches JPEG. */
 export async function shrinkPhoto(file) {
   const url = URL.createObjectURL(file)
   try {
@@ -12,7 +12,9 @@ export async function shrinkPhoto(file) {
     canvas.width = Math.round(img.naturalWidth * scale)
     canvas.height = Math.round(img.naturalHeight * scale)
     canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
-    return canvas.toDataURL('image/jpeg', 0.72)
+    return canvas
+  } catch {
+    throw new Error('Dieses Bild lässt sich nicht lesen. Nimm ein JPG oder PNG.')
   } finally {
     URL.revokeObjectURL(url)
   }

@@ -1,8 +1,13 @@
 import { useState } from 'react'
 import { Download, Trash2, Upload } from 'lucide-react'
+import { ask } from './ask.js'
+import { useKept } from './kept.js'
 import { ROOM_COLORS } from './defaults.js'
 import { makeBackup, parseBackup, today } from './logic.js'
 import { PageTitle } from './MoveDay.jsx'
+
+// Im Claude-Artefakt liegen die Daten im Konto, Sicherung und Installation entfallen
+const HOSTED = import.meta.env.MODE === 'artifact'
 
 function RoomRow({ room, count, last, store }) {
   const [name, setName] = useState(room.name)
@@ -26,7 +31,7 @@ function RoomRow({ room, count, last, store }) {
             type="button"
             aria-label={`Raum ${room.name} löschen`}
             className="grid h-12 w-11 place-items-center text-edding-soft"
-            onClick={() => window.confirm(`Raum „${room.name}“ löschen?`) && store.setSettings((s) => {
+            onClick={async () => (await ask(`Raum „${room.name}“ löschen?`, 'Löschen')) && store.setSettings((s) => {
               const rooms = s.rooms.filter((r) => r.id !== room.id)
               // ein angefangener Karton darf nicht auf einen gelöschten Raum zeigen
               const draft = s.draft?.room === room.id ? { ...s.draft, room: rooms[0].id } : s.draft
@@ -43,7 +48,7 @@ function RoomRow({ room, count, last, store }) {
 
 export default function More({ store }) {
   const { boxes, settings } = store
-  const [room, setRoom] = useState('')
+  const [room, setRoom] = useKept('raum')
   const [message, setMessage] = useState(null)
 
   const addRoom = (e) => {
@@ -86,7 +91,7 @@ export default function More({ store }) {
     try {
       const data = parseBackup(await file.text())
       const text = `Die Sicherung enthält ${data.boxes.length} Kartons. Sie ersetzt alles, was jetzt in der App ist (${boxes.length} Kartons). Fortfahren?`
-      if (!window.confirm(text)) return
+      if (!(await ask(text, 'Ersetzen'))) return
       if (await store.importAll(data)) setMessage({ text: `Sicherung geladen: ${data.boxes.length} Kartons.` })
     } catch (err) {
       setMessage({ text: err.message, bad: true })
@@ -97,7 +102,16 @@ export default function More({ store }) {
     <>
       <PageTitle>Mehr</PageTitle>
       <main className="grid gap-9 px-4 pt-5">
-        <section>
+        {HOSTED && (
+          <section>
+            <h2 className="text-xl font-bold">Deine Daten</h2>
+            <p className="mt-1 leading-snug">
+              Kartons und Fotos liegen in diesem Artefakt in deinem Claude-Konto. Du kannst es auf Handy und Computer öffnen und siehst überall denselben Stand.
+              Zum Speichern brauchst du Internet. Löschst du das Artefakt, sind auch die Kartons weg.
+            </p>
+          </section>
+        )}
+        {!HOSTED && <><section>
           <h2 className="text-xl font-bold">Sicherung</h2>
           <p className="mb-3 mt-1 leading-snug">
             Alles liegt nur auf diesem Gerät. Sichere es vor dem Umzugstag einmal, zum Beispiel in deine Cloud oder per Mail an dich selbst.
@@ -118,7 +132,7 @@ export default function More({ store }) {
             Installiere die App, bevor du Kartons anlegst. Dann läuft sie ohne Netz und das Handy räumt die Daten nicht weg.
             iPhone: in Safari auf Teilen, dann „Zum Home-Bildschirm“. Android: im Chrome-Menü „Zum Startbildschirm hinzufügen“.
           </p>
-        </section>
+        </section></>}
 
         <section>
           <h2 className="mb-3 text-xl font-bold">Räume</h2>

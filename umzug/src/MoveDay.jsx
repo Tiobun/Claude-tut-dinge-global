@@ -18,7 +18,7 @@ export default function MoveDay({ store }) {
       {total === 0 ? (
         <main className="px-4 pt-6 text-lg">
           <p className="mb-4">Sobald du Kartons angelegt hast, hakst du sie hier beim Reintragen ab und siehst, was noch fehlt.</p>
-          <a href="#/neu" className="btn-main">Ersten Karton anlegen</a>
+          <a href="#neu" className="btn-main">Ersten Karton anlegen</a>
         </main>
       ) : (
         <main className="px-4 pt-5">

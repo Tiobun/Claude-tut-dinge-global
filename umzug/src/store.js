@@ -2,12 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import * as db from './db.js'
 import { DEFAULT_ROOMS, DEFAULT_TASKS } from './defaults.js'
 import { nextNumber } from './logic.js'
+import { shrinkPhoto } from './photo.js'
+
+export const photoSrc = (photo) => photo
 
 const FRESH = { moveDate: null, rooms: DEFAULT_ROOMS, tasks: DEFAULT_TASKS, draft: null }
 
 export function useStore() {
   const [state, setState] = useState(null)
   const [error, setError] = useState(null)
+  const [uploading, setUploading] = useState(0)
   const ref = useRef(null) // aktueller Stand, auch zwischen zwei Renders
 
   const apply = (next) => { ref.current = next; setState(next) }
@@ -39,6 +43,7 @@ export function useStore() {
   return {
     ready: !!state,
     error,
+    uploading,
     ...state,
     setSettings,
     updateBox(nr, change) {
@@ -62,6 +67,15 @@ export function useStore() {
       apply({ ...ref.current, boxes: ref.current.boxes.filter((b) => b.nr !== nr) })
       return save(db.deleteBox(nr))
     },
+    async addPhoto(file) {
+      setUploading((n) => n + 1)
+      try {
+        return (await shrinkPhoto(file)).toDataURL('image/jpeg', 0.72)
+      } finally {
+        setUploading((n) => n - 1)
+      }
+    },
+    removePhotos() {}, // Fotos stecken im Karton selbst
     async importAll({ boxes, settings }) {
       const ok = await save(db.replaceAll(boxes, settings))
       if (ok) apply({ boxes, settings })
