@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import { progress } from './logic.js'
+import { progress, roomNames, tape } from './logic.js'
 
 export const PageTitle = ({ children }) => (
   <header className="bg-decke px-4 pb-4 pt-[calc(1.25rem+env(safe-area-inset-top))] text-white">
@@ -10,7 +10,6 @@ export const PageTitle = ({ children }) => (
 export default function MoveDay({ store }) {
   const { boxes, settings: { rooms } } = store
   const { total, arrived, missing } = progress(boxes)
-  const roomById = Object.fromEntries(rooms.map((r) => [r.id, r]))
 
   return (
     <>
@@ -33,22 +32,22 @@ export default function MoveDay({ store }) {
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
             {[...boxes].sort((a, b) => a.nr - b.nr).map((b) => {
               const here = b.status !== 'packed'
-              const room = roomById[b.room]
+              const names = roomNames(b, rooms)
               return (
                 <button
                   key={b.nr}
                   type="button"
                   aria-pressed={here}
-                  aria-label={`Karton ${b.nr}, ${room?.name}, ${here ? 'angekommen' : 'noch unterwegs'}`}
+                  aria-label={`Karton ${b.nr}, ${names}, ${here ? 'angekommen' : 'noch unterwegs'}`}
                   disabled={b.status === 'unpacked'}
                   onClick={() => store.updateBox(b.nr, () => ({ status: here ? 'packed' : 'arrived' }))}
-                  style={{ '--tape': room?.color }}
+                  style={{ '--tape': tape(b, rooms) }}
                   className={here
                     ? 'flex min-h-28 flex-col items-center justify-center rounded-[3px] border-2 border-dashed border-halle-dark px-1 text-edding-soft'
                     : 'karton flex min-h-28 flex-col items-center justify-center px-1 pt-4'}
                 >
                   <span className="flex items-center gap-1 font-marker text-4xl leading-none">{here && <Check size={24} aria-hidden />}{b.nr}</span>
-                  <span className="mt-1 w-full truncate text-center font-semibold">{room?.name}</span>
+                  <span className="mt-1 line-clamp-2 w-full break-words text-center leading-tight font-semibold">{names}</span>
                 </button>
               )
             })}

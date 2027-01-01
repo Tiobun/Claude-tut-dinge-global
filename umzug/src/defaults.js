@@ -3,9 +3,12 @@ export const ROOM_COLORS = [
   '#4E8A2B', '#C43F82', '#5B6570', '#0B3C7A', '#8A4B1E',
 ]
 
-export const DEFAULT_ROOMS = [
+// Auffangraum, steht immer am Ende der Liste
+export const MISC_ROOM = { id: 'sonstiges', name: 'Sonstiges', color: '#5B6570' }
+
+export const DEFAULT_ROOMS = [...[
   'Küche', 'Wohnzimmer', 'Schlafzimmer', 'Bad', 'Flur', 'Arbeitszimmer', 'Keller',
-].map((name, i) => ({ id: `raum-${i + 1}`, name, color: ROOM_COLORS[i] }))
+].map((name, i) => ({ id: `raum-${i + 1}`, name, color: ROOM_COLORS[i] })), MISC_ROOM]
 
 // offset: Tage relativ zum Umzugstag
 export const DEFAULT_TASKS = [

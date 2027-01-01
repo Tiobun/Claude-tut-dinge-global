@@ -1,16 +1,16 @@
 import { Plus, Search, X, Wine, Weight, Star } from 'lucide-react'
-import { searchBoxes } from './logic.js'
+import { roomNames, searchBoxes, tape } from './logic.js'
 import { MARKS, STATUSES } from './defaults.js'
 
 export const MARK_ICONS = { fragile: Wine, heavy: Weight, first: Star }
 const STATUS_LABEL = Object.fromEntries(STATUSES.map((s) => [s.id, s.label]))
 
-function BoxTile({ box, room, hits }) {
+function BoxTile({ box, rooms, hits }) {
   const shown = hits?.length ? hits : box.items
   return (
     <a
       href={`#karton-${box.nr}`}
-      style={{ '--tape': room?.color }}
+      style={{ '--tape': tape(box, rooms) }}
       className={`karton flex min-h-36 flex-col px-3 pb-3 pt-6 ${box.status === 'unpacked' ? 'opacity-60' : ''}`}
     >
       <span className="flex items-start justify-between">
@@ -22,7 +22,7 @@ function BoxTile({ box, room, hits }) {
           })}
         </span>
       </span>
-      {hits && <span className="mt-1 font-bold">{room?.name}</span>}
+      {(hits || box.rooms.length > 1) && <span className="mt-1 break-words font-bold leading-snug">{roomNames(box, rooms)}</span>}
       <span className={`mt-1 line-clamp-2 break-words leading-snug ${hits?.length ? 'font-bold' : ''}`}>
         {shown.join(', ') || (box.photos.length ? 'Nur Foto' : 'Noch nichts notiert')}
       </span>
@@ -37,7 +37,6 @@ const Grid = ({ children }) => <div className="grid grid-cols-2 gap-3 sm:grid-co
 
 export default function BoxList({ store, query, setQuery }) {
   const { boxes, settings: { rooms } } = store
-  const roomById = Object.fromEntries(rooms.map((r) => [r.id, r]))
   const searching = query.trim() !== ''
   const results = searching ? searchBoxes(boxes, rooms, query) : []
 
@@ -75,7 +74,7 @@ export default function BoxList({ store, query, setQuery }) {
                 ? `„${query.trim()}“ steht in keinem Karton. Vielleicht hilft ein anderes Wort oder ein Raum.`
                 : results.length === 1 ? '1 Karton' : `${results.length} Kartons`}
             </p>
-            <Grid>{results.map(({ box, hits }) => <BoxTile key={box.nr} box={box} hits={hits} room={roomById[box.room]} />)}</Grid>
+            <Grid>{results.map(({ box, hits }) => <BoxTile key={box.nr} box={box} hits={hits} rooms={rooms} />)}</Grid>
           </>
         )}
 
@@ -89,7 +88,7 @@ export default function BoxList({ store, query, setQuery }) {
         )}
 
         {!searching && rooms.map((room) => {
-          const own = boxes.filter((b) => b.room === room.id).sort((a, b) => a.nr - b.nr)
+          const own = boxes.filter((b) => b.rooms.includes(room.id)).sort((a, b) => a.nr - b.nr)
           if (!own.length) return null
           return (
             <section key={room.id} className="mb-7">
@@ -97,7 +96,7 @@ export default function BoxList({ store, query, setQuery }) {
                 {room.name}
                 <span className="text-base font-normal text-edding-soft">{own.length === 1 ? '1 Karton' : `${own.length} Kartons`}</span>
               </h2>
-              <Grid>{own.map((b) => <BoxTile key={b.nr} box={b} room={room} />)}</Grid>
+              <Grid>{own.map((b) => <BoxTile key={b.nr} box={b} rooms={rooms} />)}</Grid>
             </section>
           )
         })}

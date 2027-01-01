@@ -2,7 +2,7 @@
 
 Web-App fürs Handy: Was ist in welchem Karton, und wohin damit? Für eine Person, ohne Konto und ohne Server.
 
-- **Kartons**: Nummer kommt automatisch, dazu Foto, Zielraum, Stichworte und Besonderheiten. Die Suche findet Stichworte, Räume und Nummern.
+- **Kartons**: Nummer kommt automatisch, dazu Foto, ein oder mehrere Zielräume, Stichworte und Besonderheiten. Die Suche findet Stichworte, Räume und Nummern.
 - **Umzugstag**: angekommene Kartons antippen, fehlende sehen.
 - **Checkliste**: Fristen ergeben sich aus dem Umzugsdatum, eigene Aufgaben sind möglich.
 - **Mehr**: Räume anpassen, Sicherung speichern und laden.

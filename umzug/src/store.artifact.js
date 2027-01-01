@@ -2,10 +2,10 @@
 // Gleiche Schnittstelle wie store.js.
 import { useEffect, useRef, useState } from 'react'
 import { DEFAULT_ROOMS, DEFAULT_TASKS } from './defaults.js'
-import { nextNumber } from './logic.js'
+import { nextNumber, upgradeBox, upgradeSettings } from './logic.js'
 import { shrinkPhoto } from './photo.js'
 
-const FRESH = { moveDate: null, rooms: DEFAULT_ROOMS, tasks: DEFAULT_TASKS, draft: null }
+const FRESH = { v: 2, moveDate: null, rooms: DEFAULT_ROOMS, tasks: DEFAULT_TASKS, draft: null }
 const SETTINGS = 'app/settings'
 const WAIT = 10000
 const OFFLINE = 'Keine Verbindung. Du siehst den zuletzt geladenen Stand, Änderungen sind gerade nicht möglich.'
@@ -96,11 +96,11 @@ function createStore(onChange) {
     }
     stops.push(
       db.doc(SETTINGS).onSnapshot((snap) => {
-        settingsDoc = snap.exists ? snap.data() : FRESH
+        settingsDoc = upgradeSettings(snap.exists ? snap.data() : FRESH)
         arrived('settings', snap)
       }, fail),
       db.collection('boxes').onSnapshot((snap) => {
-        boxDocs = new Map(snap.docs.map((d) => [Number(d.id), d.data()]))
+        boxDocs = new Map(snap.docs.map((d) => [Number(d.id), upgradeBox(d.data())]))
         arrived('boxes', snap)
       }, fail),
     )
@@ -119,7 +119,8 @@ function createStore(onChange) {
         return old && write(`boxes/${nr}`, { ...old, ...change(old) })
       },
       async createFromDraft(draft) {
-        const box = { ...draft, nr: nextNumber(state.boxes), status: 'packed' }
+        const { auto, ...content } = draft
+        const box = { ...content, nr: nextNumber(state.boxes), status: 'packed' }
         if (!(await write(`boxes/${box.nr}`, box))) return null // Entwurf bleibt
         await setSettings(() => ({ draft: null }))
         return box.nr

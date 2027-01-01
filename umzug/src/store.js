@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import * as db from './db.js'
 import { DEFAULT_ROOMS, DEFAULT_TASKS } from './defaults.js'
-import { nextNumber } from './logic.js'
+import { nextNumber, upgradeBox, upgradeSettings } from './logic.js'
 import { shrinkPhoto } from './photo.js'
 
 export const photoSrc = (photo) => photo
 
-const FRESH = { moveDate: null, rooms: DEFAULT_ROOMS, tasks: DEFAULT_TASKS, draft: null }
+const FRESH = { v: 2, moveDate: null, rooms: DEFAULT_ROOMS, tasks: DEFAULT_TASKS, draft: null }
 
 export function useStore() {
   const [state, setState] = useState(null)
@@ -26,7 +26,7 @@ export function useStore() {
 
   useEffect(() => {
     db.loadAll().then(
-      ({ boxes, settings }) => apply({ boxes, settings: settings ?? FRESH }),
+      ({ boxes, settings }) => apply({ boxes: boxes.map(upgradeBox), settings: upgradeSettings(settings ?? FRESH) }),
       (e) => {
         console.error(e)
         setError('Der Speicher im Browser ist nicht erreichbar. Öffne die App außerhalb des privaten Modus.')
@@ -55,7 +55,8 @@ export function useStore() {
     },
     async createFromDraft(draft) {
       const before = ref.current
-      const box = { ...draft, nr: nextNumber(before.boxes), status: 'packed' }
+      const { auto, ...content } = draft
+      const box = { ...content, nr: nextNumber(before.boxes), status: 'packed' }
       const settings = { ...before.settings, draft: null }
       apply({ boxes: [...before.boxes, box], settings })
       navigator.storage?.persist?.().catch(() => {})

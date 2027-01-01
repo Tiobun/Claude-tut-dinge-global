@@ -2,12 +2,16 @@ import { useState } from 'react'
 import { Download, Trash2, Upload } from 'lucide-react'
 import { ask } from './ask.js'
 import { useKept } from './kept.js'
-import { ROOM_COLORS } from './defaults.js'
-import { makeBackup, parseBackup, today } from './logic.js'
+import { addRooms, makeBackup, parseBackup, today } from './logic.js'
 import { PageTitle } from './MoveDay.jsx'
 
 // Im Claude-Artefakt liegen die Daten im Konto, Sicherung und Installation entfallen
 const HOSTED = import.meta.env.MODE === 'artifact'
+
+const dropRoom = (draft, id, fallback) => {
+  const left = draft.rooms.filter((r) => r !== id)
+  return left.length ? { ...draft, rooms: left } : { ...draft, rooms: [fallback], auto: true }
+}
 
 function RoomRow({ room, count, last, store }) {
   const [name, setName] = useState(room.name)
@@ -34,7 +38,7 @@ function RoomRow({ room, count, last, store }) {
             onClick={async () => (await ask(`Raum „${room.name}“ löschen?`, 'Löschen')) && store.setSettings((s) => {
               const rooms = s.rooms.filter((r) => r.id !== room.id)
               // ein angefangener Karton darf nicht auf einen gelöschten Raum zeigen
-              const draft = s.draft?.room === room.id ? { ...s.draft, room: rooms[0].id } : s.draft
+              const draft = s.draft && dropRoom(s.draft, room.id, rooms[0].id)
               return { rooms, draft }
             })}
           >
@@ -53,12 +57,8 @@ export default function More({ store }) {
 
   const addRoom = (e) => {
     e.preventDefault()
-    const name = room.trim()
-    if (!name) return
-    store.setSettings((s) => {
-      const color = ROOM_COLORS.find((c) => !s.rooms.some((r) => r.color === c)) ?? ROOM_COLORS[s.rooms.length % ROOM_COLORS.length]
-      return { rooms: [...s.rooms, { id: `raum-${Date.now()}`, name, color }] }
-    })
+    if (!room.trim()) return
+    store.setSettings((s) => ({ rooms: addRooms(s.rooms, room).rooms }))
     setRoom('')
   }
 
@@ -138,11 +138,11 @@ export default function More({ store }) {
           <h2 className="mb-3 text-xl font-bold">Räume</h2>
           <ul className="grid gap-2">
             {settings.rooms.map((r) => (
-              <RoomRow key={r.id + r.name} room={r} store={store} last={settings.rooms.length === 1} count={boxes.filter((b) => b.room === r.id).length} />
+              <RoomRow key={r.id + r.name} room={r} store={store} last={settings.rooms.length === 1} count={boxes.filter((b) => b.rooms.includes(r.id)).length} />
             ))}
           </ul>
           <form onSubmit={addRoom} className="mt-3 flex gap-2">
-            <input aria-label="Neuer Raum" className="field" value={room} onChange={(e) => setRoom(e.target.value)} placeholder="Neuer Raum" autoComplete="off" />
+            <input aria-label="Neuer Raum" className="field" value={room} onChange={(e) => setRoom(e.target.value)} placeholder="Balkon, Garage" autoComplete="off" />
             <button type="submit" className="btn-plain shrink-0">Hinzufügen</button>
           </form>
         </section>

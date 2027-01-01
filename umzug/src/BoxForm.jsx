@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { ArrowLeft, Camera, Images, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Camera, Check, Images, Plus, Trash2, X } from 'lucide-react'
 import { MARKS, STATUSES } from './defaults.js'
-import { addItems, nextNumber, splitItems } from './logic.js'
+import { addItems, addRooms, nextNumber, roomNames, splitItems, tape, toggleRoom } from './logic.js'
 import { ask } from './ask.js'
 import { useKept } from './kept.js'
 import { photoSrc } from '@store'
@@ -107,12 +107,51 @@ function Items({ items, change }) {
   )
 }
 
-function Choices({ title, children }) {
+function Choices({ title, hint, children }) {
   return (
     <fieldset>
-      <legend className="mb-2 text-lg font-bold">{title}</legend>
+      <legend className="mb-2 text-lg font-bold">{title}{hint && <span className="block text-base font-normal text-edding-soft">{hint}</span>}</legend>
       <div className="flex flex-wrap gap-2">{children}</div>
     </fieldset>
+  )
+}
+
+function Rooms({ box, rooms, change, store }) {
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useKept('neuer-raum')
+  const add = (e) => {
+    e.preventDefault()
+    if (text.trim()) {
+      const { rooms: next, ids } = addRooms(store.settings.rooms, text)
+      store.setSettings(() => ({ rooms: next }))
+      change((b) => ({ rooms: [...new Set([...(b.auto ? [] : b.rooms), ...ids])], auto: false }))
+    }
+    setText('')
+    setOpen(false)
+  }
+  return (
+    <div>
+      <Choices title="In welche Räume?" hint="Du kannst mehrere auswählen.">
+        {rooms.map((r) => {
+          const on = box.rooms.includes(r.id)
+          return (
+            <button key={r.id} type="button" className="choice" aria-pressed={on} onClick={() => change((b) => toggleRoom(b, r.id))}>
+              <span className="h-5 w-3 rounded-sm ring-1 ring-white" style={{ background: r.color }} aria-hidden /> {r.name}
+              {on && <Check size={18} aria-hidden />}
+            </button>
+          )
+        })}
+        {!open && (
+          <button type="button" className="choice border-dashed" onClick={() => setOpen(true)}><Plus size={18} aria-hidden /> Neuer Raum</button>
+        )}
+      </Choices>
+      {open && (
+        <form onSubmit={add} className="mt-3 flex gap-2">
+          <input autoFocus aria-label="Name des neuen Raums" className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder="Balkon, Garage" autoComplete="off" />
+          <button type="submit" className="btn-plain shrink-0">Hinzufügen</button>
+        </form>
+      )}
+    </div>
   )
 }
 
@@ -120,13 +159,7 @@ function Fields({ box, rooms, change, store }) {
   return (
     <>
       <Photos photos={box.photos} change={change} store={store} />
-      <Choices title="In welchen Raum?">
-        {rooms.map((r) => (
-          <button key={r.id} type="button" className="choice" aria-pressed={box.room === r.id} onClick={() => change(() => ({ room: r.id }))}>
-            <span className="h-5 w-3 rounded-sm ring-1 ring-white" style={{ background: r.color }} aria-hidden /> {r.name}
-          </button>
-        ))}
-      </Choices>
+      <Rooms box={box} rooms={rooms} change={change} store={store} />
       <Items items={box.items} change={change} />
       <Choices title="Besonderheiten">
         {MARKS.map(({ id, label }) => {
@@ -161,7 +194,7 @@ function Header({ nr, color, hint }) {
 
 const emptyDraft = (boxes, rooms) => {
   const last = boxes.reduce((a, b) => (!a || b.nr > a.nr ? b : a), null)
-  return { room: last?.room ?? rooms[0].id, items: [], photos: [], marks: [] }
+  return { rooms: last?.rooms ?? [rooms[0].id], auto: true, items: [], photos: [], marks: [] }
 }
 
 export function NewBox({ store }) {
@@ -193,7 +226,7 @@ export function NewBox({ store }) {
 
   return (
     <>
-      <Header nr={nr} color={rooms.find((r) => r.id === box.room)?.color} hint="Schreib diese Nummer groß auf den Karton." />
+      <Header nr={nr} color={tape(box, rooms)} hint="Schreib diese Nummer groß auf den Karton." />
       {savedNr && (
         <p role="status" className="flex items-center justify-between bg-decke px-4 py-2 font-semibold text-white">
           Karton {savedNr} gespeichert. <a href="#kartons" className="grid min-h-11 place-items-center px-2 underline">Fertig</a>
@@ -225,7 +258,6 @@ export function EditBox({ nr, store }) {
       </main>
     )
   }
-  const room = rooms.find((r) => r.id === box.room)
   const change = (fn) => store.updateBox(nr, fn)
   const remove = async () => {
     if (!(await ask(`Karton ${nr} mit Fotos und Stichworten löschen?`, 'Löschen'))) return
@@ -234,7 +266,7 @@ export function EditBox({ nr, store }) {
   }
   return (
     <>
-      <Header nr={nr} color={room?.color} hint={room?.name} />
+      <Header nr={nr} color={tape(box, rooms)} hint={roomNames(box, rooms)} />
       <main className="grid gap-7 px-4 pt-5">
         <Choices title="Wie weit ist er?">
           {STATUSES.map((s) => (
