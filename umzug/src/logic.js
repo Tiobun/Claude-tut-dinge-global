@@ -1,0 +1,92 @@
+import { MARKS, STATUSES } from './defaults.js'
+
+export const nextNumber = (boxes) => boxes.reduce((max, b) => Math.max(max, b.nr), 0) + 1
+
+/* ── Suche ── */
+
+const lower = (s) => s.toLocaleLowerCase('de').normalize('NFC')
+const strip = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+// zwei Schreibweisen je Text: "töpfe" → "topfe" und "toepfe"
+const variants = (s) => {
+  const base = lower(s).replace(/ß/g, 'ss')
+  return [
+    strip(base),
+    strip(base.replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue')),
+  ]
+}
+const matches = (text, word) => {
+  const words = variants(word)
+  return variants(text).some((t) => words.some((w) => t.includes(w)))
+}
+
+/** Jedes Suchwort muss in Stichworten oder Raum vorkommen. Eine Zahl meint zuerst die Nummer. */
+export function searchBoxes(boxes, rooms, query) {
+  const words = query.trim().split(/\s+/).filter(Boolean)
+  if (!words.length) return []
+  const exact = /^\d+$/.test(query.trim()) ? Number(query.trim()) : null
+  const roomName = Object.fromEntries(rooms.map((r) => [r.id, r.name]))
+  return boxes
+    .filter((b) => b.nr === exact
+      || words.every((w) => matches(roomName[b.room] ?? '', w) || b.items.some((i) => matches(i, w))))
+    .map((box) => ({ box, hits: box.items.filter((i) => words.some((w) => matches(i, w))) }))
+    .sort((a, b) => (b.box.nr === exact) - (a.box.nr === exact) || a.box.nr - b.box.nr)
+}
+
+/* ── Stichworte ── */
+
+export const splitItems = (text) => text.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean)
+
+export function addItems(items, added) {
+  const out = [...items]
+  for (const item of added) if (!out.some((i) => lower(i) === lower(item))) out.push(item)
+  return out
+}
+
+/* ── Datum (immer YYYY-MM-DD, gerechnet in UTC) ── */
+
+const DAY = 86400000
+const toMs = (iso) => Date.parse(`${iso}T00:00:00Z`)
+export const isDate = (s) => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && !Number.isNaN(toMs(s))
+export const today = () => new Date().toLocaleDateString('sv')
+export const dueDate = (moveDate, offset) => new Date(toMs(moveDate) + offset * DAY).toISOString().slice(0, 10)
+export const daysBetween = (from, to) => Math.round((toMs(to) - toMs(from)) / DAY)
+
+/* ── Umzugstag ── */
+
+export function progress(boxes) {
+  const missing = boxes.filter((b) => b.status === 'packed').map((b) => b.nr).sort((a, b) => a - b)
+  return { total: boxes.length, arrived: boxes.length - missing.length, missing }
+}
+
+/* ── Backup ── */
+
+export const makeBackup = (boxes, settings) => ({ app: 'umzug', version: 1, boxes, settings })
+
+const isText = (x) => typeof x === 'string'
+const isList = (x, check) => Array.isArray(x) && x.every(check)
+const unique = (list) => new Set(list).size === list.length
+const isPhoto = (p) => isText(p) && p.startsWith('data:image/')
+const markIds = MARKS.map((m) => m.id)
+const statusIds = STATUSES.map((s) => s.id)
+
+export function parseBackup(text) {
+  const fail = () => { throw new Error('Das ist keine gültige Sicherung dieser App.') }
+  let d
+  try { d = JSON.parse(text) } catch { fail() }
+  if (d?.app !== 'umzug' || d.version !== 1 || !d.settings) fail()
+  const { boxes, settings: s } = d
+
+  const roomOk = (r) => r && isText(r.id) && isText(r.name) && /^#[0-9a-f]{6}$/i.test(r.color)
+  if (!isList(s.rooms, roomOk) || !s.rooms.length || !unique(s.rooms.map((r) => r.id))) fail()
+  const contentOk = (b) => b && s.rooms.some((r) => r.id === b.room)
+    && isList(b.items, isText) && isList(b.photos, isPhoto) && isList(b.marks, (m) => markIds.includes(m))
+  const boxOk = (b) => contentOk(b) && Number.isInteger(b.nr) && b.nr > 0 && statusIds.includes(b.status)
+  const taskOk = (t) => t && isText(t.id) && isText(t.text) && isText(t.note) && typeof t.done === 'boolean'
+    && (Number.isInteger(t.offset) || t.date === null || isDate(t.date))
+
+  if (!isList(boxes, boxOk) || !unique(boxes.map((b) => b.nr))) fail()
+  if (!isList(s.tasks, taskOk) || !unique(s.tasks.map((t) => t.id))) fail()
+  if (s.moveDate !== null && !isDate(s.moveDate)) fail()
+  if (s.draft !== null && !contentOk(s.draft)) fail()
+  return { boxes, settings: s }
+}

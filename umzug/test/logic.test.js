@@ -1,0 +1,69 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { nextNumber, searchBoxes, dueDate, daysBetween, progress, parseBackup, makeBackup, splitItems, addItems } from '../src/logic.js'
+import { DEFAULT_ROOMS, DEFAULT_TASKS } from '../src/defaults.js'
+
+const rooms = [{ id: 'k', name: 'Küche', color: '#111111' }, { id: 'b', name: 'Bad', color: '#222222' }]
+const box = (nr, over = {}) => ({ nr, room: 'k', items: [], photos: [], marks: [], status: 'packed', ...over })
+const settings = { moveDate: '2027-03-01', rooms, tasks: [], draft: null }
+
+test('nächste Nummer folgt auf die höchste', () => {
+  assert.equal(nextNumber([]), 1)
+  assert.equal(nextNumber([box(2), box(7), box(3)]), 8)
+})
+
+test('Suche findet Stichworte trotz Umlaut-Schreibweise und Großschreibung', () => {
+  const boxes = [box(1, { items: ['Töpfe', 'Wasserkocher'] }), box(2, { room: 'b', items: ['Föhn'] })]
+  for (const q of ['topfe', 'TOEPFE', 'töpfe', 'kocher']) {
+    assert.deepEqual(searchBoxes(boxes, rooms, q).map((r) => r.box.nr), [1], q)
+  }
+  assert.deepEqual(searchBoxes(boxes, rooms, 'wasser')[0].hits, ['Wasserkocher'])
+  assert.deepEqual(searchBoxes(boxes, rooms, 'küche').map((r) => r.box.nr), [1])
+  assert.deepEqual(searchBoxes(boxes, rooms, 'bad föhn').map((r) => r.box.nr), [2])
+  assert.deepEqual(searchBoxes(boxes, rooms, 'Steuer'), [])
+})
+
+test('Zahlensuche meint die Kartonnummer, findet aber auch Stichworte', () => {
+  const boxes = [box(1, { items: ['Ordner 14'] }), box(4), box(14), box(140)]
+  assert.deepEqual(searchBoxes(boxes, rooms, '14').map((r) => r.box.nr), [14, 1])
+})
+
+test('Fristen rechnen über Monats-, Jahres- und Zeitumstellungsgrenzen', () => {
+  assert.equal(dueDate('2027-03-01', -1), '2027-02-28')
+  assert.equal(dueDate('2027-01-05', -14), '2026-12-22')
+  assert.equal(dueDate('2027-03-27', 2), '2027-03-29')
+  assert.equal(daysBetween('2027-03-27', '2027-03-29'), 2)
+})
+
+test('Fortschritt: ausgepackt zählt als angekommen', () => {
+  const p = progress([box(3), box(1), box(2, { status: 'arrived' }), box(4, { status: 'unpacked' })])
+  assert.deepEqual(p, { total: 4, arrived: 2, missing: [1, 3] })
+})
+
+test('Stichworte werden getrennt und nicht doppelt aufgenommen', () => {
+  assert.deepEqual(splitItems(' Töpfe, Sieb ,,\nToaster'), ['Töpfe', 'Sieb', 'Toaster'])
+  assert.deepEqual(addItems(['Sieb'], ['sieb', 'Topf', 'Topf']), ['Sieb', 'Topf'])
+})
+
+test('Backup übersteht Export und Import', () => {
+  const boxes = [box(1, { photos: ['data:image/jpeg;base64,AAAA'], marks: ['fragile'] })]
+  assert.deepEqual(parseBackup(JSON.stringify(makeBackup(boxes, settings))), { boxes, settings })
+})
+
+test('Kaputte oder fremde Dateien werden abgelehnt', () => {
+  const ok = makeBackup([box(1)], settings)
+  const bad = [
+    'kein json', 'null', '{}', JSON.stringify({ ...ok, app: 'x' }),
+    JSON.stringify({ ...ok, boxes: [box(1), box(1)] }),
+    JSON.stringify({ ...ok, boxes: [box(1, { status: 'weg' })] }),
+    JSON.stringify({ ...ok, boxes: [box(1, { room: 'gibtsnicht' })] }),
+    JSON.stringify({ ...ok, boxes: [box(1, { photos: ['https://example.com/x.jpg'] })] }),
+    JSON.stringify({ ...ok, settings: { ...settings, rooms: [] } }),
+    JSON.stringify({ ...ok, settings: { ...settings, moveDate: 'morgen' } }),
+  ]
+  for (const text of bad) assert.throws(() => parseBackup(text), /./, text)
+})
+
+test('Vorgaben haben eindeutige IDs', () => {
+  for (const list of [DEFAULT_ROOMS, DEFAULT_TASKS]) assert.equal(new Set(list.map((x) => x.id)).size, list.length)
+})

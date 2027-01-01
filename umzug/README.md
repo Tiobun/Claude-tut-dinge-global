@@ -1,0 +1,19 @@
+# Umzugskartons
+
+Web-App fürs Handy: Was ist in welchem Karton, und wohin damit? Für eine Person, ohne Konto und ohne Server.
+
+- **Kartons**: Nummer kommt automatisch, dazu Foto, Zielraum, Stichworte und Besonderheiten. Die Suche findet Stichworte, Räume und Nummern.
+- **Umzugstag**: angekommene Kartons antippen, fehlende sehen.
+- **Checkliste**: Fristen ergeben sich aus dem Umzugsdatum, eigene Aufgaben sind möglich.
+- **Mehr**: Räume anpassen, Sicherung speichern und laden.
+
+Alle Daten liegen in der IndexedDB des Browsers. Nach dem ersten Laden funktioniert die App offline.
+
+```bash
+npm install
+npm run dev      # lokaler Server
+npm test         # Tests der Logik
+npm run build    # statischer Build in dist/
+```
+
+Offline-Modus und Installation brauchen HTTPS (oder localhost). Aufgaben, Räume und Farben stehen in `src/defaults.js`.
